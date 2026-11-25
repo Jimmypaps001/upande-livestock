@@ -19,13 +19,48 @@
  "is_hidden": 0,
  "label": "Livestock",
  "links": [],
+ "modified": "2026-11-25 12:00:00.000000",
  "module": "Upande Livestock",
  "name": "Livestock",
  "number_cards": [],
  "parent_page": "",
  "public": 1,
  "quick_lists": [],
- "roles": [],
+ "roles": [
+  {
+   "role": "System Manager"
+  },
+  {
+   "role": "Livestock Manager"
+  },
+  {
+   "role": "Livestock Attendant"
+  },
+  {
+   "role": "Livestock Breeder"
+  },
+  {
+   "role": "Livestock Milker"
+  },
+  {
+   "role": "Livestock Quality"
+  },
+  {
+   "role": "Livestock Stores"
+  },
+  {
+   "role": "Livestock Vet"
+  },
+  {
+   "role": "Dairy Secretary"
+  },
+  {
+   "role": "Dairy Supervisor"
+  },
+  {
+   "role": "HOD Dairy"
+  }
+ ],
  "sequence_id": 50.0,
  "shortcuts": [
   {

@@ -13,11 +13,89 @@
   "link_to": "Livestock",
   "link_type": "Workspace Sidebar",
   "logo_url": "/assets/upande_livestock/images/livestock_logo.svg",
-  "modified": "2026-11-12 08:00:00.000000",
+  "modified": "2026-11-25 12:00:00.000000",
   "name": "Livestock",
   "parent_icon": null,
   "restrict_removal": 0,
-  "roles": [],
+  "roles": [
+   {
+    "doctype": "Has Role",
+    "parent": "Livestock",
+    "parentfield": "roles",
+    "parenttype": "Desktop Icon",
+    "role": "System Manager"
+   },
+   {
+    "doctype": "Has Role",
+    "parent": "Livestock",
+    "parentfield": "roles",
+    "parenttype": "Desktop Icon",
+    "role": "Livestock Manager"
+   },
+   {
+    "doctype": "Has Role",
+    "parent": "Livestock",
+    "parentfield": "roles",
+    "parenttype": "Desktop Icon",
+    "role": "Livestock Attendant"
+   },
+   {
+    "doctype": "Has Role",
+    "parent": "Livestock",
+    "parentfield": "roles",
+    "parenttype": "Desktop Icon",
+    "role": "Livestock Breeder"
+   },
+   {
+    "doctype": "Has Role",
+    "parent": "Livestock",
+    "parentfield": "roles",
+    "parenttype": "Desktop Icon",
+    "role": "Livestock Milker"
+   },
+   {
+    "doctype": "Has Role",
+    "parent": "Livestock",
+    "parentfield": "roles",
+    "parenttype": "Desktop Icon",
+    "role": "Livestock Quality"
+   },
+   {
+    "doctype": "Has Role",
+    "parent": "Livestock",
+    "parentfield": "roles",
+    "parenttype": "Desktop Icon",
+    "role": "Livestock Stores"
+   },
+   {
+    "doctype": "Has Role",
+    "parent": "Livestock",
+    "parentfield": "roles",
+    "parenttype": "Desktop Icon",
+    "role": "Livestock Vet"
+   },
+   {
+    "doctype": "Has Role",
+    "parent": "Livestock",
+    "parentfield": "roles",
+    "parenttype": "Desktop Icon",
+    "role": "Dairy Secretary"
+   },
+   {
+    "doctype": "Has Role",
+    "parent": "Livestock",
+    "parentfield": "roles",
+    "parenttype": "Desktop Icon",
+    "role": "Dairy Supervisor"
+   },
+   {
+    "doctype": "Has Role",
+    "parent": "Livestock",
+    "parentfield": "roles",
+    "parenttype": "Desktop Icon",
+    "role": "HOD Dairy"
+   }
+  ],
   "sidebar": null,
   "standard": 0
  }
