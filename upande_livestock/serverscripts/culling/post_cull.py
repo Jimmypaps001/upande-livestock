@@ -50,8 +50,8 @@ def post_case(doc, operator=None, signed=False):
 	signature on the disposal form and by nothing else.
 	"""
 	flow = culling.assert_flow(doc.custom_cull_flow)
-	if flow == culling.SALE and not signed and not doc.get("custom_is_backdated"):
-		frappe.throw(_("A sale is posted when the CEO signs its disposal form, not before."))
+	if flow in culling.PROPOSED and not signed and not doc.get("custom_is_backdated"):
+		frappe.throw(_("A sale or an insurance disposal is posted when the CEO signs, not before."))
 	if not signed:
 		culling.assert_may_post(flow)
 	needs = culling.requires(flow)

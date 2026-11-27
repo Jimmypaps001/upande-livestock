@@ -54,3 +54,18 @@ def signature_request(case):
 		f"<p><a href=\"{approvals_url()}\">" + _("Open the Approvals page to sign the disposal form") + "</a></p>"
 	)
 	return _("Disposal form to sign: {0}").format(case.animal_name or case.animal), body
+
+
+def claim_signature_request(case, claim=None):
+	"""(subject, html): an insured animal's disposal record, asking the CEO to sign. No sale, no delivery note."""
+	name = case.animal_name or case.animal
+	lines = [f"<li>{_('Insurance claim')}: {escape_html(case.get('custom_insurance_claim') or '')}"
+	         f" ({escape_html((claim or {}).get('status') or '')})</li>"]
+	if claim:
+		lines.append(f"<li>{_('Amount approved')}: {escape_html(fmt_money(claim.get('amount_approved') or 0))}</li>")
+	body = (
+		"<p>" + _("The insurer has decided the claim for {0}. Please sign the disposal record so she can leave the "
+		          "farm.").format(escape_html(name)) + "</p><ul>" + "".join(lines) + "</ul>"
+		f"<p><a href=\"{approvals_url()}\">" + _("Open the Approvals page to sign the disposal record") + "</a></p>"
+	)
+	return _("Disposal record to sign: {0}").format(name), body

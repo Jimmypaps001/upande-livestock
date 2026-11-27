@@ -223,3 +223,7 @@ upande_livestock.patches.sale_cases_start_at_the_ceo
 
 # Insurance: the Livestock Accountant role, the only one that enters insurance cover.
 upande_livestock.patches.ensure_livestock_accountant_role
+
+# Insurance claims, ONE flow: the Livestock Accountant reads the cases; last week's losses become Claim cases.
+upande_livestock.patches.accountant_reads_claim_cases
+upande_livestock.patches.migrate_losses_to_claims

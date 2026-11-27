@@ -6,7 +6,7 @@
 import frappe
 from frappe.utils import flt
 
-from upande_livestock.serverscripts.common import cull_trail, culling, disposal_form
+from upande_livestock.serverscripts.common import claims, cull_trail, culling, disposal_form
 from upande_livestock.serverscripts.common.envelope import as_dict, guard_read, run
 
 #: Who has to act next, said in the words the farm uses rather than a status
@@ -20,6 +20,9 @@ WAITING_ON = {
 	culling.AWAITING_VALUE: "the CEO (sale value)",
 	culling.AWAITING_PAYMENT: "accounts (payment)",
 	culling.AWAITING_SIGNATURE: "the CEO (signature)",
+	culling.AWAITING_CLAIM: "the accountant (claim the insurer)",
+	culling.CLAIMED: "the insurer (accountant records the decision)",
+	culling.DEATH_CONFIRMED: "the manager (salvage) or the accountant (claim)",
 	culling.APPROVED: "posting",
 }
 
@@ -54,6 +57,8 @@ def cull_board(payload=None):
 			          d.buyer_contact, d.gift_destination, d.gifted_to,
 			          d.sales_invoice, d.custom_delivery_note AS delivery_note,
 			          d.custom_approved_value AS approved_value,
+			          d.custom_insurance_claim AS claim, d.custom_salvage AS salvage,
+			          d.custom_sum_insured AS sum_insured,
 			          a.current_herd AS herd
 			   FROM `tabLivestock Disposal` d
 			   LEFT JOIN `tabAnimal` a ON a.name = d.animal
@@ -68,6 +73,16 @@ def cull_board(payload=None):
 			c["sale_price"] = flt(c["sale_price"])
 			c["invoice"] = disposal_form.invoice_state(c["sales_invoice"]) if c["sales_invoice"] else None
 			c["trail"] = cull_trail.trail(c["name"])
+			c["salvage"] = bool(c["salvage"])
+			c["sum_insured"] = flt(c["sum_insured"])
+			c["claim_info"] = claims.claim_row(c["claim"]) if c["claim"] else None
+			if c["flow"] == culling.CLAIM and (
+					c["status"] in (culling.AWAITING_CLAIM, culling.DEATH_CONFIRMED) or c["salvage"]):
+				amount, _insured = claims.claim_amount(frappe._dict(
+					animal=c["animal"], disposal_date=c["disposal_date"], custom_sum_insured=c["sum_insured"],
+					custom_salvage=c["salvage"], custom_approved_value=c["approved_value"],
+					sales_invoice=c["sales_invoice"], sale_price=c["sale_price"]))
+				c["claim_amount"] = amount
 
 		flagged = frappe.db.sql(
 			"""SELECT a.name, a.burn_name, a.current_herd AS herd,
@@ -115,6 +130,8 @@ def cull_board(payload=None):
 				"awaiting_approval": sum(
 					1 for c in cases if c["status"] == culling.AWAITING_APPROVAL),
 				"ready_to_post": sum(1 for c in cases if c["status"] == culling.APPROVED),
+				"claims": sum(1 for c in cases if c["status"] in (
+					culling.AWAITING_CLAIM, culling.CLAIMED, culling.DEATH_CONFIRMED)),
 				"flagged": len(flagged),
 			},
 			"open_claims": _open_claims(),

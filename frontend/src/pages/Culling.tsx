@@ -1,6 +1,8 @@
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { Flag, Search, Stethoscope } from "lucide-react";
 import { CaseBadge } from "@/components/culling/CaseBadge";
+import { ClaimSteps } from "@/components/culling/ClaimSteps";
+import { ClaimsList } from "@/components/culling/ClaimsList";
 import { CullSuggestions } from "@/components/culling/CullSuggestions";
 import { RaiseCase } from "@/components/culling/RaiseCase";
 import { Figure, FigureRow } from "@/components/Figure";
@@ -37,7 +39,9 @@ import {
   getCullBoard,
   generateDeliveryNote,
   postCull,
+  PROPOSED,
   rejectCull,
+  sellsLikeASale,
   sendForCeoApproval,
   settleClaim,
   vetVerdict,
@@ -164,6 +168,7 @@ export function Culling() {
         <Figure loading={!board} label="With the vet" value={String(board?.counts.awaiting_vet ?? 0)} hint="awaiting a health verdict" />
         <Figure loading={!board} label="With the manager" value={String(board?.counts.awaiting_approval ?? 0)} hint="awaiting a signature" />
         <Figure loading={!board} label="Ready to post" value={String(board?.counts.ready_to_post ?? 0)} hint="approved, not yet gone" />
+        <Figure loading={!board} label="Insurance claims" value={String(board?.counts.claims ?? 0)} hint="with the accountant or the insurer" />
         <Figure loading={!board} label="Flagged" value={String(board?.counts.flagged ?? 0)} hint="marked for review, no case yet" />
       </FigureRow>
 
@@ -179,6 +184,7 @@ export function Culling() {
           </TabsTrigger>
           {mayRaise && <TabsTrigger value="suggested">Worth a look</TabsTrigger>}
           {mayRaise && <TabsTrigger value="raise">Open a case</TabsTrigger>}
+          <TabsTrigger value="claims">Claims</TabsTrigger>
           <TabsTrigger value="gone">Left the farm</TabsTrigger>
         </TabsList>
 
@@ -420,6 +426,10 @@ export function Culling() {
           )}
         </TabsContent>}
 
+        <TabsContent value="claims" className="pt-5">
+          <ClaimsList />
+        </TabsContent>
+
         <TabsContent value="gone" className="pt-5">
           <Card>
             <CardHeaderRow>
@@ -506,7 +516,12 @@ function CaseChain({
   const { vets, vet, setVet } = useVetChoice();
   const [saleReady, setSaleReady] = useState(false);
   const verdicts: readonly Verdict[] =
-    c.flow === "Sale" ? (["Fit for sale", "Not fit for sale"] as const) : VERDICTS;
+    c.flow === "Sale"
+      ? (["Fit for sale", "Not fit for sale"] as const)
+      : c.flow === "Claim"
+        ? (["Recommends disposal"] as const)
+        : VERDICTS;
+  const sells = sellsLikeASale(c);
 
   return (
     <>
@@ -533,11 +548,12 @@ function CaseChain({
         </p>
       )}
 
-      {c.status === "Draft" && c.flow === "Sale" && can.flag("cull_manager") && (
+      {c.status === "Draft" && PROPOSED.includes(c.flow) && can.flag("cull_manager") && (
         <div className="flex flex-col gap-3">
           <Notice tone="info">
-            Raised, not yet sent. The CEO approves the animal first, then the vet sees her, then the buyer
-            is found. Sending emails the CEO a culling proposal with her key stats.
+            Raised, not yet sent. The CEO approves the animal first, then the vet sees her, then{" "}
+            {c.flow === "Claim" ? "the accountant claims the insurer" : "the buyer is found"}. Sending emails the CEO a
+            culling proposal with her key stats.
           </Notice>
           <div className="flex flex-wrap gap-2">
             <Button
@@ -576,12 +592,21 @@ function CaseChain({
         <PaymentStep c={c} busy={busy} act={act} />
       )}
 
-      {c.status === "Awaiting CEO Signature" && (
+      {c.status === "Awaiting CEO Signature" && (c.flow !== "Claim" || c.salvage) && (
         <Notice tone="info">
           Paid. Delivery note {c.delivery_note} carries the disposal form; it is with the CEO to sign. Accounts and
           security fill their parts on the delivery note.
         </Notice>
       )}
+
+      {c.status === "Awaiting CEO Signature" && c.flow === "Claim" && !c.salvage && (
+        <Notice tone="info">
+          The insurer approved claim {c.claim} and her asset is scrapped. Nothing is sold, so there is no delivery note:
+          it is with the CEO to sign the disposal record.
+        </Notice>
+      )}
+
+      <ClaimSteps c={c} busy={busy} act={act} />
 
       <CaseTrail steps={c.trail} />
 
@@ -616,7 +641,7 @@ function CaseChain({
 
       {c.status === "Awaiting Approval" && can.write("Livestock Disposal") && (
         <div className="flex flex-col gap-3">
-          {c.flow === "Sale" && can.flag("cull_manager") && (
+          {sells && can.flag("cull_manager") && (
             <div className="flex flex-col gap-3">
               <SaleTerms
                 animal={c.animal}
@@ -633,23 +658,23 @@ function CaseChain({
           )}
           <div className="flex flex-wrap gap-2">
             {can.flag("cull_manager") && <Button
-              disabled={busy || (c.flow === "Sale" && !saleReady)}
+              disabled={busy || (sells && !saleReady)}
               onClick={() =>
                 act(
                   () =>
                     approveCull(
                       c.name,
-                      c.flow === "Sale"
+                      sells
                         ? approvalTerms(sale)
                         : {},
                     ),
-                  c.flow === "Sale"
+                  sells
                     ? "The draft invoice is made and is with the CEO for the sale value."
                     : "Approved. She can be posted out.",
                 )
               }
             >
-              {c.flow === "Sale" ? "Agree buyer and make the invoice" : "Approve"}
+              {sells ? "Agree buyer and make the invoice" : "Approve"}
             </Button>}
             <Button
               variant="outline"

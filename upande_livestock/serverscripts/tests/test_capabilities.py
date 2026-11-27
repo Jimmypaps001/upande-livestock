@@ -74,6 +74,7 @@ class TestCapabilities(IntegrationTestCase):
 		self.assertFalse(c["cover"])  # reads cover only: the Livestock Accountant enters it
 		self.assertFalse(c["accounts"])
 		self.assertFalse(c["cull_vet"])
+		self.assertFalse(c["cull_claim"])  # the insurance claim is the Livestock Accountant's
 		self.assertFalse(c["operator"])
 		self.assertTrue(c["quality"])
 		self.assertTrue(c["manage_sires"])
@@ -83,7 +84,7 @@ class TestCapabilities(IntegrationTestCase):
 		self.assertTrue(c["create"]["Livestock Event"])
 		self.assertTrue(c["read"]["Animal"])
 		for flag in ("stock", "post_draft", "override_feed", "insure", "cover", "accounts", "appreciate",
-			"cull_vet", "cull_manager"):
+			"cull_vet", "cull_manager", "cull_claim"):
 			self.assertFalse(c[flag], flag)
 		self.assertFalse(c["manage_sires"])  # the bulls list is the manager's
 		self.assertFalse(c["quality"])  # the Quality pages are the lab's and the manager's
@@ -116,7 +117,10 @@ class TestCapabilities(IntegrationTestCase):
 		c = _as("accountant")
 		self.assertTrue(c["insure"])
 		self.assertTrue(c["cover"])
+		self.assertTrue(c["cull_claim"])
 		self.assertTrue(c["read"]["Animal"])
+		self.assertTrue(c["read"]["Livestock Disposal"])  # to see the claims (patch: accountant_reads_claim_cases)
+		self.assertFalse(c["write"]["Livestock Disposal"])
 		self.assertFalse(c["create"]["Livestock Event"])
 		self.assertFalse(c["stock"])
 
@@ -133,7 +137,7 @@ class TestCapabilities(IntegrationTestCase):
 		"""Every key the SPA's Capabilities type names is in the map."""
 		c = _as("manager")
 		for key in ("read", "create", "write", "stock", "post_draft", "override_feed", "insure", "cover",
-			"accounts", "appreciate", "cull_vet", "cull_manager", "quality", "manage_sires", "operator"):
+			"accounts", "appreciate", "cull_vet", "cull_manager", "cull_claim", "quality", "manage_sires", "operator"):
 			self.assertIn(key, c)
 
 	def test_the_phone_gets_the_same_map_with_its_roles(self):

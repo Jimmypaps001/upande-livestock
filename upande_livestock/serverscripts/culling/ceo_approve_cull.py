@@ -27,8 +27,8 @@ def ceo_approve_cull(payload):
 		if not frappe.db.exists("Livestock Disposal", name):
 			frappe.throw(_("{0} is not a cull case.").format(name))
 		doc = frappe.get_doc("Livestock Disposal", name)
-		if doc.custom_cull_flow != culling.SALE:
-			frappe.throw(_("Only a sale needs the CEO's approval first."))
+		if doc.custom_cull_flow not in culling.PROPOSED:
+			frappe.throw(_("Only a sale or an insurance disposal needs the CEO's approval first."))
 		culling.assert_at(doc, {culling.AWAITING_CEO}, "approved for culling")
 
 		nxt = culling.after_ceo(doc)

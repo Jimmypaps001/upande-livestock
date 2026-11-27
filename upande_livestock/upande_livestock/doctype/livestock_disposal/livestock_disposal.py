@@ -47,8 +47,9 @@ class LivestockDisposal(Document):
 		# cull herd. A direct disposal (record_disposal) is Draft, and stays free.
 		status = self.get("custom_review_status") or culling.DRAFT
 		waiting = (culling.AWAITING_CEO, culling.AWAITING_VET, culling.AWAITING_APPROVAL,
-		           culling.AWAITING_VALUE, culling.AWAITING_PAYMENT, culling.REJECTED)
-		unsigned_sale = (self.get("custom_cull_flow") == culling.SALE and not self.flags.get("cull_posting")
+		           culling.AWAITING_VALUE, culling.AWAITING_PAYMENT, culling.AWAITING_CLAIM, culling.CLAIMED,
+		           culling.DEATH_CONFIRMED, culling.REJECTED)
+		unsigned_sale = (self.get("custom_cull_flow") in culling.PROPOSED and not self.flags.get("cull_posting")
 		                 and not self.get("custom_is_backdated")
 		                 and status in (culling.DRAFT, culling.AWAITING_SIGNATURE))
 		if status in waiting or unsigned_sale:
@@ -57,10 +58,10 @@ class LivestockDisposal(Document):
 				  "(a sale, when the CEO signs the disposal form).").format(status)
 			)
 		if self.disposal_type in SALE_TYPES:
-			# An animal with an insurance claim from a recorded loss is not sold
+			# An animal with an open insurance claim case is not sold
 			# until the claim is as far along as Livestock Settings asks. Here, so
 			# the desk, the phone and the API are all held to it.
-			held = loss.sale_gate_message(self.animal)
+			held = loss.sale_gate_message(self.animal, exclude_case=self.name)
 			if held:
 				frappe.throw(held, title=_("Waiting for the insurance claim"))
 		if self.disposal_type in SALE_TYPES and self.sale_price and not self.customer:
@@ -79,7 +80,6 @@ class LivestockDisposal(Document):
 	def on_submit(self):
 		self.post_asset_disposal()
 		retire_animal(self.animal, self.disposal_type)
-		loss.on_disposal_submit(self)
 
 	def on_cancel(self):
 		"""Undo the disposal: postings first, then the animal.
@@ -92,7 +92,6 @@ class LivestockDisposal(Document):
 		"""
 		self.reverse_asset_disposal()
 		culling.set_cull_tag(self.animal, False)
-		loss.on_disposal_cancel(self)
 		self.withdraw_draft_claims()
 		self.undo_cull_herd_move()
 		frappe.db.set_value("Animal", self.animal, {"status": "Active", "disabled": 0}, update_modified=False)
@@ -163,10 +162,21 @@ class LivestockDisposal(Document):
 			)
 			return
 
-		if self.disposal_type in SALE_TYPES and self.sales_invoice and frappe.db.exists("Sales Invoice", self.sales_invoice):
+		if self.sales_invoice and frappe.db.exists("Sales Invoice", self.sales_invoice):
 			# The culling flow made, got approved and got paid this invoice before the
-			# animal left; the sale is not raised a second time.
+			# animal left; the sale is not raised a second time. (A salvaged insurance
+			# disposal is not a "Sold" type but sold her the same way.)
 			return
+
+		if self.get("custom_insurance_claim") and self.disposal_type not in SALE_TYPES:
+			# The insurer's Total Loss claim cannot be approved until the Asset is scrapped, so
+			# the claim step scrapped it already; posting does not write it off a second time.
+			asset = frappe.db.get_value("Animal", self.animal, "asset_link")
+			if asset and frappe.db.get_value("Asset", asset, "status") == "Scrapped":
+				entry = frappe.db.get_value("Asset", asset, "journal_entry_for_scrap")
+				if entry:
+					self.db_set("writeoff_journal_entry", entry, update_modified=False)
+				return
 
 		if self.disposal_type in SALE_TYPES and not (self.customer and self.sale_price):
 			frappe.msgprint(

@@ -32,9 +32,7 @@ import {
   TrendingUp,
   UserRound,
   Dna,
-  ShieldAlert,
   ShieldCheck,
-  Siren,
   ClipboardCheck,
 } from "lucide-react";
 import {
@@ -222,18 +220,6 @@ const NAV: NavSection[] = [
         hint: "Who is under cover, what is expiring, and adding cover",
       },
       {
-        view: "claims",
-        label: "Insurance claims",
-        icon: ShieldAlert,
-        hint: "Claims raised by animal losses",
-      },
-      {
-        view: "loss-scenarios",
-        label: "Loss scenarios",
-        icon: Siren,
-        hint: "What each kind of loss means for claims and sales",
-      },
-      {
         view: "settings",
         label: "Settings",
         icon: SlidersHorizontal,
@@ -281,9 +267,7 @@ export const BUILT_VIEWS: ReadonlySet<View> = new Set<View>([
   "feed-quality",
   "vets",
   "sires",
-  "claims",
   "insurance",
-  "loss-scenarios",
 ]);
 
 export function AppSidebar({

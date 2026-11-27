@@ -82,6 +82,12 @@ export function RaiseCase({
     };
   }, [animal]);
 
+  // The Claim route is for an animal under insurance cover (Upande Asset); it is not offered for the rest.
+  const insured = evidence?.cover?.state === "insured" || evidence?.cover?.state === "expiring";
+  const flows = useMemo(() => FLOWS.filter((f) => f.flow !== "Claim" || insured), [insured]);
+  useEffect(() => {
+    if (flow === "Claim" && !insured) setFlow("Sale");
+  }, [flow, insured]);
   const chosen = useMemo(() => FLOWS.find((f) => f.flow === flow)!, [flow]);
 
   async function submit() {
@@ -120,7 +126,7 @@ export function RaiseCase({
           ? `${animal} was recorded dead and moved out of her herd. Claim ${claim.name} is drafted against her policy for ${fmt(claim.claimed_amount ?? 0)}.`
           : `${animal} was recorded dead and moved out of her herd. No policy covered her, so there is nothing to claim.`
         : `Case ${(r as { name: string }).name} is open and with ${
-            flow === "Gift" ? "the manager" : flow === "Sale" ? "you, to send to the CEO" : "the vet"
+            flow === "Gift" ? "the manager" : flow === "Sale" || flow === "Claim" ? "you, to send to the CEO" : "the vet"
           }.`,
     );
     setAnimal(null);
@@ -210,7 +216,7 @@ export function RaiseCase({
       <div className="flex flex-col gap-2">
         <Label>How is she leaving</Label>
         <div className="grid gap-2 sm:grid-cols-2">
-          {FLOWS.map((f) => (
+          {flows.map((f) => (
             <button
               key={f.flow}
               type="button"
@@ -254,6 +260,13 @@ export function RaiseCase({
           <p className="text-[12px] leading-snug text-[var(--sd-muted)]">
             No buyer or price yet. The buyer is picked from the customers, and the price
             settled on the invoice, once the CEO and the vet have agreed.
+          </p>
+        )}
+
+        {flow === "Claim" && (
+          <p className="text-[12px] leading-snug text-[var(--sd-muted)]">
+            Insured for {fmt(evidence?.cover?.sumInsured ?? 0)}. The CEO approves and the vet recommends disposal; then the
+            accountant claims the insurer, or records that the insurer confirmed she died so she can be salvaged first.
           </p>
         )}
 

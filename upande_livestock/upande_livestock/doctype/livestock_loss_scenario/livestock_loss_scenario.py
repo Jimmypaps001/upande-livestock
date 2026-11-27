@@ -5,7 +5,5 @@ from frappe.model.document import Document
 
 
 class LivestockLossScenario(Document):
-	def validate(self):
-		from upande_livestock.serverscripts.common.loss import validate_scenario
-
-		validate_scenario(self)
+	"""Legacy. Last week's loss scenarios became ONE flow, the Claim route of culling
+	(serverscripts/common/claims.py). Kept as read-only history; nothing reads it."""

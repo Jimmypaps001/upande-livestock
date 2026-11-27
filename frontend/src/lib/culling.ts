@@ -31,8 +31,13 @@ const DELIVERY_NOTE = `${NS}.generate_delivery_note.generate_delivery_note`;
 const SIGN_FORM = `${NS}.sign_disposal_form.sign_disposal_form`;
 const CEO_APPROVALS = `${NS}.ceo_approvals.ceo_approvals`;
 const CULL_TRAIL = `${NS}.cull_trail.cull_trail`;
+const RAISE_CLAIM = `${NS}.raise_disposal_claim.raise_disposal_claim`;
+const SETTLE_CLAIM = `${NS}.settle_disposal_claim.settle_disposal_claim`;
+const CONFIRM_DEATH = `${NS}.confirm_insurer_death.confirm_insurer_death`;
+const START_SALVAGE = `${NS}.start_salvage.start_salvage`;
+const DISPOSAL_CLAIMS = `${NS}.disposal_claims.disposal_claims`;
 
-export type Flow = "Sale" | "Disposal" | "Mortality" | "Gift";
+export type Flow = "Sale" | "Disposal" | "Mortality" | "Gift" | "Claim";
 export type ReviewStatus =
   | "Draft"
   | "Awaiting CEO"
@@ -42,6 +47,9 @@ export type ReviewStatus =
   | "Awaiting CEO Value"
   | "Awaiting Payment"
   | "Awaiting CEO Signature"
+  | "Awaiting Claim"
+  | "Insurance Claimed"
+  | "Death Confirmed"
   | "Rejected"
   | "Posted";
 
@@ -66,7 +74,20 @@ export const FLOWS: { flow: Flow; label: string; blurb: string }[] = [
     label: "Give her away",
     blurb: "No health question. A manager signs, and the recipient is recorded.",
   },
+  {
+    flow: "Claim",
+    label: "Claim the insurance",
+    blurb:
+      "For an insured animal. The CEO approves, the vet recommends disposal, then the accountant claims the insurer; if the insurer confirms she died she can be salvaged first.",
+  },
 ];
+
+/** The flows that start as a proposal to the CEO and have the vet after her. */
+export const PROPOSED: readonly Flow[] = ["Sale", "Claim"];
+
+/** True when a case is sold like a sale: a Sale, or an insurance case that went on to salvage. */
+export const sellsLikeASale = (c: { flow: Flow; salvage?: boolean }) =>
+  c.flow === "Sale" || (c.flow === "Claim" && !!c.salvage);
 
 /**
  * The causes a death may be recorded under.
@@ -126,6 +147,30 @@ export interface CullCase {
   approved_value?: number | null;
   invoice?: InvoiceState | null;
   trail?: TrailStep[];
+  /** Insurance cases: the Upande Asset claim, the sum insured, whether she is being salvaged, and the
+   *  amount the claim is (sum insured minus the salvage sale) while it is still to be raised. */
+  claim?: string | null;
+  claim_info?: ClaimInfo | null;
+  salvage?: boolean;
+  sum_insured?: number;
+  claim_amount?: number;
+}
+
+/** An Upande Asset Insurance Claim as the board shows it. */
+export interface ClaimInfo {
+  name: string;
+  status: string;
+  docstatus: number;
+  loss_treatment: string;
+  incident_type: string | null;
+  amount_claimed: number | null;
+  amount_approved: number | null;
+  amount_received: number | null;
+  outstanding_amount: number | null;
+  insurer: string | null;
+  policy_number: string | null;
+  missing_documents: string[];
+  url: string;
 }
 
 export interface InvoiceState {
@@ -198,6 +243,7 @@ export interface CullBoard {
   recent: DepartedAnimal[];
   open_claims: OpenClaim[];
   counts: {
+    claims?: number;
     awaiting_ceo?: number;
     awaiting_payment?: number;
     awaiting_vet: number;
@@ -229,6 +275,8 @@ export interface Evidence {
   is_capitalised: boolean;
   asset: string | null;
   policy: Policy | null;
+  /** Upande Asset cover: whether she can take the claim route, and what she is insured for. */
+  cover?: { state: string; sumInsured: number | null } | null;
 }
 
 export function getCullBoard(): Promise<Envelope<CullBoard>> {
@@ -580,6 +628,9 @@ export interface ApprovalItem {
   invoice: InvoiceState | null;
   delivery_note: string | null;
   approved_value: number | null;
+  /** Insurance cases have no delivery note when nothing is sold: the CEO signs the disposal record. */
+  flow?: Flow;
+  has_delivery_note?: boolean;
   trail: TrailStep[];
   stats: KeyStats;
 }
@@ -598,7 +649,60 @@ export interface CullTrail {
     delivery_note: string | null;
     rejected_reason: string | null;
     trail: TrailStep[];
+    /** "Culled – disposed" or "Culled – disposed – salvaged", once an insurance case has posted. */
+    outcome?: string | null;
+    claim?: ClaimInfo | null;
+    salvage?: boolean;
+    sum_insured?: number | null;
   }[];
 }
 
 export const getCullTrail = (animal: string) => call<CullTrail>(CULL_TRAIL, { payload: { animal } });
+
+
+// ── the insurance claim routes (common/claims.py, culling.CLAIM_CHAIN) ──
+// A: claim the insurer, who decides. B: the insurer confirms she died, then salvage her or claim outright.
+
+export interface ClaimDoc {
+  document_name: string;
+  attachment?: string;
+  remarks?: string;
+}
+
+export const raiseDisposalClaim = (caseName: string, input: { incident_type?: string; notes?: string; documents?: ClaimDoc[] } = {}) =>
+  call<{ name: string; status: ReviewStatus; claim: string; claim_status: string; treatment: string; amount_claimed: number; missing_documents: string[] }>(
+    RAISE_CLAIM, { payload: { case: caseName, ...input } });
+
+export const settleDisposalClaim = (caseName: string, decision: "Approved" | "Rejected", input: { amount_approved?: number; reason?: string } = {}) =>
+  call<{ name: string; status: ReviewStatus; claim: string; claim_status: string; amount_approved: number }>(
+    SETTLE_CLAIM, { payload: { case: caseName, decision, ...input } });
+
+export const confirmInsurerDeath = (caseName: string, input: { death_cause: string; death_date?: string; remarks?: string }) =>
+  call<{ name: string; status: ReviewStatus; death_cause: string }>(CONFIRM_DEATH, { payload: { case: caseName, ...input } });
+
+export const startSalvage = (caseName: string) =>
+  call<{ name: string; status: ReviewStatus }>(START_SALVAGE, { payload: { case: caseName } });
+
+export interface ClaimRow {
+  case: string;
+  animal: string;
+  animal_name: string | null;
+  disposal_date: string;
+  status: ReviewStatus;
+  salvage: boolean;
+  sum_insured: number;
+  docstatus: number;
+  claim: string;
+  claim_status: string | null;
+  loss_treatment: string | null;
+  amount_claimed: number;
+  amount_approved: number;
+  amount_received: number;
+  outstanding_amount: number;
+  missing_documents: string[];
+}
+
+export const getDisposalClaims = (status?: string) =>
+  call<{ claims: ClaimRow[]; incident_types: string[]; default_incident_type: string | null }>(DISPOSAL_CLAIMS, {
+    payload: { status },
+  });

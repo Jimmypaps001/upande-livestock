@@ -32,6 +32,7 @@ const FLAG_ROLES: Record<Flag, readonly string[] | null> = {
   cull_vet: null,
   cull_manager: null,
   cull_ceo: ["Livestock CEO", ...ALL],
+  cull_claim: ["Livestock Accountant", ...ALL],
   operator: ALL,
 };
 

@@ -103,6 +103,8 @@ def cull_evidence(animal=None):
 			"is_capitalised": bool(her.is_capitalised),
 			"asset": her.asset_link,
 			"policy": claim,
+			# Upande Asset cover decides whether the Claim route is offered.
+			"cover": _cover(animal),
 		}
 
 	return run(go, "livestock cull_evidence failed")
@@ -133,3 +135,10 @@ def _open_policy(animal):
 	from upande_livestock.serverscripts.culling.raise_insurance_claim import covering_policy
 
 	return covering_policy(animal, None)
+
+
+def _cover(animal):
+	from upande_livestock.serverscripts.common import asset_cover
+
+	c = asset_cover.cover_for_animal(animal)
+	return {"state": c["state"], "sumInsured": c.get("sumInsured")}

@@ -43,6 +43,13 @@ export function CullTrailCard({ animal }: { animal: string }) {
               {c.flow} · {c.status}
               {c.invoice ? ` · invoice ${c.invoice.paid ? "paid" : (c.invoice.status ?? "draft").toLowerCase()}` : ""}
             </p>
+            {c.claim && (
+              <p className="text-[12px] text-[var(--sd-muted)]">
+                Insurance claim {c.claim.name} ({c.claim.loss_treatment}, {c.claim.status.toLowerCase()}) for{" "}
+                {Number(c.claim.amount_claimed ?? 0).toLocaleString()}
+                {c.salvage ? ": the sum insured less the salvage sale" : ""}.
+              </p>
+            )}
             <CaseTrail steps={c.trail} />
             {c.rejected_reason && <p className="text-[12px] text-[var(--sd-sev-critical)]">{c.rejected_reason}</p>}
           </div>

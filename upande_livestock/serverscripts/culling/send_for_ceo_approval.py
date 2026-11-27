@@ -32,8 +32,8 @@ def send_for_ceo_approval(payload):
 			if not frappe.db.exists("Livestock Disposal", name):
 				frappe.throw(_("{0} is not a cull case.").format(name))
 			doc = frappe.get_doc("Livestock Disposal", name)
-			if doc.custom_cull_flow != culling.SALE:
-				frappe.throw(_("{0} is not a sale; only sales go to the CEO.").format(name))
+			if doc.custom_cull_flow not in culling.PROPOSED:
+				frappe.throw(_("{0} is not a sale or an insurance disposal; only those go to the CEO.").format(name))
 			culling.assert_at(doc, {culling.DRAFT}, "sent for approval")
 			docs.append(doc)
 
@@ -41,7 +41,7 @@ def send_for_ceo_approval(payload):
 		users = signing.request_signature(docs[0], "custom_ceo_approved_by", culling.CEO_ROLE, subject, body)
 		for doc in docs:
 			doc.db_set({
-				"custom_review_status": culling.step_after(culling.SALE, culling.DRAFT),
+				"custom_review_status": culling.step_after(doc.custom_cull_flow, culling.DRAFT),
 				"custom_sent_by": frappe.session.user, "custom_sent_on": now_datetime(),
 			}, update_modified=False)
 		return {"ok": True, "sent": [x.name for x in docs], "status": culling.AWAITING_CEO, "told": users}

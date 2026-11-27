@@ -93,3 +93,41 @@ field; verify: check its proof) and swap `components/culling/SignaturePad.tsx`; 
 - Animal page: "Culling trail" card (`cull_trail`) and the Animal field "Approved for culling".
 - Role **Livestock CEO** (patch `ensure_livestock_ceo_role`; read on every livestock doctype, read and
   write on Livestock Disposal, read on Item/BOM/Work Order; sees the whole desk app plus Approvals).
+
+## The insurance claim routes (flow "Claim")
+
+ONE flow replaces last week's "Record a loss" card, Loss scenarios page and Insurance claims page. An
+insured animal identified for disposal is opened as a **Claim** case (Open a case -> "Claim the insurance",
+offered only when Upande Asset says she is under cover). Order and statuses are `CLAIM_CHAIN` /
+`CLAIM_BRANCHES` in `common/culling.py`; the claim itself is Upande Asset's Insurance Claim
+(`common/claims.py`).
+
+| Status | Who acts | Endpoint | Next |
+|---|---|---|---|
+| Draft | Livestock Manager | `send_for_ceo_approval` | Awaiting CEO |
+| Awaiting CEO | Livestock CEO | `ceo_approve_cull` | Awaiting Vet |
+| Awaiting Vet | Livestock Vet | `vet_verdict` (only "Recommends disposal") | Awaiting Claim |
+| Awaiting Claim | Livestock Accountant | A: `raise_disposal_claim` (Total Loss, sum insured) | Insurance Claimed |
+| | Accountant or Manager | B: `confirm_insurer_death` (cause from the mortality list) | Death Confirmed |
+| Death Confirmed | Livestock Manager | `start_salvage` (the sale steps, from the buyer on) | Awaiting Approval ... |
+| | Accountant | `raise_disposal_claim` with no salvage (ends like A) | Insurance Claimed |
+| Insurance Claimed | Accountant | `settle_disposal_claim` (insurer approved: asset scrapped, claim approved; or rejected) | Awaiting CEO Signature / Rejected |
+| Awaiting CEO Signature | Livestock CEO | `sign_disposal_form` | Posted |
+
+* **Claim amount = sum insured - salvage sale**, worked out in `claims.claim_amount`, never typed. No
+  salvage: Total Loss for the sum insured. Salvage: an **Impairment** claim for the shortfall, raised by the
+  accountant once the CEO approved the salvage value (the invoice total). Impairment is the type Upande Asset
+  lets sit beside a sale; Total Loss insists the Asset is scrapped first, which a sale rules out.
+* Route A/B-without-salvage: nothing is sold, so there is **no delivery note**. The CEO signs the disposal
+  record itself (`custom_ceo_signature` on the Livestock Disposal, through `common/signing.py`).
+* The animal leaves (Culled herd, disabled) on the CEO's signature, as in every flow. History reads
+  "Culled - disposed" or, for route B with a sale, "Culled - disposed - salvaged".
+* The claim moving in Upande Asset (approved, rejected, cancelled) moves its case (`claims.sync_case`, the
+  Insurance Claim doc events), so Accounts approving it there does the same as settling it here.
+* The sale gate (`loss.sale_gate_message`, Livestock Settings "Sale of an insured animal waits for") now looks at
+  the animal's open Claim case.
+* Last week's Livestock Loss records are carried over by the patch `migrate_losses_to_claims`
+  (Loss and Loss Scenario doctypes stay as read-only history; nothing reads them).
+* What Accounts must set on live for claims to approve: Asset Settings -> company defaults ->
+  `claim_recoverable_account` (a Payable-type account), `claim_recovery_income_account`,
+  `claim_shortfall_account`; and incident types / required claim documents as they already exist.

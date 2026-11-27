@@ -7,7 +7,7 @@ import frappe
 from frappe import _
 from frappe.utils import flt
 
-from upande_livestock.serverscripts.common import backdate, culling
+from upande_livestock.serverscripts.common import backdate, claims, culling
 from upande_livestock.serverscripts.common.envelope import as_dict, guard, run
 from upande_livestock.serverscripts.common.vet import resolve_vet
 from upande_livestock.serverscripts.culling.cull_evidence import cull_evidence
@@ -52,6 +52,10 @@ def raise_cull(payload):
 		if flow == culling.MORTALITY and not d.get("death_cause"):
 			frappe.throw(_("Say what she died of. A death with no cause cannot be counted."))
 
+		cover = None
+		if flow == culling.CLAIM:
+			cover = claims.assert_insured(animal)
+
 		evidence = cull_evidence(animal=animal)
 		if evidence.get("error"):
 			frappe.throw(evidence["error"])
@@ -64,6 +68,8 @@ def raise_cull(payload):
 		# window is open, and is marked so its postings wait.
 		disposal_date, is_backdated = backdate.resolve(d, "disposal_date")
 		backdate.assert_allowed(is_backdated)
+		if flow == culling.CLAIM and is_backdated:
+			frappe.throw(_("An insurance claim cannot be backdated: the insurer is told what happened today."))
 		doc.disposal_date = disposal_date
 		backdate.stamp(doc, is_backdated)
 		doc.disposal_type = _disposal_type(flow, d.get("death_cause"))
@@ -75,6 +81,8 @@ def raise_cull(payload):
 		doc.book_value = flt(evidence.get("book_value"))
 		doc.reason_details = d.get("reason") or None
 		doc.vet = resolve_vet(d)
+		if cover:
+			doc.custom_sum_insured = flt(cover.get("sumInsured"))
 		# A sale takes NO buyer or price here: the old first screen with a typed buyer is
 		# gone. The buyer is a Customer picked, and the price settled, on the invoice
 		# screen after the CEO and the vet (approve_cull).
@@ -114,6 +122,8 @@ _DEATH_TYPE = {
 def _disposal_type(flow, cause):
 	if flow == culling.SALE:
 		return "Sold"
+	if flow == culling.CLAIM:
+		return "Condemned"
 	if flow == culling.GIFT:
 		return "Gifted"
 	if flow == culling.DISPOSAL:

@@ -76,7 +76,21 @@
   "custom_ceo_note",
   "custom_value_approved_by",
   "custom_value_approved_on",
-  "custom_approved_value"
+  "custom_approved_value",
+  "sb_cull_claim",
+  "custom_insurance_claim",
+  "custom_sum_insured",
+  "custom_salvage",
+  "cb_cull_claim",
+  "custom_death_confirmed_by",
+  "custom_death_confirmed_on",
+  "custom_salvage_by",
+  "custom_salvage_on",
+  "custom_claim_by",
+  "custom_claim_on",
+  "custom_settled_by",
+  "custom_settled_on",
+  "custom_ceo_signature"
  ],
  "fields": [
   {
@@ -252,7 +266,7 @@
    "fieldname": "custom_cull_flow",
    "fieldtype": "Select",
    "label": "Cull Flow",
-   "options": "\nSale\nDisposal\nMortality\nGift"
+   "options": "\nSale\nDisposal\nMortality\nGift\nClaim"
   },
   {
    "allow_on_submit": 1,
@@ -260,7 +274,7 @@
    "fieldname": "custom_review_status",
    "fieldtype": "Select",
    "label": "Review Status",
-   "options": "Draft\nAwaiting CEO\nAwaiting Vet\nAwaiting Approval\nApproved\nAwaiting CEO Value\nAwaiting Payment\nAwaiting CEO Signature\nRejected\nPosted",
+   "options": "Draft\nAwaiting CEO\nAwaiting Vet\nAwaiting Approval\nApproved\nAwaiting CEO Value\nAwaiting Payment\nAwaiting CEO Signature\nAwaiting Claim\nInsurance Claimed\nDeath Confirmed\nRejected\nPosted",
    "read_only": 1
   },
   {
@@ -286,7 +300,7 @@
   },
   {
    "allow_on_submit": 1,
-   "depends_on": "eval:doc.custom_cull_flow=='Mortality'",
+   "depends_on": "eval:doc.custom_cull_flow=='Mortality'||doc.custom_death_confirmed_on",
    "fieldname": "custom_death_cause",
    "fieldtype": "Select",
    "label": "Cause Of Death",
@@ -553,6 +567,121 @@
    "label": "Approved Value",
    "read_only": 1,
    "no_copy": 1
+  },
+  {
+   "allow_on_submit": 1,
+   "fieldname": "sb_cull_claim",
+   "fieldtype": "Section Break",
+   "label": "Insurance Claim"
+  },
+  {
+   "allow_on_submit": 1,
+   "fieldname": "custom_insurance_claim",
+   "fieldtype": "Link",
+   "label": "Insurance Claim",
+   "read_only": 1,
+   "no_copy": 1,
+   "options": "Insurance Claim"
+  },
+  {
+   "allow_on_submit": 1,
+   "fieldname": "custom_sum_insured",
+   "fieldtype": "Currency",
+   "label": "Sum Insured",
+   "read_only": 1,
+   "no_copy": 1,
+   "description": "What the policy insured her for when the case was raised. The claim is this minus any salvage sale."
+  },
+  {
+   "allow_on_submit": 1,
+   "fieldname": "custom_salvage",
+   "fieldtype": "Check",
+   "label": "Salvaged",
+   "read_only": 1,
+   "no_copy": 1,
+   "description": "Sold for salvage after the insurer confirmed the death."
+  },
+  {
+   "allow_on_submit": 1,
+   "fieldname": "cb_cull_claim",
+   "fieldtype": "Column Break"
+  },
+  {
+   "allow_on_submit": 1,
+   "fieldname": "custom_death_confirmed_by",
+   "fieldtype": "Link",
+   "label": "Death Confirmed By",
+   "read_only": 1,
+   "no_copy": 1,
+   "options": "User"
+  },
+  {
+   "allow_on_submit": 1,
+   "fieldname": "custom_death_confirmed_on",
+   "fieldtype": "Datetime",
+   "label": "Death Confirmed On",
+   "read_only": 1,
+   "no_copy": 1
+  },
+  {
+   "allow_on_submit": 1,
+   "fieldname": "custom_salvage_by",
+   "fieldtype": "Link",
+   "label": "Salvage Started By",
+   "read_only": 1,
+   "no_copy": 1,
+   "options": "User"
+  },
+  {
+   "allow_on_submit": 1,
+   "fieldname": "custom_salvage_on",
+   "fieldtype": "Datetime",
+   "label": "Salvage Started On",
+   "read_only": 1,
+   "no_copy": 1
+  },
+  {
+   "allow_on_submit": 1,
+   "fieldname": "custom_claim_by",
+   "fieldtype": "Link",
+   "label": "Claimed By",
+   "read_only": 1,
+   "no_copy": 1,
+   "options": "User"
+  },
+  {
+   "allow_on_submit": 1,
+   "fieldname": "custom_claim_on",
+   "fieldtype": "Datetime",
+   "label": "Claimed On",
+   "read_only": 1,
+   "no_copy": 1
+  },
+  {
+   "allow_on_submit": 1,
+   "fieldname": "custom_settled_by",
+   "fieldtype": "Link",
+   "label": "Insurer Decision Recorded By",
+   "read_only": 1,
+   "no_copy": 1,
+   "options": "User"
+  },
+  {
+   "allow_on_submit": 1,
+   "fieldname": "custom_settled_on",
+   "fieldtype": "Datetime",
+   "label": "Insurer Decision Recorded On",
+   "read_only": 1,
+   "no_copy": 1
+  },
+  {
+   "allow_on_submit": 1,
+   "fieldname": "custom_ceo_signature",
+   "fieldtype": "Signature",
+   "label": "CEO Signature (Disposal Record)",
+   "read_only": 1,
+   "no_copy": 1,
+   "description": "Signed where no delivery note exists: an insurance disposal with no sale delivers nothing."
   }
  ],
  "grid_page_length": 50,

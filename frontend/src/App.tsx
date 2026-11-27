@@ -130,10 +130,6 @@ const Reports = page(() => import("@/pages/Insights").then((m) => ({ default: m.
 const Vets = page(() => import("@/pages/Vets").then((m) => ({ default: m.Vets })));
 const Sires = page(() => import("@/pages/Sires").then((m) => ({ default: m.Sires })));
 const Insurance = page(() => import("@/pages/Insurance").then((m) => ({ default: m.Insurance })));
-const Claims = page(() => import("@/pages/Claims").then((m) => ({ default: m.Claims })));
-const LossScenarios = page(() =>
-  import("@/pages/LossScenarios").then((m) => ({ default: m.LossScenarios })),
-);
 const HealthDashboard = page(() =>
   import("@/pages/HealthDashboard").then((m) => ({ default: m.HealthDashboard })),
 );
@@ -175,9 +171,7 @@ const TITLES: Record<View, string> = {
   "feed-quality": "Quality & Feed",
   vets: "Vets",
   sires: "Sires",
-  claims: "Insurance claims",
   insurance: "Insurance",
-  "loss-scenarios": "Loss scenarios",
 };
 
 /** The surfaces this frontend implements. Everything else renders a
@@ -219,9 +213,7 @@ const PAGES: Partial<Record<View, React.ComponentType>> = {
   "feed-quality": FeedQuality,
   vets: Vets,
   sires: Sires,
-  claims: Claims,
   insurance: Insurance,
-  "loss-scenarios": LossScenarios,
 };
 
 export function App() {

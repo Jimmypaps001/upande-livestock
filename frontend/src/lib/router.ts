@@ -45,9 +45,7 @@ export const VIEWS = [
   "feed-quality",
   "vets",
   "sires",
-  "claims",
   "insurance",
-  "loss-scenarios",
 ] as const;
 
 export type View = (typeof VIEWS)[number];
@@ -62,10 +60,14 @@ export function isView(v: string): v is View {
   return KNOWN.has(v);
 }
 
+/** Last week's screens, folded into the Culling page's claims flow: an old bookmark lands there. */
+const MOVED: Record<string, View> = { claims: "culling", "loss-scenarios": "culling" };
+
 function parseHash(): View {
   const raw = (window.location.hash || "").replace(/^#\/?/, "");
-  const first = raw.split("?")[0].split("/").filter(Boolean)[0];
-  return first && isView(first.toLowerCase()) ? (first.toLowerCase() as View) : DEFAULT_VIEW;
+  const first = (raw.split("?")[0].split("/").filter(Boolean)[0] || "").toLowerCase();
+  if (MOVED[first]) return MOVED[first];
+  return first && isView(first) ? (first as View) : DEFAULT_VIEW;
 }
 
 export function routeHash(view: View): string {

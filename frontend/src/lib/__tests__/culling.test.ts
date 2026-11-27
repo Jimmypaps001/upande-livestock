@@ -51,8 +51,8 @@ describe("what a case is waiting on", () => {
 });
 
 describe("the vocabulary the page offers", () => {
-  it("offers exactly the four ways an animal leaves", () => {
-    expect(FLOWS.map((f) => f.flow)).toEqual(["Sale", "Disposal", "Mortality", "Gift"]);
+  it("offers the four ways an animal leaves, and the insurance claim route", () => {
+    expect(FLOWS.map((f) => f.flow)).toEqual(["Sale", "Disposal", "Mortality", "Gift", "Claim"]);
   });
 
   it("has no free-text escape in the causes of death", () => {

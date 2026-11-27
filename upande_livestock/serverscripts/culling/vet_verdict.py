@@ -40,7 +40,9 @@ def vet_verdict(payload):
 
 		doc = frappe.get_doc("Livestock Disposal", name)
 		culling.assert_at(doc, {culling.AWAITING_VET}, "seen by a vet")
-		if doc.custom_cull_flow == culling.SALE and not doc.get("custom_ceo_approved_on"):
+		if doc.custom_cull_flow == culling.CLAIM and verdict != "Recommends disposal":
+			frappe.throw(_("For an insured animal the vet recommends disposal; there is no sale to be fit for."))
+		if doc.custom_cull_flow in culling.PROPOSED and not doc.get("custom_ceo_approved_on"):
 			frappe.throw(_("The Livestock CEO has not approved this animal for culling yet, so the "
 			               "vet is not asked."))
 

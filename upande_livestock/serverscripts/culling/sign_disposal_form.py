@@ -33,6 +33,10 @@ def sign_disposal_form(payload):
 			frappe.throw(_("{0} is not a cull case.").format(name))
 		doc = frappe.get_doc("Livestock Disposal", name)
 		culling.assert_at(doc, {culling.AWAITING_SIGNATURE}, "signed")
+		if doc.custom_cull_flow == culling.CLAIM and not doc.get("custom_salvage"):
+			return _sign_claim_disposal(doc, d)
+		if doc.custom_cull_flow == culling.CLAIM:
+			_assert_claim_raised(doc)
 		if not doc.custom_delivery_note:
 			frappe.throw(_("The delivery note has not been made yet."))
 
@@ -65,6 +69,37 @@ def sign_disposal_form(payload):
 		return out
 
 	return run(go, "livestock sign_disposal_form failed")
+
+
+def _assert_claim_raised(doc):
+	"""A salvaged case is not signed away before the insurer has been claimed for the rest."""
+	from upande_livestock.serverscripts.common import claims
+
+	amount, _insured = claims.claim_amount(doc)
+	if amount > 0 and not doc.get("custom_insurance_claim"):
+		frappe.throw(_("The Livestock Accountant has not raised the insurance claim for the sum insured "
+		               "less the salvage sale yet."))
+
+
+def _sign_claim_disposal(doc, d):
+	"""An insured animal disposed of with no sale: no buyer, nothing delivered, so no delivery note.
+
+	The CEO signs the disposal record itself (a Signature field on the Livestock Disposal, through
+	the same signing seam), and only once the insurer has decided the claim and her Asset is scrapped.
+	"""
+	from upande_livestock.serverscripts.common import claims
+
+	claim = doc.get("custom_insurance_claim")
+	status = frappe.db.get_value("Insurance Claim", claim, ["docstatus", "status"], as_dict=True) if claim else None
+	if not status or status.docstatus != 1 or status.status not in claims.DECIDED:
+		frappe.throw(_("The insurer has not approved the claim yet, so the disposal record cannot be signed."))
+	got = signing.record_signature(doc, "custom_ceo_signature", d.get("signature"))
+	doc.db_set({"custom_ceo_signed_by": frappe.session.user, "custom_ceo_signed_on": got["signed_on"]},
+	           update_modified=False)
+	doc.reload()
+	out = post_case(doc, _operator(doc, d.get("operator")), signed=True)
+	out["delivery_note"] = None
+	return out
 
 
 def _operator(doc, named):

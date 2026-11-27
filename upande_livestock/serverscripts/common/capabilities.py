@@ -19,14 +19,14 @@ import frappe
 # its endpoints read; an action when the user may create or write what it writes.
 READ = (
 	"Animal", "Herds", "Livestock Event", "Livestock Health Case", "Livestock Weight Record",
-	"Milk Recording", "Milk Quality Test", "Livestock Disposal", "Livestock Vet", "Livestock Loss",
-	"Livestock Loss Scenario", "Livestock Insurance Claim", "Livestock Settings", "BOM", "Item",
+	"Milk Recording", "Milk Quality Test", "Livestock Disposal", "Livestock Vet",
+	"Livestock Insurance Claim", "Livestock Settings", "BOM", "Item",
 	"Work Order", "Notification Log", "Livestock Alert", "Livestock Sire",
 )
 CREATE = (
 	"Livestock Event", "Livestock Health Case", "Livestock Diagnosis", "Livestock Weight Record",
-	"Milk Recording", "Milk Quality Test", "Livestock Disposal", "Livestock Vet", "Livestock Loss",
-	"Livestock Loss Scenario", "Livestock Insurance Claim", "Herds", "Animal", "BOM",
+	"Milk Recording", "Milk Quality Test", "Livestock Disposal", "Livestock Vet",
+	"Livestock Insurance Claim", "Herds", "Animal", "BOM",
 	"Livestock Feed Actual",
 )
 WRITE = ("Livestock Disposal", "Livestock Insurance Claim", "Livestock Settings", "BOM", "Animal")
@@ -80,6 +80,8 @@ def capabilities() -> dict:
 		"cull_manager": holds(culling.MANAGER_ROLE, "System Manager"),
 		# culling.assert_ceo: approve animals for culling, approve the sale value, sign the disposal form.
 		"cull_ceo": holds(culling.CEO_ROLE, "System Manager"),
+		# culling.assert_claimer: raise and settle the insurance claim of a Claim case.
+		"cull_claim": holds(culling.CLAIM_ROLE, "System Manager"),
 		# envelope.QUALITY_ROLE (+ the manager): the Quality pages are the lab's and the manager's only.
 		"quality": holds(QUALITY_ROLE, "Livestock Manager", "System Manager"),
 		# save_sire: the bulls list is the manager's to keep.

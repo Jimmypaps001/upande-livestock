@@ -5,7 +5,7 @@
 
 import frappe
 
-from upande_livestock.serverscripts.common import culling, disposal_form
+from upande_livestock.serverscripts.common import claims, culling, disposal_form
 
 
 def trail(case):
@@ -18,7 +18,18 @@ def trail(case):
 			by = doc.get(who)
 			steps.append({"label": label, "by": by, "by_name": _name(who, by), "on": str(on)})
 	steps.sort(key=lambda r: r["on"])
+	if doc.get("custom_cull_flow") == culling.CLAIM and doc.get("custom_review_status") == culling.POSTED \
+	        and doc.get("custom_ceo_signed_on"):
+		# History reads how she went: disposed, and salvaged if she was sold for what she fetched.
+		steps.append({"label": outcome(doc), "by": doc.get("custom_ceo_signed_by"),
+		              "by_name": _name("custom_ceo_signed_by", doc.get("custom_ceo_signed_by")),
+		              "on": str(doc.get("custom_ceo_signed_on"))})
 	return steps
+
+
+def outcome(doc):
+	"""The animal's last line in the history of an insurance disposal."""
+	return "Culled \u2013 disposed \u2013 salvaged" if doc.get("custom_salvage") else "Culled \u2013 disposed"
 
 
 def _name(field, value):
@@ -37,6 +48,10 @@ def summary(doc):
 		"sales_invoice": doc.get("sales_invoice"), "invoice": state,
 		"delivery_note": doc.get("custom_delivery_note"),
 		"approved_value": doc.get("custom_approved_value"),
+		"salvage": bool(doc.get("custom_salvage")), "sum_insured": doc.get("custom_sum_insured"),
+		"claim": claims.claim_row(doc.get("custom_insurance_claim")),
+		"outcome": outcome(doc) if doc.get("custom_cull_flow") == culling.CLAIM
+		           and doc.get("custom_review_status") == culling.POSTED else None,
 		"rejected_reason": doc.get("custom_rejected_reason"),
 		"trail": trail(doc),
 	}

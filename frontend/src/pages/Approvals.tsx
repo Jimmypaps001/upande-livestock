@@ -212,7 +212,13 @@ function Row({
           {item.reason && <p className="text-[12.5px] text-[var(--sd-muted)]">Reason: {item.reason}</p>}
           <CaseTrail steps={item.trail} />
 
-          {item.action !== "approve_cull" && (
+          {item.action !== "approve_cull" && item.flow === "Claim" && !item.sales_invoice && (
+            <p className="text-[12.5px]" data-testid="claim-record-line">
+              Insurance disposal: the insurer has decided the claim. Nothing is sold, so there is no delivery note;
+              you sign the disposal record itself.
+            </p>
+          )}
+          {item.action !== "approve_cull" && !(item.flow === "Claim" && !item.sales_invoice) && (
             <p className="text-[12.5px]">
               Buyer {item.buyer_name || "—"} · invoice {item.sales_invoice} ·{" "}
               {item.invoice?.paid ? "paid" : (item.invoice?.status ?? "draft").toLowerCase()}
@@ -249,7 +255,7 @@ function Row({
                       run(() => signDisposalForm(item.name, signature), `${s.name} has left the farm and her herd.`)
                     }
                   >
-                    Sign disposal form
+                    {item.flow === "Claim" && !item.has_delivery_note ? "Sign disposal record" : "Sign disposal form"}
                   </Button>
                 )}
                 {item.action !== "sign_form" && (

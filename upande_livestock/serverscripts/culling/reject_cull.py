@@ -36,7 +36,8 @@ def reject_cull(payload):
 			             frappe.PermissionError)
 		culling.assert_at(
 			doc, {culling.DRAFT, culling.AWAITING_CEO, culling.AWAITING_VET, culling.AWAITING_APPROVAL,
-			      culling.APPROVED, culling.AWAITING_VALUE, culling.AWAITING_PAYMENT}, "refused"
+			      culling.APPROVED, culling.AWAITING_VALUE, culling.AWAITING_PAYMENT, culling.AWAITING_CLAIM},
+			"refused"
 		)
 		# A draft invoice made for the sale goes with it; one Accounts has submitted does not
 		# (refund or cancel it in Accounts first).

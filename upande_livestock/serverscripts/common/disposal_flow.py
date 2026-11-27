@@ -45,7 +45,7 @@ def create_draft_invoice(disposal, terms):
 	from upande_livestock.serverscripts.common import loss
 	from upande_livestock.serverscripts.disposal.sell_livestock_asset import build_sale_invoice
 
-	held = loss.sale_gate_message(disposal.animal)
+	held = loss.sale_gate_message(disposal.animal, exclude_case=disposal.name)
 	if held:
 		frappe.throw(held, title=_("Waiting for the insurance claim"))
 	si, _asset_name, _asset, _terms = build_sale_invoice(

@@ -26,14 +26,14 @@ function caps(o: {
   return {
     read: m([...(o.read ?? []), "Notification Log"]), create: m(o.create), write: m(o.write),
     stock: false, post_draft: false, override_feed: false, insure: false, cover: false, accounts: false,
-    appreciate: false, cull_vet: false, cull_manager: false, cull_ceo: false, quality: false, manage_sires: false, operator: false,
+    appreciate: false, cull_vet: false, cull_manager: false, cull_ceo: false, cull_claim: false, quality: false, manage_sires: false, operator: false,
     ...o.flags,
   } as Capabilities;
 }
 
 const ALL_READ = ["Animal", "Herds", "Livestock Event", "Livestock Health Case", "Livestock Weight Record",
-  "Milk Recording", "Milk Quality Test", "Livestock Disposal", "Livestock Vet", "Livestock Loss",
-  "Livestock Loss Scenario", "Livestock Insurance Claim", "Livestock Settings", "BOM", "Item", "Notification Log", "Livestock Sire"];
+  "Milk Recording", "Milk Quality Test", "Livestock Disposal", "Livestock Vet",
+  "Livestock Insurance Claim", "Livestock Settings", "BOM", "Item", "Notification Log", "Livestock Sire"];
 
 const ROLES: Record<string, { roles: string[]; can: Capabilities }> = {
   manager: {
@@ -41,7 +41,7 @@ const ROLES: Record<string, { roles: string[]; can: Capabilities }> = {
     can: caps({
       read: ALL_READ,
       create: ["Livestock Event", "Livestock Health Case", "Livestock Diagnosis", "Livestock Weight Record", "Milk Recording",
-        "Milk Quality Test", "Livestock Disposal", "Livestock Vet", "Livestock Loss", "Livestock Loss Scenario",
+        "Milk Quality Test", "Livestock Disposal", "Livestock Vet",
         "Herds", "Animal", "BOM", "Livestock Feed Actual"],
       write: ["Livestock Disposal", "Livestock Insurance Claim", "Livestock Settings", "BOM", "Animal"],
       flags: { stock: true, post_draft: true, override_feed: true, appreciate: true, cull_manager: true, quality: true, manage_sires: true },
@@ -51,7 +51,7 @@ const ROLES: Record<string, { roles: string[]; can: Capabilities }> = {
     roles: ["Livestock Milker"],
     can: caps({
       read: ["Animal", "Herds", "Livestock Event", "Livestock Health Case", "Milk Recording", "Milk Quality Test",
-        "Livestock Loss Scenario", "Livestock Settings", "Item"],
+        "Livestock Settings", "Item"],
       create: ["Milk Recording"],
     }),
   },
@@ -59,8 +59,8 @@ const ROLES: Record<string, { roles: string[]; can: Capabilities }> = {
     roles: ["Livestock Attendant"],
     can: caps({
       read: ["Animal", "Herds", "Livestock Event", "Livestock Health Case", "Livestock Weight Record", "Milk Recording",
-        "Milk Quality Test", "Livestock Vet", "Livestock Loss Scenario", "Livestock Settings", "BOM", "Item"],
-      create: ["Livestock Event", "Livestock Weight Record", "Livestock Loss"],
+        "Milk Quality Test", "Livestock Vet", "Livestock Settings", "BOM", "Item"],
+      create: ["Livestock Event", "Livestock Weight Record"],
     }),
   },
   quality: {
@@ -70,20 +70,20 @@ const ROLES: Record<string, { roles: string[]; can: Capabilities }> = {
   accounts: {
     roles: ["Accounts Manager"],
     can: caps({
-      read: ["Livestock Loss", "Livestock Loss Scenario", "Livestock Settings", "Item"],
+      read: ["Livestock Settings", "Item"],
       flags: { insure: false, accounts: true, appreciate: true },
     }),
   },
   accountant: {
     roles: ["Livestock Accountant"],
-    can: caps({ read: ["Animal", "Item"], flags: { insure: true, cover: true } }),
+    can: caps({ read: ["Animal", "Item", "Livestock Disposal"], flags: { insure: true, cover: true, cull_claim: true } }),
   },
   vet: {
     roles: ["Livestock Vet"],
     can: caps({
       read: ["Animal", "Herds", "Livestock Event", "Livestock Health Case", "Livestock Weight Record", "Livestock Disposal",
-        "Livestock Vet", "Livestock Loss", "Livestock Loss Scenario", "Livestock Insurance Claim", "Livestock Settings", "Item"],
-      create: ["Livestock Event", "Livestock Health Case", "Livestock Diagnosis", "Livestock Loss"],
+        "Livestock Vet", "Livestock Insurance Claim", "Livestock Settings", "Item"],
+      create: ["Livestock Event", "Livestock Health Case", "Livestock Diagnosis"],
       write: ["Livestock Disposal"],
       flags: { cull_vet: true },
     }),
@@ -104,16 +104,16 @@ describe("which screens each role is shown", () => {
     expect(viewOpen("approvals" as never, ["Livestock CEO"], [], can)).toBe(true);
   });
 
-  it("a milker records milk and reads the herd: no stock, quality filing, culling, claims or vets", () => {
+  it("a milker records milk and reads the herd: no stock, quality filing, culling or vets", () => {
     for (const v of ["milking", "animals", "dashboard"]) expect(open("milker", v), v).toBe(true);
     for (const v of ["feed-quality", "quality"]) expect(open("milker", v), v).toBe(false);
-    for (const v of ["transactions", "feeding", "procurement", "ration-editor", "culling", "claims", "vets", "herds", "movement", "weight", "treatment"])
+    for (const v of ["transactions", "feeding", "procurement", "ration-editor", "culling", "vets", "herds", "movement", "weight", "treatment"])
       expect(open("milker", v), v).toBe(false);
   });
 
   it("an attendant records events and weights but not milk, stock, culling or claims", () => {
     for (const v of ["movement", "calving", "weight", "animals"]) expect(open("attendant", v), v).toBe(true);
-    for (const v of ["milking", "transactions", "feeding", "culling", "claims", "ration-editor", "treatment", "check-up"])
+    for (const v of ["milking", "transactions", "feeding", "culling", "ration-editor", "treatment", "check-up"])
       expect(open("attendant", v), v).toBe(false);
   });
 
@@ -130,11 +130,18 @@ describe("which screens each role is shown", () => {
     expect(ROLES.accountant.can.cover).toBe(true);
   });
 
-  it("an Accounts Manager is shown Settings, Claims and Loss scenarios, not the herd or the stores", () => {
-    for (const v of ["settings", "claims", "loss-scenarios"]) expect(open("accounts", v), v).toBe(true);
+  it("an Accounts Manager is shown Settings, not the herd or the stores (claims are on the Culling page, the Accountant's)", () => {
+    expect(open("accounts", "settings")).toBe(true);
     for (const v of ["animals", "feeding", "milking", "quality", "culling", "vets", "dashboard", "transactions", "herds"])
       expect(open("accounts", v), v).toBe(false);
     expect(landingView(ROLES.accounts.roles, [], ROLES.accounts.can)).toBe("settings");
+  });
+
+  it("the Livestock Accountant is shown Culling (the claims) and Insurance; the CEO's Approvals stay the CEO's", () => {
+    for (const v of ["culling", "insurance"]) expect(open("accountant", v), v).toBe(true);
+    expect(open("accountant", "approvals")).toBe(false);
+    expect(ROLES.accountant.can.cull_claim).toBe(true);
+    for (const who of ["manager", "vet", "attendant", "accounts"] as const) expect(ROLES[who].can.cull_claim, who).toBe(false);
   });
 
   it("a vet is shown the clinical screens and culling, not feeding, milking or quality", () => {
@@ -174,20 +181,21 @@ describe("the sidebar leaves out what a role cannot open", () => {
   it("Livestock Manager sees every group", () => {
     sidebar("manager");
     groups("Herd", "Operations", "People", "Configuration");
-    present("transactions", "culling", "settings", "vets", "claims", "sires");
+    present("transactions", "culling", "settings", "vets", "sires");
+    absent("claims", "loss-scenarios");
   });
 
   it("Milker: no People or Configuration group, no Transactions, Culling, Feeding items", () => {
     sidebar("milker");
     noGroups("People", "Servicing");
-    absent("vets", "claims", "transactions", "culling", "procurement", "ration-editor", "herds", "movement", "feeding", "sires");
+    absent("vets", "transactions", "culling", "procurement", "ration-editor", "herds", "movement", "feeding", "sires");
     present("milking");
     absent("quality", "feed-quality");
   });
 
-  it("Attendant: no Milking, Culling, Claims", () => {
+  it("Attendant: no Milking, Culling", () => {
     sidebar("attendant");
-    absent("milking", "culling", "claims", "transactions", "ration-editor", "treatment", "sires");
+    absent("milking", "culling", "transactions", "ration-editor", "treatment", "sires");
     present("movement", "weight");
   });
 
@@ -200,7 +208,8 @@ describe("the sidebar leaves out what a role cannot open", () => {
 
   it("Accounts Manager only: Configuration alone", () => {
     sidebar("accounts");
-    present("settings", "claims", "loss-scenarios");
+    present("settings");
+    absent("claims", "loss-scenarios");
     groups("Configuration");
     noGroups("Herd", "Operations", "People", "Servicing");
     absent("animals", "milking", "transactions", "feeding");

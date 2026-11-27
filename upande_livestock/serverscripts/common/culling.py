@@ -28,7 +28,12 @@ SALE = "Sale"
 DISPOSAL = "Disposal"
 MORTALITY = "Mortality"
 GIFT = "Gift"
-FLOWS = (SALE, DISPOSAL, MORTALITY, GIFT)
+#: An INSURED animal identified for disposal, taken out through the insurer. It walks the
+#: same proposal -> CEO -> vet steps as a Sale, then branches (CLAIM_CHAIN).
+CLAIM = "Claim"
+FLOWS = (SALE, DISPOSAL, MORTALITY, GIFT, CLAIM)
+#: Flows that start as a draft proposal to the CEO and have the vet after her.
+PROPOSED = (SALE, CLAIM)
 
 DRAFT = "Draft"
 AWAITING_CEO = "Awaiting CEO"
@@ -38,6 +43,11 @@ APPROVED = "Approved"
 AWAITING_VALUE = "Awaiting CEO Value"
 AWAITING_PAYMENT = "Awaiting Payment"
 AWAITING_SIGNATURE = "Awaiting CEO Signature"
+#: Claim flow only: after the vet, the Livestock Accountant claims the insurer, or the insurer
+#: confirms the animal died (DEATH_CONFIRMED), after which she is salvaged or claimed outright.
+AWAITING_CLAIM = "Awaiting Claim"
+CLAIMED = "Insurance Claimed"
+DEATH_CONFIRMED = "Death Confirmed"
 REJECTED = "Rejected"
 POSTED = "Posted"
 
@@ -45,17 +55,19 @@ POSTED = "Posted"
 #: Select options on Livestock Disposal.custom_review_status are this list.
 STATUSES = (
 	DRAFT, AWAITING_CEO, AWAITING_VET, AWAITING_APPROVAL, APPROVED,
-	AWAITING_VALUE, AWAITING_PAYMENT, AWAITING_SIGNATURE, REJECTED, POSTED,
+	AWAITING_VALUE, AWAITING_PAYMENT, AWAITING_SIGNATURE, AWAITING_CLAIM, CLAIMED, DEATH_CONFIRMED,
+	REJECTED, POSTED,
 )
 
 #: Statuses in which a case is still open (the board's queue).
 OPEN = (
 	DRAFT, AWAITING_CEO, AWAITING_VET, AWAITING_APPROVAL, APPROVED,
-	AWAITING_VALUE, AWAITING_PAYMENT, AWAITING_SIGNATURE,
+	AWAITING_VALUE, AWAITING_PAYMENT, AWAITING_SIGNATURE, AWAITING_CLAIM, CLAIMED, DEATH_CONFIRMED,
 )
 
 CEO_ROLE = "Livestock CEO"
 ACCOUNTS_ROLES = ("Accounts Manager", "Accounts User")
+CLAIM_ROLE = "Livestock Accountant"
 
 #: THE SALE CHAIN, ONE PLACE. Each step is the status a sale case sits in, who
 #: acts on it, the endpoint that moves it, and what it moves to. Agent code that
@@ -74,6 +86,28 @@ SALE_CHAIN = (
 	(AWAITING_SIGNATURE, "ceo",     "sign_disposal_form",    POSTED),
 )
 
+#: THE CLAIM CHAIN. Same first steps as a sale, then the insurer. The branch after the vet:
+#:   A  Awaiting Claim --raise_disposal_claim--> Insurance Claimed (Total Loss claim, sum insured)
+#:      Insurance Claimed --settle_disposal_claim--> Awaiting CEO Signature (insurer approved, asset scrapped)
+#:   B  Awaiting Claim --confirm_insurer_death--> Death Confirmed
+#:      Death Confirmed --start_salvage--> Awaiting Approval, then the SALE steps (buyer, invoice, CEO
+#:      value, paid, delivery note, CEO signs); the claim (Impairment, sum insured minus salvage) is raised
+#:      by the accountant once the CEO has approved the salvage value.
+#:      Death Confirmed --raise_disposal_claim--> Insurance Claimed (no salvage: ends like A)
+CLAIM_CHAIN = (
+	(DRAFT,              "manager",    "send_for_ceo_approval",  AWAITING_CEO),
+	(AWAITING_CEO,       "ceo",        "ceo_approve_cull",       AWAITING_VET),
+	(AWAITING_VET,       "vet",        "vet_verdict",            AWAITING_CLAIM),
+	(AWAITING_CLAIM,     "accountant", "raise_disposal_claim",   CLAIMED),
+	(CLAIMED,            "accountant", "settle_disposal_claim",  AWAITING_SIGNATURE),
+	(AWAITING_SIGNATURE, "ceo",        "sign_disposal_form",     POSTED),
+)
+#: The branch steps that are not a straight line: status -> {endpoint: next}.
+CLAIM_BRANCHES = {
+	AWAITING_CLAIM: {"confirm_insurer_death": DEATH_CONFIRMED},
+	DEATH_CONFIRMED: {"start_salvage": AWAITING_APPROVAL, "raise_disposal_claim": CLAIMED},
+}
+
 #: The animal-page trail: (label, who field, when field) on Livestock Disposal.
 #: One list, read by cull_trail for the animal page and the Culling page.
 TRAIL = (
@@ -82,6 +116,10 @@ TRAIL = (
 	("Seen by the vet", "vet", "custom_vet_on"),
 	("Buyer and draft invoice agreed", "custom_approved_by", "custom_approved_on"),
 	("Sale value approved by the CEO", "custom_value_approved_by", "custom_value_approved_on"),
+	("Insurer confirmed the death", "custom_death_confirmed_by", "custom_death_confirmed_on"),
+	("Salvage sale started", "custom_salvage_by", "custom_salvage_on"),
+	("Insurance claimed", "custom_claim_by", "custom_claim_on"),
+	("Insurer decided the claim", "custom_settled_by", "custom_settled_on"),
 	("Disposal form signed by the CEO", "custom_ceo_signed_by", "custom_ceo_signed_on"),
 )
 
@@ -89,9 +127,16 @@ TRAIL = (
 def step_after(flow: str, status: str):
 	"""The status a case moves to when its current step is done, or None.
 
-	Only the Sale flow is a chain so far; the other flows keep their short
-	routes in FIRST_GATE / next_after_vet.
+	The Sale and Claim flows are chains; the others keep their short routes in
+	FIRST_GATE / next_after_vet. A Claim case that went on to salvage her walks the sale
+	steps from the buyer onward (`step_after(SALE, ...)` is the same there), so for a
+	Claim case a status the claim chain does not own falls through to the sale chain.
 	"""
+	if flow == CLAIM:
+		for here, _actor, _endpoint, nxt in CLAIM_CHAIN:
+			if here == status:
+				return nxt
+		flow = SALE
 	if flow == SALE:
 		for here, _actor, _endpoint, nxt in SALE_CHAIN:
 			if here == status:
@@ -103,11 +148,12 @@ FIRST_GATE = {
 	SALE: DRAFT,  # a sale is raised as a draft, then sent to the CEO with others
 	DISPOSAL: AWAITING_VET,
 	GIFT: AWAITING_APPROVAL,
+	CLAIM: DRAFT,  # like a sale: proposed, then the CEO
 	MORTALITY: APPROVED,  # nobody approves a death; it is recorded, then posted
 }
 
 #: What each flow turns into on the Animal, and on the books.
-TERMINAL_STATUS = {SALE: "Sold", DISPOSAL: "Culled", MORTALITY: "Dead", GIFT: "Transferred Out"}
+TERMINAL_STATUS = {SALE: "Sold", DISPOSAL: "Culled", MORTALITY: "Dead", GIFT: "Transferred Out", CLAIM: "Culled"}
 
 #: The herd every departed animal ends up in. Her record stays readable; only
 #: the head count and the feed run stop seeing her.
@@ -143,6 +189,15 @@ def assert_ceo() -> None:
 	if not _has(CEO_ROLE):
 		frappe.throw(
 			_("Only the {0} can approve an animal for culling or sign its disposal form.").format(CEO_ROLE),
+			frappe.PermissionError,
+		)
+
+
+def assert_claimer() -> None:
+	"""The Livestock Accountant raises and settles insurance claims (as insurance cover is hers)."""
+	if not _has(CLAIM_ROLE):
+		frappe.throw(
+			_("Only the {0} can raise or settle an insurance claim.").format(CLAIM_ROLE),
 			frappe.PermissionError,
 		)
 
@@ -202,6 +257,8 @@ def next_after_vet(flow: str, verdict: str) -> str:
 	"""
 	if verdict == "Not fit for sale" and flow == SALE:
 		return REJECTED
+	if flow == CLAIM:
+		return step_after(CLAIM, AWAITING_VET)
 	if flow == DISPOSAL:
 		return APPROVED
 	# Sale: the vet comes after the CEO and before the buyer.
@@ -238,6 +295,7 @@ def requires(flow: str) -> dict:
 		DISPOSAL: {"buyer": False, "price": False, "cause": False},
 		GIFT: {"buyer": False, "price": False, "cause": False},
 		MORTALITY: {"buyer": False, "price": False, "cause": True},
+		CLAIM: {"buyer": False, "price": False, "cause": False},
 	}[flow]
 
 
@@ -277,7 +335,7 @@ def assert_invoice_may_submit(invoice: str) -> None:
 	case = frappe.db.get_value(
 		"Livestock Disposal", {"sales_invoice": invoice, "docstatus": 0},
 		["name", "custom_cull_flow", "custom_value_approved_on", "custom_review_status"], as_dict=True)
-	if case and case.custom_cull_flow == SALE and not case.custom_value_approved_on:
+	if case and case.custom_cull_flow in PROPOSED and not case.custom_value_approved_on:
 		frappe.throw(
 			_("The sale value has not been approved by the {0}. Invoice {1} cannot be submitted until "
 			  "case {2} has it.").format(CEO_ROLE, invoice, case.name),

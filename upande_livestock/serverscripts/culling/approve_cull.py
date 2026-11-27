@@ -30,12 +30,18 @@ def approve_cull(payload):
 
 		doc = frappe.get_doc("Livestock Disposal", name)
 		culling.assert_at(doc, {culling.AWAITING_APPROVAL}, "approved")
-		if doc.custom_cull_flow == culling.SALE and not (
-				doc.get("custom_ceo_approved_on") and doc.get("custom_vet_verdict") == "Fit for sale"):
+		# A salvaged insurance case is sold exactly as a sale from here (buyer, draft invoice, CEO value...).
+		salvage = doc.custom_cull_flow == culling.CLAIM and doc.get("custom_salvage")
+		sale_flow = culling.SALE if salvage else doc.custom_cull_flow
+		if doc.custom_cull_flow == culling.CLAIM and not salvage:
+			frappe.throw(_("An insurance case has no buyer unless it is salvaged after the insurer confirms the death."))
+		if sale_flow == culling.SALE and not (
+				doc.get("custom_ceo_approved_on")
+				and (salvage or doc.get("custom_vet_verdict") == "Fit for sale")):
 			frappe.throw(_("A sale needs the CEO's approval for culling and the vet's verdict before a buyer "
 			               "is agreed."))
 
-		needs = culling.requires(doc.custom_cull_flow)
+		needs = culling.requires(sale_flow)
 		changes = {
 			"custom_review_status": culling.APPROVED,
 			"custom_approved_by": frappe.session.user,

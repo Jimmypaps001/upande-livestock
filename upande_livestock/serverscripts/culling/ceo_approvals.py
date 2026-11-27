@@ -36,7 +36,8 @@ def ceo_approvals(payload=None):
 			item.update({
 				"action": ACTION[doc.custom_review_status], "animal_name": doc.animal_name,
 				"reason": doc.reason_details or doc.get("custom_evidence"), "evidence": doc.get("custom_evidence"),
-				"buyer_name": doc.buyer_name, "sale_price": doc.sale_price,
+				"buyer_name": doc.buyer_name, "sale_price": doc.sale_price, "flow": doc.custom_cull_flow,
+				"has_delivery_note": bool(doc.get("custom_delivery_note")),
 				"stats": disposal_form.key_stats(doc.animal),
 			})
 			items.append(item)

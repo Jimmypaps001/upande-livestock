@@ -44,6 +44,8 @@ export interface Capabilities {
   cull_vet: boolean;
   cull_manager: boolean;
   cull_ceo: boolean;
+  /** Raise and settle the insurance claim of a Claim case (the Livestock Accountant). */
+  cull_claim: boolean;
   quality: boolean;
   manage_sires: boolean;
   operator: boolean;
