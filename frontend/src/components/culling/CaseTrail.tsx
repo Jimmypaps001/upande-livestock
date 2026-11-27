@@ -9,7 +9,7 @@ export function CaseTrail({ steps }: { steps?: TrailStep[] }) {
         <li key={s.label} className="flex flex-wrap items-baseline justify-between gap-x-3">
           <span className="text-[var(--sd-ink)]">{s.label}</span>
           <span className="tabular-nums text-[var(--sd-muted)]">
-            {s.by_name || s.by || "—"} · {s.on.slice(0, 16).replace("T", " ")}
+            {s.on ? `${s.by_name || s.by || "—"} · ${s.on.slice(0, 16).replace("T", " ")}` : "Not signed yet"}
           </span>
         </li>
       ))}

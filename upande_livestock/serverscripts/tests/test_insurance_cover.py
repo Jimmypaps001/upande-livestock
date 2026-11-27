@@ -117,6 +117,24 @@ class TestInsuranceCover(CalfAssetCase):
 		self.assertEqual(row["document"]["kind"], "pdf")
 		self.assertEqual(next(x for x in out["rows"] if x["id"] == self.b)["state"], "none")
 
+	def test_overview_leaves_out_animals_off_the_farm(self):
+		before = insurance_overview()
+		frappe.db.set_value("Animal", self.a, "current_herd", "Culled")  # active status, but in the Culled herd
+		frappe.db.set_value("Animal", self.b, {"status": "Sold", "disabled": 1})
+		out = insurance_overview()
+		ids = {x["id"] for x in out["rows"]}
+		self.assertNotIn(self.a, ids)
+		self.assertNotIn(self.b, ids)
+		self.assertEqual(out["stats"]["notInsured"], before["stats"]["notInsured"] - 2)
+		self.assertTrue(all(not x["retired"] or x["claims"] or x["policy"] for x in out["rows"]))
+		# one that had cover stays, flagged as left the farm
+		r = save_animal_cover({"animals": [self.a], **self.details()})
+		self.policies.append(r["policy"])
+		out = insurance_overview()
+		row = next(x for x in out["rows"] if x["id"] == self.a)
+		self.assertTrue(row["retired"])
+		self.assertEqual(out["stats"]["insured"], before["stats"]["insured"])
+
 	def _as(self, roles):
 		user = "zz.insure.role@example.com"
 		if not frappe.db.exists("User", user):

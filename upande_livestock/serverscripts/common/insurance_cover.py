@@ -31,6 +31,13 @@ MAX_BYTES = 8 * 1024 * 1024
 OPEN_CLAIM = ("Draft", "Recorded", "Under Assessment", "Approved", "Partly Settled")
 SETTLED_CLAIM = ("Settled", "Closed")
 RETIRED = ("Dead", "Deceased", "Sold", "Culled", "Disposed", "Transferred Out")
+CULLED_HERD = "Culled"
+
+
+def is_retired(a):
+	"""Off the farm: disabled, any status but Active, or sitting in the Culled herd."""
+	return bool(a.disabled or (a.status or "Active") != "Active" or a.status in RETIRED
+	            or a.current_herd == CULLED_HERD)
 
 
 COVER_ROLES = ("Livestock Accountant", "System Manager")
@@ -317,9 +324,9 @@ def overview():
 		docs[f.attached_to_name] = _doc_dict(f)  # newest wins
 	rows, policies = [], {}
 	for a in animals:
-		retired = bool(a.disabled or a.status in RETIRED)
+		retired = is_retired(a)
 		mine = claims.get(a.asset_link, [])
-		if retired and not mine:
+		if retired and not mine and a.asset_link not in cover:
 			continue
 		row = {"id": a.name, "name": a.burn_name or a.name, "sex": a.sex, "herd": a.current_herd or "no herd",
 		       "retired": retired, "asset": a.asset_link, "state": "no_asset" if not a.asset_link else "none",

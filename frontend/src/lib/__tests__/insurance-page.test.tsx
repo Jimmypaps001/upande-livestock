@@ -115,4 +115,38 @@ describe("the Insurance page", () => {
     expect(viewPermitted("insurance", { read: { Animal: true }, create: {}, write: {} } as never)).toBe(true);
     expect(viewPermitted("insurance", { read: { Animal: false }, create: {}, write: {} } as never)).toBe(false);
   });
+
+  it("leaves animals that left the farm out of the list, and offers no add on them", async () => {
+    vi.mocked(api.getInsuranceOverview).mockResolvedValue({
+      ...data,
+      rows: [row({ id: "N1" }), row({ id: "G1", retired: true, state: "none", claims: 1, claimedAmount: 10 })],
+    } as never);
+    renderPage();
+    await screen.findByTestId("row-N1");
+    expect(screen.queryByTestId("row-G1")).toBeNull();
+    fireEvent.click(screen.getByRole("button", { name: "Claimed" }));
+    expect(screen.queryByTestId("row-G1")).toBeNull();
+    fireEvent.click(screen.getByRole("button", { name: "Left the farm" }));
+    const g = screen.getByTestId("row-G1");
+    expect(screen.queryByTestId("row-N1")).toBeNull();
+    expect(within(g).queryByText("Add insurance cover")).toBeNull();
+    expect(screen.queryByLabelText("Select G1")).toBeNull();
+    expect(matches(row({ retired: true }), "not")).toBe(false);
+  });
+
+  it("shows 50 at a time, with Show more, and keeps the selection across pages", async () => {
+    const many = Array.from({ length: 120 }, (_, i) => row({ id: `M${String(i).padStart(3, "0")}` }));
+    vi.mocked(api.getInsuranceOverview).mockResolvedValue({ ...data, rows: many } as never);
+    renderPage();
+    await screen.findByTestId("row-M000");
+    expect(screen.getAllByTestId(/^row-/)).toHaveLength(50);
+    expect(screen.getByText("Showing 50 of 120")).toBeTruthy();
+    fireEvent.click(screen.getByLabelText("Select M001"));
+    fireEvent.click(screen.getByRole("button", { name: "Show more" }));
+    expect(screen.getAllByTestId(/^row-/)).toHaveLength(100);
+    fireEvent.click(screen.getByLabelText("Select M060"));
+    expect(screen.getByRole("button", { name: /Add insurance cover for 2 selected/ })).toBeTruthy();
+    fireEvent.click(screen.getByLabelText("Select all shown"));
+    expect(screen.getByRole("button", { name: /Add insurance cover for 100 selected/ })).toBeTruthy();
+  });
 });

@@ -15,10 +15,14 @@ export const FILTERS = [
   { key: "not", label: "Not insured" },
   { key: "expiring", label: "Expiring" },
   { key: "claimed", label: "Claimed" },
+  { key: "left", label: "Left the farm" },
 ] as const;
+export const PAGE = 50;
 type FilterKey = (typeof FILTERS)[number]["key"];
 
 export function matches(r: InsuranceRow, f: FilterKey): boolean {
+  if (f === "left") return r.retired;
+  if (r.retired) return false; // off the farm: only under "Left the farm"
   if (f === "insured") return r.state === "insured" || r.state === "expiring";
   if (f === "not") return !r.retired && (r.state === "none" || r.state === "expired");
   if (f === "expiring") return r.state === "expiring";
@@ -47,6 +51,7 @@ export function Insurance() {
   const [loading, setLoading] = useState(true);
   const [filter, setFilter] = useState<FilterKey>("all");
   const [q, setQ] = useState("");
+  const [limit, setLimit] = useState(PAGE);
   const [picked, setPicked] = useState<string[]>([]);
   const [dialog, setDialog] = useState<{ animals: string[]; readOnly?: boolean } | null>(null);
   const [viewing, setViewing] = useState<PolicyDocument | null>(null);
@@ -74,9 +79,11 @@ export function Insurance() {
     return (rows ?? []).filter((r) => matches(r, filter) && (!t || `${r.id} ${r.name} ${r.herd} ${r.policyNumber ?? ""}`.toLowerCase().includes(t)));
   }, [rows, filter, q]);
 
+  useEffect(() => setLimit(PAGE), [filter, q]);
+  const visible = useMemo(() => shown.slice(0, limit), [shown, limit]);
   const open = (r: InsuranceRow) => mayEnter && (r.state === "none" || r.state === "expired");
   const mayEnter = canEnterCover();
-  const selectable = shown.filter((r) => open(r) && !r.retired && r.asset);
+  const selectable = visible.filter((r) => open(r) && !r.retired && r.asset);
   const toggle = (id: string) => setPicked((p) => (p.includes(id) ? p.filter((x) => x !== id) : [...p, id]));
 
   return (
@@ -151,7 +158,7 @@ export function Insurance() {
               </tr>
             </thead>
             <tbody>
-              {shown.map((r) => (
+              {visible.map((r) => (
                 <tr key={r.id} className="border-t border-[var(--sd-line)]" data-testid={`row-${r.id}`}>
                   {mayEnter && (
                     <td className="px-2 py-1.5">
@@ -189,6 +196,12 @@ export function Insurance() {
               ))}
             </tbody>
           </table>
+        </div>
+      )}
+      {shown.length > visible.length && (
+        <div className="flex items-center gap-3 text-[12.5px] text-[var(--sd-muted)]">
+          <span>Showing {visible.length} of {shown.length}</span>
+          <Button variant="outline" size="sm" onClick={() => setLimit((l) => l + PAGE)}>Show more</Button>
         </div>
       )}
       {dialog && (

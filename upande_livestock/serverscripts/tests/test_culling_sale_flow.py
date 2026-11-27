@@ -306,6 +306,22 @@ class TestPaidDeliveryAndSigning(_SaleBase):
 		             "To be filled by Security", "Westwood Dairies", self.tag, "MPESA-TEST", "data:image/png"):
 			self.assertIn(text, html)
 
+	def test_unsigned_boxes_print_blank_not_a_broken_image(self):
+		got = ok(generate_delivery_note({"case": self.case, "manager_signature": SIGNATURE}))
+		name = got["delivery_note"]
+		html = frappe.get_print("Delivery Note", name, "Disposal Approval Form")
+		self.assertEqual(html.count('class="sig"'), 1)  # only the manager has signed
+		self.assertEqual(html.count('class="blanksig"'), 3)
+		for field in ("custom_ceo_signature", "custom_accountant_signature", "custom_security_signature"):
+			frappe.db.set_value("Delivery Note", name, field, SIGNATURE)
+		frappe.db.set_value("Delivery Note", name, "custom_manager_signature", "")
+		html = frappe.get_print("Delivery Note", name, "Disposal Approval Form")
+		self.assertEqual(html.count('class="sig"'), 3)
+		self.assertEqual(html.count('class="blanksig"'), 1)
+		frappe.db.set_value("Delivery Note", name, "custom_ceo_signature", "not-an-image")
+		html = frappe.get_print("Delivery Note", name, "Disposal Approval Form")
+		self.assertNotIn('src="not-an-image"', html)
+
 	def test_the_ceo_signs_and_the_animal_leaves_for_good(self):
 		ok(generate_delivery_note({"case": self.case, "manager_signature": SIGNATURE}))
 		got = ok(sign_disposal_form({"case": self.case, "signature": SIGNATURE, "operator": _employee()}))
