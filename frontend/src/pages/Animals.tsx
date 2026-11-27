@@ -325,7 +325,7 @@ export function Animals() {
                 ) : (
                   <AnimalPortraitSkeleton />
                 )}
-                {profile && <PhotoGallery key={profile.id} animal={profile.id} profileUrl={profile.photo} onProfileChanged={() => reloadProfile(profile.id)} />}
+                <PhotoGallery animal={selected.id} profileUrl={profile?.photo} onProfileChanged={() => reloadProfile(selected.id)} />
                 {profile && <FamilyCard key={profile.id} animal={profile.id} onOpen={(id) => setSelected((cur) => herd.find((h) => h.id === id) ?? cur)} />}
                 {profile && <CullTrailCard key={`cull-${profile.id}`} animal={profile.id} />}
                 {!bull && <Card>

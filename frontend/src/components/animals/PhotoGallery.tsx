@@ -35,13 +35,22 @@ export function PhotoGallery({
 
   useEffect(() => setProfile(profileUrl), [profileUrl]);
 
+  // One gallery stays mounted while animals are switched (the page does not key
+  // it per animal), so everything of hers is reset here, and an answer for the
+  // animal she was is dropped when she has changed.
+  const current = useRef(animal);
+  current.current = animal;
   const load = useCallback(async () => {
-    const r = await getGallery(animal);
+    const asked = animal;
+    const r = await getGallery(asked);
+    if (current.current !== asked) return;
     setPhotos(isError(r) ? [] : (r.photos ?? []));
   }, [animal]);
 
   useEffect(() => {
     setPhotos(null);
+    setViewing(null);
+    setCaption("");
     void load();
   }, [load]);
 

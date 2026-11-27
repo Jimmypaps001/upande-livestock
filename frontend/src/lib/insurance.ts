@@ -53,12 +53,12 @@ export interface CoverInput {
 }
 
 export function getCoverForm(animal: string) {
-  return call<CoverForm>(`${A}.animal_cover_form`, { payload: { animal } });
+  return call<CoverForm>(`${A}.animal_cover_form.animal_cover_form`, { payload: { animal } });
 }
 
 /** New policy over `animals`, or (with `policy` and one `animal`) a change to its details. */
 export function saveAnimalCover(p: CoverInput & { animals?: string[]; animal?: string; policy?: string }) {
-  return call<{ policy: string; document: PolicyDocument | null }>(`${A}.save_animal_cover`, { payload: p });
+  return call<{ policy: string; document: PolicyDocument | null }>(`${A}.save_animal_cover.save_animal_cover`, { payload: p });
 }
 
 export type InsuranceState = "insured" | "expiring" | "expired" | "none" | "no_asset";
@@ -98,7 +98,7 @@ export interface InsuranceStats {
 }
 
 export function getInsuranceOverview() {
-  return call<{ available: boolean; stats: InsuranceStats; rows: InsuranceRow[] }>(`${A}.insurance_overview`, {});
+  return call<{ available: boolean; stats: InsuranceStats; rows: InsuranceRow[] }>(`${A}.insurance_overview.insurance_overview`, {});
 }
 
 /** File -> base64 (no data: prefix), for save_animal_cover. */

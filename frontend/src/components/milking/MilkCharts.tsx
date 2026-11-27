@@ -32,10 +32,11 @@ export const shortDay = (iso: string) => {
 };
 
 export function useWidth() {
-  const ref = useRef<HTMLDivElement | null>(null);
+  // A callback ref held in state: several charts mount their box only once data
+  // has arrived, and a ref read at first mount would leave them at the default width.
+  const [el, setEl] = useState<HTMLDivElement | null>(null);
   const [width, setWidth] = useState(900);
   useEffect(() => {
-    const el = ref.current;
     if (!el) return;
     const set = () => setWidth(Math.max(320, el.clientWidth));
     set();
@@ -43,8 +44,8 @@ export function useWidth() {
     const ro = new ResizeObserver(set);
     ro.observe(el);
     return () => ro.disconnect();
-  }, []);
-  return [ref, width] as const;
+  }, [el]);
+  return [setEl, width] as const;
 }
 
 export function Pill({ on, onClick, children }: { on: boolean; onClick: () => void; children: React.ReactNode }) {
