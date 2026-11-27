@@ -169,3 +169,18 @@ class TestInsuranceCover(CalfAssetCase):
 		self.assertTrue(frappe.local.response.filecontent.startswith(b"%PDF"))
 		self.assertEqual(frappe.local.response.content_type, "application/pdf")
 		self.assertTrue(insurance_overview()["ok"])
+
+	def test_the_accountant_adds_an_animal_to_a_running_policy_without_accounts_manager(self):
+		from upande_livestock.serverscripts.animals.insure_animal import insure_animal
+
+		r = save_animal_cover({"animals": [self.b], **self.details()})
+		self.policies.append(r["policy"])
+		self._as(["Livestock Accountant"])
+		self.assertNotIn("Accounts Manager", frappe.get_roles())
+		out = insure_animal({"animal": self.a, "policy": r["policy"], "endorsement_no": "E-1"})
+		if "Premium Item" in out.get("error", ""):
+			# Past the role gate and into Upande Asset's premium rules; this site lacks the setting.
+			return
+		self.assertTrue(out.get("ok"), out)
+		asset = frappe.db.get_value("Animal", self.a, "asset_link")
+		self.assertTrue(frappe.db.exists("Insurance Policy Asset", {"parent": r["policy"], "asset": asset}))

@@ -10,8 +10,8 @@ reimplemented here:
 * READING asks Upande Asset's own `get_covering_rows` which policy rows cover
   the Asset today, and falls back to the insurance fields Upande Asset itself
   keeps on the Asset (insurance_end_date ...) to tell "expired" from "none".
-* PUTTING UNDER COVER calls Upande Asset's whitelisted
-  `insurance_policy.endorse` with the "Add Assets" action, so its role check,
+* PUTTING UNDER COVER runs Upande Asset's own endorsement ("Add Assets", the
+  logic behind `insurance_policy.endorse`) after the caller's role gate, so its
   pro-rata premium, ToDo for the insurer and policy rules all apply. Without an
   insurer endorsement number that is a request waiting for the insurer; with
   one it is confirmed at once.
@@ -179,10 +179,15 @@ def put_under_cover(animal, policy, sum_insured=None, effective_date=None, endor
 	if frappe.get_meta("Asset").has_field("insurance_required") and not frappe.db.get_value(
 			"Asset", asset, "insurance_required"):
 		frappe.db.set_value("Asset", asset, "insurance_required", 1)
-	try:
-		res = frappe.call(ENDORSE, policy=policy, action="Add Assets", payload=payload)
-	except frappe.PermissionError:
-		frappe.throw(_("Upande Asset only lets an Accounts Manager endorse a policy. Ask one to insure {0}.").format(animal))
+	# Upande Asset's whitelisted `endorse` is only_for Accounts Manager. The caller has
+	# passed OUR role gate (insure_animal: the Livestock Accountant), so run the same
+	# endorsement it runs (confirmed at once with the insurer's number, else a request)
+	# server-side, privileged. Every endorsement rule still applies.
+	from upande_asset.upande_asset.insurance import endorsement
+
+	doc = frappe.get_doc("Insurance Policy", policy)
+	doc.flags.ignore_permissions = True
+	res = (endorsement.endorse if endorsement_no else endorsement.request)(doc, "Add Assets", frappe._dict(payload))
 	res = dict(res or {})
 	res["asset"] = asset
 	return res

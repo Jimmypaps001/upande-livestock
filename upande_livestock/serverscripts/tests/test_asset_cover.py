@@ -127,14 +127,15 @@ class TestPutUnderCover(IntegrationTestCase):
 		with mock.patch.object(asset_cover, "available", return_value=True), \
 		     mock.patch.object(asset_cover, "cover_for_asset", return_value=asset_cover._empty("none")), \
 		     mock.patch("frappe.db.get_value", side_effect=self._get_value), \
-		     mock.patch("frappe.call", return_value={"status": "Requested", "endorsement_group": "g1"}) as call:
+		     mock.patch("frappe.get_doc", return_value=frappe._dict(flags=frappe._dict())), \
+		     mock.patch("upande_asset.upande_asset.insurance.endorsement.endorse",
+		                return_value={"status": "Requested", "endorsement_group": "g1"}) as call:
 			got = asset_cover.put_under_cover(self.tag, "INS-POL-1", endorsement_no="E1")
-		args, kw = call.call_args
-		self.assertEqual(args[0], asset_cover.ENDORSE)
-		self.assertEqual(kw["policy"], "INS-POL-1")
-		self.assertEqual(kw["action"], "Add Assets")
-		self.assertEqual(kw["payload"]["endorsement_no"], "E1")
-		self.assertEqual(kw["payload"]["assets"], [{"asset": "ACC-ASS-X", "sum_insured": 120000}])
+		args, _kw = call.call_args
+		self.assertTrue(args[0].flags.ignore_permissions)  # past our role gate, not Accounts Manager
+		self.assertEqual(args[1], "Add Assets")
+		self.assertEqual(args[2]["endorsement_no"], "E1")
+		self.assertEqual(args[2]["assets"], [{"asset": "ACC-ASS-X", "sum_insured": 120000}])
 		self.assertEqual(got["status"], "Requested")
 
 	def test_already_covered_is_refused_and_missing_module_says_so(self):
