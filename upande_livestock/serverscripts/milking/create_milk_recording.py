@@ -7,7 +7,7 @@ import frappe
 from frappe import _
 from frappe.utils import add_days, flt, get_datetime, getdate, nowtime, today
 
-from upande_livestock.serverscripts.common import backdate, quality
+from upande_livestock.serverscripts.common import backdate, colostrum, quality
 from upande_livestock.serverscripts.common.employee import current_employee
 from upande_livestock.serverscripts.common.envelope import as_dict, guard, run
 
@@ -17,6 +17,16 @@ def _captured_at(raw):
 		return get_datetime(raw) if raw else None
 	except Exception:
 		return None
+
+
+def _cows(raw):
+	"""The cows of a session as [{animal, yield_kg}], from ids or from rows."""
+	out = []
+	for item in raw or []:
+		row = {"animal": item} if isinstance(item, str) else dict(item or {})
+		if row.get("animal"):
+			out.append({"animal": row["animal"], "yield_kg": flt(row.get("yield_kg")) or None})
+	return out
 
 
 @frappe.whitelist()
@@ -37,10 +47,14 @@ def record(payload, from_handset=False, offline=False):
 		herd = d.get("herd")
 		if not herd:
 			frappe.throw(_("Select a herd."))
-		total = flt(d.get("total_yield_kg"))
+		cows = _cows(d.get("animals"))
+		total = flt(d.get("total_yield_kg")) or sum(flt(c.get("yield_kg")) for c in cows)
 		if total <= 0:
 			frappe.throw(_("Total yield must be greater than zero."))
-		discarded = flt(d.get("discarded_kg"))
+		purpose = d.get("milk_purpose") or colostrum.NORMAL
+		if purpose not in colostrum.PURPOSES:
+			frappe.throw(_("Milk purpose must be one of: {0}.").format(", ".join(colostrum.PURPOSES)))
+		discarded = total if purpose == colostrum.ANTIBIOTIC else flt(d.get("discarded_kg"))
 		net = total - discarded
 		if net < 0:
 			frappe.throw(_("Discarded milk cannot exceed the total yield."))
@@ -56,6 +70,11 @@ def record(payload, from_handset=False, offline=False):
 
 		doc = frappe.new_doc("Milk Recording")
 		doc.herd = herd
+		doc.milk_purpose = purpose
+		if purpose != colostrum.NORMAL and not cows:
+			frappe.throw(_("Pick the cows that gave this {0} milk.").format(purpose.lower()))
+		for cow in cows:
+			doc.append("animals", cow)
 		doc.milking_time = d.get("milking_time") or nowtime()
 		recording_date, is_backdated = backdate.resolve(d, "recording_date")
 		late_sync = False
@@ -129,7 +148,10 @@ def record(payload, from_handset=False, offline=False):
 		return {
 			"ok": True,
 			"name": doc.name,
-			"net_yield_kg": net,
+			"milk_purpose": doc.milk_purpose,
+			"net_yield_kg": doc.net_yield_kg,
+			"colostrum_kg": doc.colostrum_kg,
+			"discarded_kg": doc.discarded_kg,
 			"revenue": doc.milk_revenue,
 			"stock_entry": doc.stock_entry,
 			"journal_entry": doc.journal_entry,

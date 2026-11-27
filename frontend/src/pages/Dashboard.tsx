@@ -1,5 +1,6 @@
 import { useEffect, useMemo, useState } from "react";
 import { MilkChart, MILK_CHART_HEIGHT } from "@/components/dashboard/MilkChart";
+import { MilkComparisonCards } from "@/components/milking/MilkComparison";
 import { ChartSkeleton } from "@/components/Loading";
 import { ProjectionBody } from "@/pages/Projection";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
@@ -214,6 +215,8 @@ export function Dashboard() {
           </FigureRow>
         </CardContent>
       </Card>
+
+      <MilkComparisonCards />
         </TabsContent>
 
         <TabsContent value="feed" className="flex flex-col gap-5 pt-5">

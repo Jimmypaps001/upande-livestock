@@ -33,8 +33,12 @@ const GET_LIST = "frappe.client.get_list";
 
 export type MilkingHerd = { name: string; label: string };
 
+/** A cow offered for the cow pickers (antibiotic and colostrum milkings). */
+export type MilkingCow = { id: string; label: string; name: string; herd: string };
+
 export type MilkingOptions = {
   herds: MilkingHerd[];
+  cows?: MilkingCow[];
   /** The lactation groups the server derived. Empty means "no restriction". */
   restricted_to: string[];
   company: string | null;
@@ -52,8 +56,17 @@ export const DISCARD_REASONS = [
   "Other",
 ] as const;
 
+/** What a milking is for. Antibiotic and colostrum milk are stocked tagged and never sold. */
+export const MILK_PURPOSES = ["Normal", "Antibiotic", "Colostrum"] as const;
+export type MilkPurpose = (typeof MILK_PURPOSES)[number];
+
+/** A cow in the session, with what she gave when it was weighed (empty: only that she was milked). */
+export type SessionCow = { animal: string; kg: string };
+
 /** What the operator has typed. Strings throughout — these are input values. */
 export type MilkingForm = {
+  milkPurpose: MilkPurpose;
+  cows: SessionCow[];
   herd: string;
   milkingTime: string;
   cowsMilked: string;
@@ -69,6 +82,8 @@ export type MilkingForm = {
 
 export function emptyForm(): MilkingForm {
   return {
+    milkPurpose: "Normal",
+    cows: [],
     herd: "",
     milkingTime: nowHM(),
     cowsMilked: "",
@@ -92,6 +107,8 @@ export function emptyForm(): MilkingForm {
  * after `event_date`; a past date there is what stamps the record backdated.
  */
 export type MilkPayload = {
+  milk_purpose?: MilkPurpose;
+  animals?: { animal: string; yield_kg?: number }[];
   herd: string;
   milking_time: string;
   recording_date: string;
@@ -110,6 +127,9 @@ export type MilkPayload = {
 
 export type MilkResult = {
   name: string;
+  milk_purpose?: MilkPurpose;
+  colostrum_kg?: number;
+  discarded_kg?: number;
   net_yield_kg: number;
   revenue: number;
   stock_entry: string | null;
@@ -131,8 +151,15 @@ export function revenue(netKg: number, pricePerKg: number): number {
   return netKg * pricePerKg;
 }
 
+/** The kilograms the form describes: typed, else the cows' own figures added up. */
+export function formTotal(form: MilkingForm): number {
+  return n(form.totalYieldKg) || form.cows.reduce((t, c) => t + n(c.kg), 0);
+}
+
+/** Saleable kilograms. Antibiotic and colostrum milk is stocked, not sold: 0. */
 export function formNet(form: MilkingForm): number {
-  return netYield(n(form.totalYieldKg), n(form.discardedKg));
+  if (form.milkPurpose !== "Normal") return 0;
+  return netYield(formTotal(form), n(form.discardedKg));
 }
 
 export function formRevenue(form: MilkingForm): number {
@@ -149,9 +176,11 @@ export function formRevenue(form: MilkingForm): number {
 export function validateForm(form: MilkingForm): string | null {
   if (!form.herd) return "Select a herd.";
   if (!form.milkingTime) return "Enter the time this herd was milked.";
-  const total = n(form.totalYieldKg);
+  const total = formTotal(form);
   if (total <= 0) return "Total yield must be greater than zero.";
-  const discarded = n(form.discardedKg);
+  if (form.milkPurpose !== "Normal" && form.cows.length === 0)
+    return `Pick the cows that gave this ${form.milkPurpose.toLowerCase()} milk.`;
+  const discarded = form.milkPurpose === "Antibiotic" ? total : n(form.discardedKg);
   if (discarded < 0) return "Discarded milk cannot be negative.";
   if (discarded > total) return "Discarded milk cannot exceed the total yield.";
   if (discarded > 0 && !form.discardReason)
@@ -166,17 +195,22 @@ export function buildPayload(
   date: string,
   ctx: { company?: string | null; operator?: string | null } = {},
 ): MilkPayload {
-  const discarded = n(form.discardedKg);
+  const antibiotic = form.milkPurpose === "Antibiotic";
+  const discarded = antibiotic ? formTotal(form) : n(form.discardedKg);
   const payload: MilkPayload = {
+    milk_purpose: form.milkPurpose,
     herd: form.herd,
     milking_time: form.milkingTime,
     recording_date: date,
     cows_milked: Math.max(0, Math.round(n(form.cowsMilked))),
-    total_yield_kg: n(form.totalYieldKg),
+    total_yield_kg: formTotal(form),
     discarded_kg: discarded,
-    price_per_kg: n(form.pricePerKg),
+    price_per_kg: form.milkPurpose === "Normal" ? n(form.pricePerKg) : 0,
   };
-  if (discarded > 0 && form.discardReason) payload.discard_reason = form.discardReason;
+  if (form.milkPurpose !== "Normal") {
+    payload.animals = form.cows.map((c) => ({ animal: c.animal, ...(n(c.kg) > 0 ? { yield_kg: n(c.kg) } : {}) }));
+  }
+  if (!antibiotic && discarded > 0 && form.discardReason) payload.discard_reason = form.discardReason;
   if (form.discardNotes.trim()) payload.discard_reason_notes = form.discardNotes.trim();
   if (form.proteinPercent) payload.protein_percent = n(form.proteinPercent);
   if (form.bulkScc) payload.bulk_scc = n(form.bulkScc);
@@ -219,6 +253,8 @@ export type RecentMilking = {
   recording_date: string;
   milking_time: string | null;
   herd: string;
+  milk_purpose?: MilkPurpose | null;
+  colostrum_kg?: number;
   cows_milked: number;
   total_yield_kg: number;
   discarded_kg: number;
@@ -234,6 +270,8 @@ const RECENT_FIELDS = [
   "recording_date",
   "milking_time",
   "herd",
+  "milk_purpose",
+  "colostrum_kg",
   "cows_milked",
   "total_yield_kg",
   "discarded_kg",

@@ -212,3 +212,6 @@ upande_livestock.patches.seed_loss_scenarios
 
 # Sires: breed matched to Breed; supplier fetched from the straw Item.
 upande_livestock.patches.sire_breed_supplier_links
+
+# Colostrum and antibiotic milk: their stores, stock entry types and the Calf Milk Feeding type; settings filled where unset.
+upande_livestock.patches.seed_colostrum_setup

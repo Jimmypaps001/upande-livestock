@@ -5,7 +5,7 @@ import frappe
 from frappe.model.document import Document
 from frappe.utils import flt
 
-from upande_livestock.serverscripts.common import backdate
+from upande_livestock.serverscripts.common import backdate, colostrum
 from upande_livestock.serverscripts.common import cost_center as livestock_cost_center
 
 
@@ -45,8 +45,7 @@ class MilkRecording(Document):
 		# Compute the derived (read-only) figures server-side so every entry path
 		# — desk form, the Operations block, or the API — is consistent and the
 		# after-submit Stock Entry always has a correct net_yield_kg.
-		self.net_yield_kg = flt(self.total_yield_kg) - flt(self.discarded_kg)
-		self.milk_revenue = flt(self.net_yield_kg) * flt(self.price_per_kg)
+		self._settle_purpose()
 
 		# Milk poured away is a loss, and a loss with no reason recorded cannot be
 		# reduced. mandatory_depends_on covers the desk form; this covers the API
@@ -64,6 +63,50 @@ class MilkRecording(Document):
 		backdate.assert_not_future(self.recording_date, "Recording Date")
 		backdate.sanitise(self, "recording_date")
 		self._assert_stores_belong_to_company()
+
+	def _settle_purpose(self):
+		"""What the milking is for decides where its milk goes.
+
+		Normal: net = total less discarded, sold at the price. Antibiotic: the
+		cows are under withdrawal, so ALL of it is withheld: received into the
+		antibiotic store, tagged, never sold (counted as discarded on the
+		dashboard). Colostrum: what is not discarded is received into the
+		colostrum store for the calves. Neither is saleable, so net and revenue
+		are 0 and every report that sums net yield leaves them out unprompted.
+
+		Both say WHICH COWS gave it (`animals`), with a yield each when weighed.
+		"""
+		purpose = colostrum.purpose_of(self)
+		self.milk_purpose = purpose
+		rows, seen = [], set()
+		for row in self.get("animals") or []:
+			if row.animal and row.animal not in seen:
+				seen.add(row.animal)
+				rows.append(row)
+		self.set("animals", rows)
+		if purpose != colostrum.NORMAL and not rows:
+			frappe.throw("Pick the cows that gave this {0} milk.".format(purpose.lower()))
+		weighed = sum(flt(r.yield_kg) for r in rows)
+		if rows and not flt(self.total_yield_kg) and weighed > 0:
+			self.total_yield_kg = weighed
+		if rows and (purpose != colostrum.NORMAL or not self.cows_milked):
+			self.cows_milked = len(rows)
+		total = flt(self.total_yield_kg)
+		if purpose == colostrum.ANTIBIOTIC:
+			self.discarded_kg = total
+			self.discard_reason = "Antibiotic withdrawal"
+		if flt(self.discarded_kg) > total:
+			frappe.throw("Discarded milk cannot exceed the total yield.")
+		kept = total - flt(self.discarded_kg)
+		self.colostrum_kg = kept if purpose == colostrum.COLOSTRUM else 0
+		self.net_yield_kg = kept if purpose == colostrum.NORMAL else 0
+		if purpose != colostrum.NORMAL:
+			self.price_per_kg = 0
+		self.milk_revenue = flt(self.net_yield_kg) * flt(self.price_per_kg)
+		if purpose != colostrum.NORMAL and not colostrum.store_for(purpose):
+			colostrum.ensure_setup(self.company)
+			if not colostrum.store_for(purpose):
+				frappe.throw("The {0} milk warehouse is not set in Livestock Settings (Dairy tab).".format(purpose.lower()))
 
 	def _milk_stores(self):
 		"""(milk store, discard store) — the record's own, else Livestock Settings'."""
@@ -83,7 +126,10 @@ class MilkRecording(Document):
 		"""
 		if not self.company:
 			return
-		for store in self._milk_stores():
+		stores = list(self._milk_stores())
+		if colostrum.purpose_of(self) != colostrum.NORMAL:
+			stores.append(colostrum.store_for(colostrum.purpose_of(self)))
+		for store in stores:
 			owner = store and frappe.db.get_value("Warehouse", store, "company")
 			if owner and owner != self.company:
 				frappe.throw(
@@ -163,16 +209,19 @@ class MilkRecording(Document):
 		discarded = flt(self.discarded_kg)
 		revenue = flt(self.milk_revenue)
 
+		purpose = colostrum.purpose_of(self)
 		if not milk_item:
 			frappe.throw("Milk item not set in Livestock Settings (custom_milk_item).")
-		if not target_wh:
+		if purpose == colostrum.NORMAL and not target_wh:
 			frappe.throw("Milk target warehouse not set in Livestock Settings or on this record.")
 
 		# 1. Stock Entry (type Milking) — carries the milking time + cows milked.
 		# The recording's own clock time is the posting time, so two milkings on the
 		# same day land in the right stock order instead of both at midnight.
 		se = frappe.new_doc("Stock Entry")
-		se.stock_entry_type = se_type
+		se.stock_entry_type = colostrum.ensure_entry_type(colostrum.ENTRY_TYPES[purpose]) if purpose != colostrum.NORMAL else se_type
+		se.custom_milk_tag = colostrum.TAGS[purpose]
+		se.custom_milk_recording = self.name
 		se.company = company
 		# Without set_posting_time ERPNext replaces both of the next two lines with
 		# "now" on insert, so the comment above was describing an intention the code
@@ -195,23 +244,32 @@ class MilkRecording(Document):
 		# Entry is lost.
 		valuation = flt(frappe.db.get_value("Item", milk_item, "valuation_rate"))
 
-		def _milk_row(qty, warehouse):
+		def _milk_row(qty, warehouse, item_code=milk_item, rate=None):
+			rate = valuation if rate is None else rate
 			row = se.append("items", {})
-			row.item_code = milk_item
+			row.item_code = item_code
 			row.qty = qty
 			row.t_warehouse = warehouse
-			if valuation > 0:
-				row.basic_rate = valuation
+			if rate > 0:
+				row.basic_rate = rate
 			else:
 				row.allow_zero_valuation_rate = 1
 			if cost_center:
 				row.cost_center = cost_center
 			return row
 
-		if net_yield > 0:
+		if net_yield > 0 and purpose == colostrum.NORMAL:
 			_milk_row(net_yield, target_wh)
 
-		if discarded > 0 and discard_wh:
+		# Antibiotic and colostrum milk is the same milk item, received into its
+		# own tagged store so it cannot reach the saleable tank. Antibiotic milk is
+		# held whole (it is also counted as discarded on the record).
+		if purpose == colostrum.COLOSTRUM and flt(self.colostrum_kg) > 0:
+			_milk_row(flt(self.colostrum_kg), colostrum.store_for(purpose))
+		if purpose == colostrum.ANTIBIOTIC and discarded > 0:
+			_milk_row(discarded, colostrum.store_for(purpose))
+
+		if discarded > 0 and discard_wh and purpose != colostrum.ANTIBIOTIC:
 			_milk_row(discarded, discard_wh)
 
 		# The recording's own cost centre wins where it has one; `stamp` only
@@ -219,6 +277,11 @@ class MilkRecording(Document):
 		# whenever the record did not name one, and ERPNext refused the receipt
 		# — four `Milk Recording Stock Entry creation failed` errors on
 		# 2026-09-22 died exactly there. See common/cost_center for the chain.
+		if not se.items:
+			# An antibiotic milking with no discard store has nothing to receive:
+			# it is recorded and counted as discarded, and no stock moves.
+			return
+
 		livestock_cost_center.stamp(se, company, herd=self.herd)
 
 		try:
@@ -294,8 +357,8 @@ class MilkRecording(Document):
 			"Stock Entry "
 			+ se_ref
 			+ " created. "
-			+ str(net_yield)
-			+ " kg milk posted."
+			+ str(flt(self.colostrum_kg) if purpose == colostrum.COLOSTRUM else net_yield)
+			+ (" kg colostrum posted." if purpose == colostrum.COLOSTRUM else " kg milk posted.")
 			+ (" Revenue KES " + str(int(revenue)) + "." if revenue > 0 else ""),
 			indicator="green",
 			title="Milk Recording submitted",

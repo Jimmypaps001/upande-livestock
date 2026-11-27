@@ -6,6 +6,7 @@ import { call } from "@/lib/frappe";
  */
 
 const MILK_BY_HERD = "upande_livestock.serverscripts.milking.milk_by_herd.milk_by_herd";
+const MILK_DASHBOARD = "upande_livestock.serverscripts.milking.milk_dashboard.milk_dashboard";
 const QUALITY_TREND = "upande_livestock.serverscripts.quality.quality_trend.quality_trend";
 
 export const PERIODS = [14, 30, 90] as const;
@@ -13,6 +14,38 @@ export type Period = (typeof PERIODS)[number];
 
 export type HerdSeries = { herd: string; kg: number[]; per_cow: (number | null)[]; total_kg: number };
 export type MilkByHerd = { days: string[]; herds: HerdSeries[] };
+
+export type PurposeTotals = {
+  normal_kg: number;
+  colostrum_kg: number;
+  antibiotic_kg: number;
+  other_discard_kg: number;
+};
+export type PeriodComparison = {
+  previous_days: string[];
+  current_kg: number[];
+  previous_kg: number[];
+  current_total: number;
+  previous_total: number;
+  change_pct: number | null;
+  previous_by_herd: Record<string, number>;
+};
+export type SessionRow = {
+  key: "morning" | "afternoon" | "evening";
+  label: string;
+  hours: string;
+  total_kg: number;
+  avg_kg: number;
+  per_cow_kg: number | null;
+  share_pct: number;
+  days: number;
+};
+export type SessionSplit = { sessions: SessionRow[]; best: string | null; by_day: Array<Record<string, number | string>> };
+export type MilkDashboard = MilkByHerd & {
+  comparison: PeriodComparison;
+  session_split: SessionSplit;
+  purposes: PurposeTotals;
+};
 
 export type QualityPoint = {
   name: string;
@@ -39,6 +72,7 @@ export function periodRange(days: number, today: Date = new Date()): { from_date
 }
 
 export const fetchMilkByHerd = (days: number) => call<MilkByHerd>(MILK_BY_HERD, periodRange(days));
+export const fetchMilkDashboard = (days: number) => call<MilkDashboard>(MILK_DASHBOARD, periodRange(days));
 export const fetchQualityTrend = (days: number) => call<QualityTrend>(QUALITY_TREND, periodRange(days));
 
 /** One value per day for a herd, in the unit asked for; per-cow gaps stay null. */

@@ -1,5 +1,7 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import { BarChart3, CalendarClock, ChevronLeft, ShieldAlert } from "lucide-react";
+import { AnimalFinances, AnimalMilkChart } from "@/components/animals/AnimalFinances";
+import { can } from "@/lib/can";
 import { CompareDialog } from "@/components/animals/CompareDialog";
 import { PhotoStrip } from "@/components/animals/PhotoStrip";
 import { AnimalPortrait, AnimalPortraitSkeleton } from "@/components/animals/AnimalPortrait";
@@ -293,6 +295,9 @@ export function Animals() {
                     )}
                   </CardContent>
                 </Card>
+
+                {!bull && can.read("Milk Recording") && <AnimalMilkChart key={`milk-${selected.id}`} animal={selected.id} />}
+                {(can.flag("stock") || can.flag("accounts")) && <AnimalFinances key={`fin-${selected.id}`} animal={selected.id} />}
 
                 <Card>
                   <CardHeaderRow>

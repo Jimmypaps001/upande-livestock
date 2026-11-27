@@ -98,6 +98,7 @@ EVENT_TYPE_PREFIX = "Livestock "
 # not a recorded event.
 STOCK_ENTRY_TYPES = {
 	"Feeding": "Animal Feeding",
+	"Calf Milk Feeding": "Calf Milk Feeding",
 	"Concentrate Manufacture": "Concentrate Mixing",
 	"Ration Manufacture": "Ration Mixing",
 }

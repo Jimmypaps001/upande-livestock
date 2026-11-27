@@ -4,6 +4,7 @@ Read-guarded on Milk Recording — the doctype the screen exists to create."""
 
 import frappe
 
+from upande_livestock.serverscripts.common.choices import RETIRED_STATUSES, animal_label
 from upande_livestock.serverscripts.common.company import default_company
 from upande_livestock.serverscripts.common.employee import current_employee
 from upande_livestock.serverscripts.common.envelope import guard_read, run
@@ -29,8 +30,19 @@ def milking_options():
 			"Herds", filters=filters, fields=["name", "herd_name", "cost_center"],
 			order_by="herd_name asc",
 		)
+		cows = frappe.get_all(
+			"Animal",
+			filters={"current_herd": ["in", [h.name for h in herds]], "disabled": 0, "sex": "Female",
+			         "status": ["not in", RETIRED_STATUSES]},
+			fields=["name", "tag_number", "burn_name", "current_herd"],
+			order_by="tag_number asc", limit_page_length=3000,
+		) if herds else []
 		return {
 			"ok": True,
+			"cows": [
+				{"id": c.name, "label": animal_label(c), "name": c.burn_name or "", "herd": c.current_herd}
+				for c in cows
+			],
 			"herds": [{"name": h.name, "label": h.herd_name or h.name} for h in herds],
 			"restricted_to": allowed,
 			"company": default_company(),

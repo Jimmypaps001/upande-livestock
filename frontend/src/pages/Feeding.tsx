@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useState } from "react";
 import { Loader2 } from "lucide-react";
+import { FeedMilk } from "@/components/feeding/FeedMilk";
 import { FeedDay } from "@/components/feeding/FeedDay";
 import { DayStatus } from "@/components/feeding/DayStatus";
 import { ManualConfig } from "@/components/feeding/ManualConfig";
@@ -465,6 +466,32 @@ export function Feeding() {
       ))}
       {failure && <Notice tone="error">{failure}</Notice>}
 
+      {/* Feed milk sits beside the herd feeding: a top-level switch, because it
+          picks calves, not a herd, and so needs no herd or ration to be chosen. */}
+      <Tabs defaultValue="herd" className="flex flex-col gap-5">
+        {can.flag("stock") && (
+          <TabsList className="self-start">
+            <TabsTrigger value="herd">Herd feeding</TabsTrigger>
+            <TabsTrigger value="milk" className="data-[state=active]:bg-sky-600 data-[state=active]:text-white">
+              Feed milk
+            </TabsTrigger>
+          </TabsList>
+        )}
+        <TabsContent value="milk" className="mt-0">
+          <Card>
+            <CardHeader>
+              <CardTitle>Feed milk</CardTitle>
+              <CardDescription>
+                Colostrum from the colostrum store, to the calves you pick. Each calf gets her own
+                Feeding record, so the cost is hers.
+              </CardDescription>
+            </CardHeader>
+            <CardContent>
+              <FeedMilk employee={who.value} blocked={blocked} date={effectiveDate} />
+            </CardContent>
+          </Card>
+        </TabsContent>
+        <TabsContent value="herd" className="mt-0 flex flex-col gap-5">
       <Card>
         <CardHeader>
           <CardTitle>Herd</CardTitle>
@@ -702,6 +729,8 @@ export function Feeding() {
           )}
         </CardContent>
       </Card>
+        </TabsContent>
+      </Tabs>
     </Page>
   );
 }

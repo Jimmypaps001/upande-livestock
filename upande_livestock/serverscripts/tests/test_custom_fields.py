@@ -64,6 +64,9 @@ class TestTheDeclarationCoversWhatTheCodeReads(unittest.TestCase):
 				# the feeding session a mix belonged to (feeding/_sessions.py)
 				"custom_feed_session",
 				"custom_session_fraction",
+				# what milk a receipt is, and the recording it came from (milking/)
+				"custom_milk_tag",
+				"custom_milk_recording",
 			},
 		)
 

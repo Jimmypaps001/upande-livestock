@@ -26,12 +26,12 @@ import { cn } from "@/lib/utils";
  */
 
 const MONTHS = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
-const shortDay = (iso: string) => {
+export const shortDay = (iso: string) => {
   const [, m, d] = iso.split("-");
   return `${Number(d)} ${MONTHS[Number(m) - 1] ?? ""}`;
 };
 
-function useWidth() {
+export function useWidth() {
   const ref = useRef<HTMLDivElement | null>(null);
   const [width, setWidth] = useState(900);
   useEffect(() => {
@@ -47,7 +47,7 @@ function useWidth() {
   return [ref, width] as const;
 }
 
-function Pill({ on, onClick, children }: { on: boolean; onClick: () => void; children: React.ReactNode }) {
+export function Pill({ on, onClick, children }: { on: boolean; onClick: () => void; children: React.ReactNode }) {
   return (
     <button
       type="button"
@@ -65,7 +65,7 @@ function Pill({ on, onClick, children }: { on: boolean; onClick: () => void; chi
   );
 }
 
-function Periods({ value, onChange }: { value: number; onChange: (n: number) => void }) {
+export function Periods({ value, onChange }: { value: number; onChange: (n: number) => void }) {
   return (
     <div className="flex gap-1.5" role="group" aria-label="Period">
       {PERIODS.map((p) => (
@@ -77,10 +77,10 @@ function Periods({ value, onChange }: { value: number; onChange: (n: number) => 
   );
 }
 
-const HEIGHT = 280;
-const PAD = { top: 14, right: 20, bottom: 36, left: 52 };
+export const HEIGHT = 280;
+export const PAD = { top: 14, right: 20, bottom: 36, left: 52 };
 
-function Axes({
+export function Axes({
   width, ticks, y, days, plotW, plotH, fmt,
 }: {
   width: number; ticks: number[]; y: (v: number) => number; days: string[]; plotW: number; plotH: number;

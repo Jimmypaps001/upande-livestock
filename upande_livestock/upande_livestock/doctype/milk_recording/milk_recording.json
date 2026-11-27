@@ -15,14 +15,17 @@
   "recording_date",
   "col_break_1",
   "cows_milked",
+  "milk_purpose",
   "operator",
   "company",
   "section_qty",
   "total_yield_kg",
   "discarded_kg",
+  "animals",
   "discard_reason",
   "discard_reason_notes",
   "net_yield_kg",
+  "colostrum_kg",
   "col_break_qty",
   "price_per_kg",
   "milk_revenue",
@@ -350,13 +353,38 @@
    "fieldtype": "Check",
    "label": "Awaiting Quality",
    "read_only": 1
+  },
+  {
+   "default": "Normal",
+   "description": "Normal is sold. Antibiotic is milk from cows under withdrawal: recorded, then discarded, never sold. Colostrum is received into the colostrum store to feed calves.",
+   "fieldname": "milk_purpose",
+   "fieldtype": "Select",
+   "in_list_view": 1,
+   "in_standard_filter": 1,
+   "label": "Milk Purpose",
+   "options": "Normal\nAntibiotic\nColostrum"
+  },
+  {
+   "depends_on": "eval:doc.milk_purpose=='Colostrum'",
+   "description": "Colostrum milked, received into the colostrum store. Not part of the net (saleable) yield.",
+   "fieldname": "colostrum_kg",
+   "fieldtype": "Float",
+   "label": "Colostrum (kg)",
+   "read_only": 1
+  },
+  {
+   "description": "Which cows gave this milk (required for antibiotic and colostrum milkings). Enter a yield per cow if it was weighed; otherwise only the list is kept.",
+   "fieldname": "animals",
+   "fieldtype": "Table",
+   "label": "Cows",
+   "options": "Milk Recording Animal"
   }
  ],
  "grid_page_length": 50,
  "index_web_pages_for_search": 1,
  "is_submittable": 1,
  "links": [],
- "modified": "2026-10-05 13:00:00.000000",
+ "modified": "2026-11-27 09:00:00.000000",
  "modified_by": "Administrator",
  "module": "Upande Livestock",
  "name": "Milk Recording",
@@ -426,6 +454,15 @@
    "report": 1,
    "role": "Livestock Quality",
    "write": 1
+  },
+  {
+   "role": "Livestock CEO",
+   "read": 1,
+   "print": 1,
+   "email": 1,
+   "report": 1,
+   "export": 1,
+   "share": 1
   }
  ],
  "row_format": "Dynamic",

@@ -109,8 +109,6 @@
   "custom_default_milk_price",
   "custom_milk_price_per_kg",
   "cb_milk_price",
-  "custom_colostrum_item",
-  "custom_colostrum_warehouse",
   "tab_stock",
   "stock_rules_note",
   "custom_dairy_section",
@@ -120,6 +118,8 @@
   "custom_dairy_col",
   "custom_milk_target_warehouse",
   "custom_milk_discard_warehouse",
+  "custom_colostrum_warehouse",
+  "custom_antibiotic_milk_warehouse",
   "sb_husbandry_stock",
   "custom_feed_item_group",
   "cb_husbandry_stock",
@@ -854,16 +854,11 @@
    "fieldtype": "Column Break"
   },
   {
-   "fieldname": "custom_colostrum_item",
-   "fieldtype": "Link",
-   "label": "Colostrum Item",
-   "options": "Item"
-  },
-  {
    "fieldname": "custom_colostrum_warehouse",
    "fieldtype": "Link",
    "label": "Colostrum Warehouse",
-   "options": "Warehouse"
+   "options": "Warehouse",
+   "description": "Colostrum milkings are received here (the same milk item, tagged) and calves are fed from it."
   },
   {
    "fieldname": "tab_stock",
@@ -1472,6 +1467,13 @@
    "label": "Animal Sale Taxes Template",
    "options": "Sales Taxes and Charges Template",
    "description": "Taxes on the draft Sales Invoice of an animal sale. Leave blank for none (livestock has been invoiced without VAT rows)."
+  },
+  {
+   "fieldname": "custom_antibiotic_milk_warehouse",
+   "fieldtype": "Link",
+   "label": "Antibiotic Milk Warehouse",
+   "options": "Warehouse",
+   "description": "Milk from cows under antibiotic withdrawal is received here, tagged, and kept out of the saleable milk store."
   }
  ],
  "grid_page_length": 50,

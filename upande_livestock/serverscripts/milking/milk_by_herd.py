@@ -6,6 +6,7 @@
 import frappe
 from frappe.utils import add_days, date_diff, flt, getdate, today
 
+from upande_livestock.serverscripts.common import colostrum
 from upande_livestock.serverscripts.common.envelope import as_dict, guard_read, run
 
 MAX_DAYS = 400
@@ -22,6 +23,31 @@ def window(from_date, to_date):
 	return start, end
 
 
+def purpose_totals(rows):
+	"""Kilograms by what the milk was for, over `rows`.
+
+	`antibiotic_kg` is every kilogram poured away for antibiotic withdrawal,
+	whether the whole milking was marked Antibiotic or part of a normal one was
+	discarded for it. `other_discard_kg` is the rest of the discards."""
+	out = {"normal_kg": 0.0, "colostrum_kg": 0.0, "antibiotic_kg": 0.0, "other_discard_kg": 0.0}
+	for r in rows:
+		purpose = colostrum.purpose_of(r.get("milk_purpose"))
+		discarded = flt(r.get("discarded_kg"))
+		out["normal_kg"] += flt(r.get("net_yield_kg")) if purpose == colostrum.NORMAL else 0
+		out["colostrum_kg"] += flt(r.get("colostrum_kg"))
+		if purpose == colostrum.ANTIBIOTIC or r.get("discard_reason") == "Antibiotic withdrawal":
+			out["antibiotic_kg"] += discarded
+		else:
+			out["other_discard_kg"] += discarded
+	return {k: round(v, 1) for k, v in out.items()}
+
+
+ROW_FIELDS = [
+	"herd", "recording_date", "milking_time", "net_yield_kg", "cows_milked",
+	"milk_purpose", "colostrum_kg", "discarded_kg", "discard_reason",
+]
+
+
 def build(rows, start, end):
 	"""Fold Milk Recording rows into per-herd daily series.
 
@@ -33,6 +59,10 @@ def build(rows, start, end):
 	days = [str(add_days(start, i)) for i in range(date_diff(end, start) + 1)]
 	herds = {}
 	for r in rows:
+		# Colostrum and antibiotic milkings are not the saleable yield; they have
+		# a net of 0 already, and their cow counts must not dilute the per-cow line.
+		if colostrum.purpose_of(r.get("milk_purpose")) != colostrum.NORMAL:
+			continue
 		h = herds.setdefault(r["herd"], {})
 		d = h.setdefault(str(r["recording_date"]), {"kg": 0.0, "cows": 0})
 		d["kg"] += flt(r["net_yield_kg"])
@@ -56,9 +86,9 @@ def milk_by_herd(from_date=None, to_date=None):
 		rows = frappe.get_all(
 			"Milk Recording",
 			filters={"docstatus": 1, "recording_date": ["between", [start, end]]},
-			fields=["herd", "recording_date", "net_yield_kg", "cows_milked"],
+			fields=ROW_FIELDS,
 			limit_page_length=0,
 		)
-		return {"ok": True, **build(rows, start, end)}
+		return {"ok": True, **build(rows, start, end), "purposes": purpose_totals(rows)}
 
 	return run(go, "livestock milk_by_herd failed")

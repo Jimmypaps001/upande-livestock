@@ -242,6 +242,28 @@ def field_spec():
 				"insert_after": "custom_feed_session",
 				"module": MODULE,
 			},
+			{
+				# What milk this receipt is: Normal is the saleable milk; Antibiotic
+				# and Colostrum milkings are received into their own stores and are
+				# never sold as milk (milking/ and common/colostrum.py).
+				"fieldname": "custom_milk_tag",
+				"label": "Milk Tag",
+				"fieldtype": "Select",
+				"options": "\nNormal\nAntibiotic milking\nColostrum milking",
+				"read_only": 1,
+				"in_standard_filter": 1,
+				"insert_after": "custom_session_fraction",
+				"module": MODULE,
+			},
+			{
+				"fieldname": "custom_milk_recording",
+				"label": "Milk Recording",
+				"fieldtype": "Link",
+				"options": "Milk Recording",
+				"read_only": 1,
+				"insert_after": "custom_milk_tag",
+				"module": MODULE,
+			},
 		],
 	}
 
