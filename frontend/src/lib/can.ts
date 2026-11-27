@@ -24,6 +24,7 @@ const FLAG_ROLES: Record<Flag, readonly string[] | null> = {
   post_draft: null,
   override_feed: null,
   insure: ["Accounts Manager", "Accounts User", ...ALL],
+  cover: ["Accounts Manager", "Accounts User", "Livestock Manager", ...ALL],
   accounts: null,
   appreciate: null,
   quality: ["Livestock Quality", "Livestock Manager", ...ALL],

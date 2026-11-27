@@ -33,6 +33,7 @@ import {
   UserRound,
   Dna,
   ShieldAlert,
+  ShieldCheck,
   Siren,
 } from "lucide-react";
 import {
@@ -208,6 +209,12 @@ const NAV: NavSection[] = [
     label: "Configuration",
     items: [
       {
+        view: "insurance",
+        label: "Insurance",
+        icon: ShieldCheck,
+        hint: "Who is under cover, what is expiring, and adding cover",
+      },
+      {
         view: "claims",
         label: "Insurance claims",
         icon: ShieldAlert,
@@ -267,6 +274,7 @@ export const BUILT_VIEWS: ReadonlySet<View> = new Set<View>([
   "vets",
   "sires",
   "claims",
+  "insurance",
   "loss-scenarios",
 ]);
 

@@ -1,5 +1,6 @@
 import { useState } from "react";
 import { InsureDialog, canInsure } from "@/components/animals/InsureDialog";
+import { CoverDialog, canEnterCover } from "@/components/animals/CoverDialog";
 import { STAGES, ageFrom, initialsOf, type AnimalProfile } from "@/lib/animals";
 import { SilhouetteFrame } from "@/components/animals/AnimalSilhouette";
 import { CoverBadge } from "@/components/animals/CoverBadge";
@@ -16,6 +17,9 @@ import { cn } from "@/lib/utils";
  */
 export function AnimalPortrait({ animal, onInsured }: { animal: AnimalProfile; onInsured?: () => void }) {
   const [insuring, setInsuring] = useState(false);
+  const [cover, setCover] = useState<"edit" | "view" | null>(null);
+  const mayCover = canEnterCover() && animal.cover !== "no_asset" && animal.cover !== "unavailable" && !!animal.cover;
+  const covered = animal.cover === "insured" || animal.cover === "expiring";
   const mayInsure =
     canInsure() && (animal.cover === "none" || animal.cover === "expired");
   // The date of her latest weighing, from the timeline (the profile lists every weighing).
@@ -75,13 +79,52 @@ export function AnimalPortrait({ animal, onInsured }: { animal: AnimalProfile; o
             {animal.cover === "expired" ? "ended" : "until"} {animal.coverDetail.end}
           </span>
         )}
+        {mayCover && (
+          <span className="ml-auto flex gap-1.5">
+            {covered ? (
+              <>
+                <button
+                  type="button"
+                  className="rounded-[var(--sd-radius-pill)] border border-[var(--sd-line)] px-2.5 py-1 text-[11px] font-medium text-[var(--sd-ink)] hover:bg-[var(--sd-card)]"
+                  onClick={() => setCover("view")}
+                >
+                  View
+                </button>
+                <button
+                  type="button"
+                  className="rounded-[var(--sd-radius-pill)] border border-[var(--sd-line)] px-2.5 py-1 text-[11px] font-medium text-[var(--sd-ink)] hover:bg-[var(--sd-card)]"
+                  onClick={() => setCover("edit")}
+                >
+                  Edit
+                </button>
+              </>
+            ) : (
+              <button
+                type="button"
+                className="rounded-[var(--sd-radius-pill)] border border-[var(--sd-line)] px-2.5 py-1 text-[11px] font-medium text-[var(--sd-ink)] hover:bg-[var(--sd-card)]"
+                onClick={() => setCover("edit")}
+              >
+                Add insurance details
+              </button>
+            )}
+          </span>
+        )}
+        {mayCover && cover && (
+          <CoverDialog
+            open
+            animals={[animal.id]}
+            readOnly={cover === "view"}
+            onOpenChange={(o) => !o && setCover(null)}
+            onSaved={onInsured}
+          />
+        )}
         {mayInsure && (
           <button
             type="button"
-            className="ml-auto rounded-[var(--sd-radius-pill)] border border-[var(--sd-line)] px-2.5 py-1 text-[11px] font-medium text-[var(--sd-ink)] hover:bg-[var(--sd-card)]"
+            className="text-[11px] text-[var(--sd-muted)] underline"
             onClick={() => setInsuring(true)}
           >
-            Insure
+            Use a running policy
           </button>
         )}
         {mayInsure && (

@@ -45,6 +45,7 @@ export const VIEWS = [
   "vets",
   "sires",
   "claims",
+  "insurance",
   "loss-scenarios",
 ] as const;
 

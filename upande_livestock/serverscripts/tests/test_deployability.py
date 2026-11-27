@@ -53,7 +53,7 @@ def _endpoint_files():
 # read of an ERPNext doctype the farm roles have no DocPerm on.
 GUARD_CALLS = (
 	"guard(", "guard_read(", "guard_write(", "has_permission(",
-	"guard_stock(", "guard_read_or_livestock(",
+	"guard_stock(", "guard_read_or_livestock(", "guard_cover(",
 )
 
 

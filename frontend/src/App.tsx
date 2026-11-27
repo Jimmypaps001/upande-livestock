@@ -128,6 +128,7 @@ const Production = page(() => import("@/pages/Insights").then((m) => ({ default:
 const Reports = page(() => import("@/pages/Insights").then((m) => ({ default: m.Reports })));
 const Vets = page(() => import("@/pages/Vets").then((m) => ({ default: m.Vets })));
 const Sires = page(() => import("@/pages/Sires").then((m) => ({ default: m.Sires })));
+const Insurance = page(() => import("@/pages/Insurance").then((m) => ({ default: m.Insurance })));
 const Claims = page(() => import("@/pages/Claims").then((m) => ({ default: m.Claims })));
 const LossScenarios = page(() =>
   import("@/pages/LossScenarios").then((m) => ({ default: m.LossScenarios })),
@@ -173,6 +174,7 @@ const TITLES: Record<View, string> = {
   vets: "Vets",
   sires: "Sires",
   claims: "Insurance claims",
+  insurance: "Insurance",
   "loss-scenarios": "Loss scenarios",
 };
 
@@ -215,6 +217,7 @@ const PAGES: Partial<Record<View, React.ComponentType>> = {
   vets: Vets,
   sires: Sires,
   claims: Claims,
+  insurance: Insurance,
   "loss-scenarios": LossScenarios,
 };
 

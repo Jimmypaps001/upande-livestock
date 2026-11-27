@@ -38,6 +38,7 @@ export interface Capabilities {
   post_draft: boolean;
   override_feed: boolean;
   insure: boolean;
+  cover: boolean;
   accounts: boolean;
   appreciate: boolean;
   cull_vet: boolean;

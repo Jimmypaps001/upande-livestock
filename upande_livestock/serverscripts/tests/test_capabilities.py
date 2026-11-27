@@ -70,6 +70,7 @@ class TestCapabilities(IntegrationTestCase):
 		self.assertTrue(c["write"]["Livestock Settings"])
 		# Not Accounts' and not the vet's to sign.
 		self.assertFalse(c["insure"])
+		self.assertTrue(c["cover"])  # enters cover and sees the Insurance page
 		self.assertFalse(c["accounts"])
 		self.assertFalse(c["cull_vet"])
 		self.assertFalse(c["operator"])
@@ -80,7 +81,7 @@ class TestCapabilities(IntegrationTestCase):
 		c = _as("attendant")
 		self.assertTrue(c["create"]["Livestock Event"])
 		self.assertTrue(c["read"]["Animal"])
-		for flag in ("stock", "post_draft", "override_feed", "insure", "accounts", "appreciate",
+		for flag in ("stock", "post_draft", "override_feed", "insure", "cover", "accounts", "appreciate",
 			"cull_vet", "cull_manager"):
 			self.assertFalse(c[flag], flag)
 		self.assertFalse(c["manage_sires"])  # the bulls list is the manager's
@@ -121,7 +122,7 @@ class TestCapabilities(IntegrationTestCase):
 	def test_the_map_is_what_the_page_reads(self):
 		"""Every key the SPA's Capabilities type names is in the map."""
 		c = _as("manager")
-		for key in ("read", "create", "write", "stock", "post_draft", "override_feed", "insure",
+		for key in ("read", "create", "write", "stock", "post_draft", "override_feed", "insure", "cover",
 			"accounts", "appreciate", "cull_vet", "cull_manager", "quality", "manage_sires", "operator"):
 			self.assertIn(key, c)
 

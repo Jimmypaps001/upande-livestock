@@ -25,7 +25,7 @@ function caps(o: {
   const m = (names: string[] = []) => Object.fromEntries(names.map((n) => [n, true]));
   return {
     read: m([...(o.read ?? []), "Notification Log"]), create: m(o.create), write: m(o.write),
-    stock: false, post_draft: false, override_feed: false, insure: false, accounts: false,
+    stock: false, post_draft: false, override_feed: false, insure: false, cover: false, accounts: false,
     appreciate: false, cull_vet: false, cull_manager: false, quality: false, manage_sires: false, operator: false,
     ...o.flags,
   } as Capabilities;
@@ -44,7 +44,7 @@ const ROLES: Record<string, { roles: string[]; can: Capabilities }> = {
         "Milk Quality Test", "Livestock Disposal", "Livestock Vet", "Livestock Loss", "Livestock Loss Scenario",
         "Herds", "Animal", "BOM", "Livestock Feed Actual"],
       write: ["Livestock Disposal", "Livestock Insurance Claim", "Livestock Settings", "BOM", "Animal"],
-      flags: { stock: true, post_draft: true, override_feed: true, appreciate: true, cull_manager: true, quality: true, manage_sires: true },
+      flags: { stock: true, post_draft: true, override_feed: true, cover: true, appreciate: true, cull_manager: true, quality: true, manage_sires: true },
     }),
   },
   milker: {
@@ -71,7 +71,7 @@ const ROLES: Record<string, { roles: string[]; can: Capabilities }> = {
     roles: ["Accounts Manager"],
     can: caps({
       read: ["Livestock Loss", "Livestock Loss Scenario", "Livestock Settings", "Item"],
-      flags: { insure: true, accounts: true, appreciate: true },
+      flags: { insure: true, cover: true, accounts: true, appreciate: true },
     }),
   },
   vet: {

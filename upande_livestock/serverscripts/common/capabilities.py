@@ -42,6 +42,7 @@ def _roles():
 def capabilities() -> dict:
 	"""The `can` map: per-doctype read/create/write, and the role-gated actions."""
 	from upande_livestock.serverscripts.animals.animal_cover import can_insure
+	from upande_livestock.serverscripts.common.insurance_cover import can_cover
 	from upande_livestock.serverscripts.common import culling
 	from upande_livestock.serverscripts.common.envelope import QUALITY_ROLE, STOCK_ROLES
 	from upande_livestock.serverscripts.common.loss import ACCOUNTS_ROLES
@@ -68,6 +69,8 @@ def capabilities() -> dict:
 		"override_feed": bool(can_override()),
 		# animal_cover.INSURE_ROLES: put an animal under a policy.
 		"insure": bool(can_insure()),
+		# insurance_cover.COVER_ROLES: enter or change cover, see the Insurance page.
+		"cover": bool(can_cover()),
 		# loss.ACCOUNTS_ROLES: the sale gate and the invoice alert roles.
 		"accounts": holds(*ACCOUNTS_ROLES),
 		# appreciation.POSTING_ROLES: run asset appreciation now.
