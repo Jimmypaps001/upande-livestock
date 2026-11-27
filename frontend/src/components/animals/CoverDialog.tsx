@@ -9,7 +9,7 @@ import { can } from "@/lib/can";
 import { bootstrap, isError } from "@/lib/frappe";
 import { getCoverForm, readFileBase64, saveAnimalCover, type CoverForm, type PolicyDocument } from "@/lib/insurance";
 
-/** Accounts and the Livestock Manager enter or change cover (the server's `cover` flag); everyone else never sees the buttons. */
+/** Only the Livestock Accountant (and System Manager) enters or changes cover; everyone else gets "View" and no buttons. */
 export function canEnterCover(roles: string[] = bootstrap().roles): boolean {
   return can.flag("cover", bootstrap().can, roles);
 }
