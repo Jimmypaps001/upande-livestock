@@ -58,6 +58,15 @@ const call = vi.fn(async (method?: string) => {
     return { ok: true, start: "2026-09-14", days: 30, dates: ["2026-09-14"],
              basis: "today's head counts and today's rations", items: [], running_out: [] };
   }
+  if (m.includes("milk_dashboard")) {
+    return {
+      ok: true, days: [], herds: [],
+      comparison: { previous_days: [], current_kg: [], previous_kg: [], current_total: 0,
+                    previous_total: 0, change_pct: null, previous_by_herd: {} },
+      session_split: { sessions: [], best: null, by_day: [] },
+      purposes: { normal_kg: 0, colostrum_kg: 0, antibiotic_kg: 0, other_discard_kg: 0 },
+    };
+  }
   return { ok: true, points: [], summary: {}, herds: [] };
 });
 

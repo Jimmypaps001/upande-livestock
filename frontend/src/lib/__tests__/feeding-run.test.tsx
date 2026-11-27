@@ -162,7 +162,9 @@ describe("the feed types on the desk", () => {
     draw();
     await pickHerd();
     expect(await screen.findByRole("button", { name: "Mix & feed" })).toBeTruthy();
-    expect(screen.queryByRole("tablist")).toBeNull();
+    // The Herd feeding / Feed milk switch is always there; the feed-type tabs are not.
+    expect(screen.queryByRole("tab", { name: "System" })).toBeNull();
+    expect(screen.queryByRole("tab", { name: "Day sheet" })).toBeNull();
   });
 
   it("says where to turn one on when none is", async () => {
