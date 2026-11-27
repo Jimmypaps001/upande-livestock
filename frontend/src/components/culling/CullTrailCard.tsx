@@ -25,7 +25,7 @@ export function CullTrailCard({ animal }: { animal: string }) {
     };
   }, [animal]);
 
-  if (!can.read("Livestock Disposal") || !trail || !trail.cases.length) return null;
+  if (!can.read("Livestock Disposal") || !trail || !trail.cases?.length) return null;
   return (
     <Card>
       <CardHeaderRow className="pb-0">

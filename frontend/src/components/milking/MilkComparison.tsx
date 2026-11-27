@@ -159,7 +159,7 @@ export function MilkComparisonCards() {
         </CardHeader>
         <CardContent>
           {!data ? <p className="text-[13px] text-[var(--sd-muted)]">Looking…</p>
-            : data.herds.length === 0 ? <p className="text-[13px] text-[var(--sd-muted)]">No milkings in the last {days} days.</p>
+            : !data.herds || data.herds.length === 0 ? <p className="text-[13px] text-[var(--sd-muted)]">No milkings in the last {days} days.</p>
             : <YieldChart data={data} perCow={perCow} />}
         </CardContent>
       </Card>
@@ -168,13 +168,17 @@ export function MilkComparisonCards() {
         <CardHeader>
           <CardTitle>This period against the last</CardTitle>
           <CardDescription>
-            {cmp
+            {cmp && cmp.current_total != null
               ? `${fmt(cmp.current_total)} kg against ${fmt(cmp.previous_total)} kg in the ${days} days before`
                 + (cmp.change_pct == null ? "." : `, ${cmp.change_pct >= 0 ? "up" : "down"} ${Math.abs(cmp.change_pct)}%.`)
               : "Looking…"}
           </CardDescription>
         </CardHeader>
-        <CardContent>{data && cmp ? <PeriodChart c={cmp} days={data.days} /> : null}</CardContent>
+        <CardContent>
+          {!data ? null
+            : cmp && Array.isArray(data.days) && cmp.current_kg && cmp.previous_kg ? <PeriodChart c={cmp} days={data.days} />
+            : <p className="text-[13px] text-[var(--sd-muted)]">No milk to compare yet.</p>}
+        </CardContent>
       </Card>
 
       <Card>
@@ -183,7 +187,9 @@ export function MilkComparisonCards() {
           <CardDescription>Saleable milk by session of the day, averaged over the days that session was milked.</CardDescription>
         </CardHeader>
         <CardContent>
-          {data ? <SessionBars sessions={data.session_split.sessions} best={data.session_split.best} /> : null}
+          {!data ? null
+            : data.session_split?.sessions?.length ? <SessionBars sessions={data.session_split.sessions} best={data.session_split.best ?? null} />
+            : <p className="text-[13px] text-[var(--sd-muted)]">No milkings by session yet.</p>}
         </CardContent>
       </Card>
     </>
