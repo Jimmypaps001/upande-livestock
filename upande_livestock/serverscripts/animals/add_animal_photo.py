@@ -21,6 +21,7 @@ def add_animal_photo(animal=None, file_url=None, context=None, ref=None, caption
 	context health_case: `ref` is one of HER cases and it must be open (Open or
 	Under Treatment). birth: her Birth event (a calf), or her latest calving
 	(a dam). profile: becomes Animal.image; the old picture stays in the gallery.
+	gallery: one more picture of her; her profile photo is left alone.
 	"""
 
 	# Shared helpers live with the module this was split from; imported at call time because that module re-exports this one.
@@ -43,7 +44,7 @@ def add_animal_photo(animal=None, file_url=None, context=None, ref=None, caption
 
 		require_employee("Animal")
 		if ctx not in CONTEXTS:
-			frappe.throw(_("Say what the photo is for: a health case, a birth or her profile."))
+			frappe.throw(_("Say what the photo is for: a health case, a birth, her profile or her gallery."))
 		_check_animal(a)
 		if not url:
 			frappe.throw(_("Add a picture."))
@@ -65,11 +66,12 @@ def add_animal_photo(animal=None, file_url=None, context=None, ref=None, caption
 			if not ev:
 				frappe.throw(_("{0} has no birth or calving on record to attach a photo to.").format(a))
 			target = ("Livestock Event", ev)
-		else:
+		else:  # profile or gallery: both hang off the Animal
 			if not (frappe.has_permission("Animal", "write", a)
 			        or set(frappe.get_roles()) & set(LIVESTOCK_ROLES)):
 				frappe.throw(_("You are not permitted to change {0}.").format(a), frappe.PermissionError)
-			_keep_old_profile(a)
+			if ctx == "profile":
+				_keep_old_profile(a)
 			target = ("Animal", a)
 
 		f = _attach(url, target[0], target[1], cap)

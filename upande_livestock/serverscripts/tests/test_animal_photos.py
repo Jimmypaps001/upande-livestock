@@ -10,6 +10,8 @@ from frappe.tests import IntegrationTestCase
 from frappe.utils import add_days, today
 
 from upande_livestock.serverscripts.animals.animal_photos import add_animal_photo, animal_gallery
+from upande_livestock.serverscripts.animals.delete_animal_photo import delete_animal_photo
+from upande_livestock.serverscripts.animals.set_animal_profile_photo import set_animal_profile_photo
 from upande_livestock.serverscripts.tests.test_employee_gate import _drop_all, _user
 from upande_livestock.serverscripts.tests.test_operations import _make_cow, _purge, _purge_events_for
 
@@ -154,3 +156,65 @@ class TestAnimalPhotos(IntegrationTestCase):
 		self.assertEqual(res.get("code"), "not_employee")
 		# ... but may look.
 		self.assertTrue(animal_gallery(animal=COW).get("ok"))
+
+
+	# --- a gallery of her: several pictures on top of the profile one ---
+
+	def _fname(self, url, animal=COW):
+		return frappe.db.get_value("File", {"file_url": url, "attached_to_name": animal}, "name")
+
+	def test_gallery_photos_are_kept_and_leave_the_profile_alone(self):
+		self.assertTrue(self._add(URLS[0], "profile").get("ok"))
+		for u in URLS[1:4]:
+			res = self._add(u, "gallery", caption="  left flank ")
+			self.assertTrue(res.get("ok"), res)
+			self.assertEqual((res["ref_doctype"], res["ref_name"]), ("Animal", COW))
+		self.assertEqual(frappe.db.get_value("Animal", COW, "image"), URLS[0])
+		got = animal_gallery(animal=COW)["photos"]
+		self.assertEqual({p["url"] for p in got}, set(URLS[:4]))
+		self.assertEqual([p["url"] for p in got][0], URLS[3])  # newest first
+		self.assertEqual({p["caption"] for p in got if p["url"] != URLS[0]}, {"left flank"})
+
+	def test_a_gallery_photo_gets_its_thumbnail(self):
+		self._add(URLS[1], "gallery")
+		p = [x for x in animal_gallery(animal=COW)["photos"] if x["url"] == URLS[1]][0]
+		self.assertTrue(p["thumb"] and p["thumb"].endswith("_thumb.jpg"), p)
+
+	def test_a_gallery_photo_can_become_the_profile_and_the_old_one_stays(self):
+		self._add(URLS[0], "profile")
+		self._add(URLS[1], "gallery")
+		res = set_animal_profile_photo(animal=COW, file=self._fname(URLS[1]))
+		self.assertTrue(res.get("ok"), res)
+		self.assertEqual(frappe.db.get_value("Animal", COW, "image"), URLS[1])
+		self.assertEqual({p["url"] for p in animal_gallery(animal=COW)["photos"]}, {URLS[0], URLS[1]})
+
+	def test_a_birth_photo_can_become_the_profile(self):
+		_event(COW, "Birth", 5)
+		self._add(URLS[2], "birth")
+		fn = frappe.db.get_value("File", {"file_url": URLS[2]}, "name")
+		self.assertTrue(set_animal_profile_photo(animal=COW, file=fn).get("ok"))
+		self.assertEqual(frappe.db.get_value("Animal", COW, "image"), URLS[2])
+
+	def test_another_animals_photo_cannot_be_set_or_deleted(self):
+		self._add(URLS[1], "gallery", animal=OTHER)
+		fn = self._fname(URLS[1], OTHER)
+		self.assertIn("not one of", set_animal_profile_photo(animal=COW, file=fn)["error"])
+		self.assertIn("not one of", delete_animal_photo(animal=COW, file=fn)["error"])
+
+	def test_only_a_manager_deletes_and_not_the_profile_photo(self):
+		self._add(URLS[0], "profile")
+		self._add(URLS[1], "gallery")
+		fn = self._fname(URLS[1])
+		frappe.db.commit()
+		hand = _user("Livestock Attendant")
+		frappe.db.commit()
+		self.addCleanup(_drop_all)
+		frappe.set_user(hand)
+		self.assertIn("Only a Livestock Manager", delete_animal_photo(animal=COW, file=fn)["error"])
+		self.assertTrue(frappe.db.exists("File", fn))
+		frappe.set_user(_user("Livestock Manager"))
+		frappe.db.commit()
+		self.assertIn("profile photo", delete_animal_photo(animal=COW, file=self._fname(URLS[0]))["error"])
+		self.assertTrue(delete_animal_photo(animal=COW, file=fn).get("ok"))
+		self.assertFalse(frappe.db.exists("File", fn))
+		self.assertEqual({p["url"] for p in animal_gallery(animal=COW)["photos"]}, {URLS[0]})

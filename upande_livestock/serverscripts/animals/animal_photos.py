@@ -31,7 +31,8 @@ from upande_livestock.serverscripts.common.guards import require_employee
 from upande_livestock.serverscripts.common.envelope import LIVESTOCK_ROLES
 from upande_livestock.serverscripts.common.health_case import TREATING_STATUSES
 
-CONTEXTS = ("health_case", "birth", "profile")
+# gallery: one more picture of her; it never touches her profile photo.
+CONTEXTS = ("health_case", "birth", "profile", "gallery")
 IMAGE_EXTENSIONS = (".jpg", ".jpeg", ".png", ".gif", ".webp", ".heic", ".heif", ".bmp")
 BIRTH_TYPES = ("Birth", "Calving")
 LIMIT = 300
@@ -98,7 +99,34 @@ def _attach(file_url, doctype, name, caption=None):
 		doc.livestock_caption = caption.strip()[:140]
 	doc.flags.ignore_permissions = True
 	doc.save() if doc.get("name") else doc.insert()
+	# `upload_file` stores the picture loose, so File's after_insert (which makes the
+	# thumbnail) ran before it belonged to her; attaching it here is an update. Make it now.
+	t = thumbs.make_thumb(doc.file_url)
+	if t and doc.thumbnail_url != t:
+		doc.db_set("thumbnail_url", t, update_modified=False)
 	return doc
+
+
+def _owned_file(animal, file):
+	"""The File `file` if it is one of this animal's pictures (hers, her events', cases', check-ups'), else throw."""
+	row = frappe.db.get_value(
+		"File", file, ["name", "file_url", "attached_to_doctype", "attached_to_name"], as_dict=True
+	) if file else None
+	if not row:
+		frappe.throw(_("That photo was not found."))
+	dt, nm = row.attached_to_doctype, row.attached_to_name
+	if dt == "Animal":
+		mine = nm == animal
+	elif dt == "Livestock Event":
+		ev = frappe.db.get_value("Livestock Event", nm, ["animal", "dam", "event_type"], as_dict=True)
+		mine = bool(ev) and (ev.animal == animal or (ev.dam == animal and ev.event_type in BIRTH_TYPES))
+	elif dt in ("Livestock Health Case", "Livestock Diagnosis"):
+		mine = frappe.db.get_value(dt, nm, "animal") == animal
+	else:
+		mine = False
+	if not mine:
+		frappe.throw(_("That photo is not one of {0}'s.").format(animal))
+	return row
 
 
 def _keep_old_profile(animal):

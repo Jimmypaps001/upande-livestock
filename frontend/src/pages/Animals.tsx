@@ -3,7 +3,7 @@ import { BarChart3, CalendarClock, ChevronLeft, ShieldAlert } from "lucide-react
 import { AnimalFinances, AnimalMilkChart } from "@/components/animals/AnimalFinances";
 import { can } from "@/lib/can";
 import { CompareDialog } from "@/components/animals/CompareDialog";
-import { PhotoStrip } from "@/components/animals/PhotoStrip";
+import { PhotoGallery } from "@/components/animals/PhotoGallery";
 import { AnimalPortrait, AnimalPortraitSkeleton } from "@/components/animals/AnimalPortrait";
 import { AnimalSearch } from "@/components/animals/AnimalSearch";
 import { CycleRing, CycleRingSkeleton } from "@/components/animals/CycleRing";
@@ -325,7 +325,7 @@ export function Animals() {
                 ) : (
                   <AnimalPortraitSkeleton />
                 )}
-                {profile && <PhotoStrip key={profile.id} animal={profile.id} upload={{ context: "profile", label: "New profile photo" }} />}
+                {profile && <PhotoGallery key={profile.id} animal={profile.id} profileUrl={profile.photo} onProfileChanged={() => reloadProfile(profile.id)} />}
                 {profile && <FamilyCard key={profile.id} animal={profile.id} onOpen={(id) => setSelected((cur) => herd.find((h) => h.id === id) ?? cur)} />}
                 {profile && <LossCard key={`loss-${profile.id}`} animal={profile.id} status={profile.status} onChanged={() => reloadProfile(profile.id)} />}
                 {!bull && <Card>
