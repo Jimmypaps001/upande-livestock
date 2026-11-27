@@ -14,11 +14,15 @@ without the move to the holding herd she stays listed under Lactating 1 with
 her status set to Dead — and the feed run mixes for her in the morning.
 """
 
+import types
+from unittest import mock
+
 import frappe
 from frappe.tests import IntegrationTestCase
 from frappe.utils import add_days, today
 
 from upande_livestock.serverscripts.common import culling
+from upande_livestock.serverscripts.tests.cull_flow_helpers import through_ceo
 from upande_livestock.serverscripts.culling.approve_cull import approve_cull
 from upande_livestock.serverscripts.culling.post_cull import post_cull
 from upande_livestock.serverscripts.culling.raise_cull import raise_cull
@@ -74,8 +78,8 @@ class TestACaseStartsAtTheRightGate(IntegrationTestCase):
 		self.assertTrue(got.get("ok"), got.get("error"))
 		return got
 
-	def test_a_sale_waits_on_the_vet(self):
-		self.assertEqual(self._raise(culling.SALE)["status"], culling.AWAITING_VET)
+	def test_a_sale_is_raised_as_a_draft_for_the_ceo(self):
+		self.assertEqual(self._raise(culling.SALE)["status"], culling.DRAFT)
 
 	def test_a_disposal_waits_on_the_vet(self):
 		self.assertEqual(self._raise(culling.DISPOSAL)["status"], culling.AWAITING_VET)
@@ -122,17 +126,20 @@ class TestTheVetsVerdictIsFinalOnHealth(IntegrationTestCase):
 
 	def test_not_fit_for_sale_ends_a_sale(self):
 		case = raise_cull({"animal": self.animal, "flow": culling.SALE})["name"]
+		through_ceo(case)
 		got = vet_verdict({"case": case, "verdict": "Not fit for sale"})
 		self.assertEqual(got["status"], culling.REJECTED)
 
 	def test_a_manager_cannot_approve_what_the_vet_refused(self):
 		case = raise_cull({"animal": self.animal, "flow": culling.SALE})["name"]
+		through_ceo(case)
 		vet_verdict({"case": case, "verdict": "Not fit for sale"})
 		got = approve_cull({"case": case})
 		self.assertIn("refused", got.get("error", ""))
 
 	def test_fit_for_sale_hands_it_to_the_manager(self):
 		case = raise_cull({"animal": self.animal, "flow": culling.SALE})["name"]
+		through_ceo(case)
 		got = vet_verdict({"case": case, "verdict": "Fit for sale"})
 		self.assertEqual(got["status"], culling.AWAITING_APPROVAL)
 
@@ -145,7 +152,7 @@ class TestTheVetsVerdictIsFinalOnHealth(IntegrationTestCase):
 	def test_a_sale_cannot_skip_the_vet(self):
 		case = raise_cull({"animal": self.animal, "flow": culling.SALE})["name"]
 		got = approve_cull({"case": case, "sale_price": 50000, "buyer_name": "Juma"})
-		self.assertIn("awaiting vet", got.get("error", "").lower())
+		self.assertIn("cannot be approved yet", got.get("error", "").lower())
 
 	def test_who_saw_her_and_when_is_recorded(self):
 		"""A vet with a record is named by it; the date and notes are kept."""
@@ -188,6 +195,7 @@ class TestAnApprovalIsOfTerms(IntegrationTestCase):
 		_make_cow(self.animal, herd="Lactating group 1")
 		self.addCleanup(_tidy, self.animal)
 		self.case = raise_cull({"animal": self.animal, "flow": culling.SALE})["name"]
+		through_ceo(self.case)
 		vet_verdict({"case": self.case, "verdict": "Fit for sale"})
 		# The buyer of a sale is a Customer the invoice can be raised to, not a name.
 		made = create_buyer({"customer_name": "ZZ Approve Buyer " + frappe.generate_hash(length=5),
@@ -204,8 +212,13 @@ class TestAnApprovalIsOfTerms(IntegrationTestCase):
 		self.assertIn("Choose the buyer", got.get("error", ""))
 
 	def test_the_terms_are_stored_as_approved(self):
-		got = approve_cull({"case": self.case, "sale_price": 62000, "customer": self.buyer})
-		self.assertEqual(got["status"], culling.APPROVED)
+		# The draft invoice needs a capitalised animal and a full Accounts setup; its
+		# creation is covered in test_sale_invoice_terms and test_culling_sale_flow.
+		made = types.SimpleNamespace(name="SINV-TEST")
+		with mock.patch("upande_livestock.serverscripts.common.disposal_flow.create_draft_invoice",
+		                return_value=made):
+			got = approve_cull({"case": self.case, "sale_price": 62000, "customer": self.buyer})
+		self.assertEqual(got["status"], culling.AWAITING_VALUE)
 		d = frappe.db.get_value(
 			"Livestock Disposal", self.case, ["sale_price", "buyer_name", "customer"], as_dict=True)
 		self.assertEqual(d.sale_price, 62000)

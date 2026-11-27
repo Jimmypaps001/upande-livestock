@@ -26,7 +26,7 @@ function caps(o: {
   return {
     read: m([...(o.read ?? []), "Notification Log"]), create: m(o.create), write: m(o.write),
     stock: false, post_draft: false, override_feed: false, insure: false, cover: false, accounts: false,
-    appreciate: false, cull_vet: false, cull_manager: false, quality: false, manage_sires: false, operator: false,
+    appreciate: false, cull_vet: false, cull_manager: false, cull_ceo: false, quality: false, manage_sires: false, operator: false,
     ...o.flags,
   } as Capabilities;
 }
@@ -94,8 +94,14 @@ const open = (who: keyof typeof ROLES, view: string) =>
   viewOpen(view as never, ROLES[who].roles, [], ROLES[who].can);
 
 describe("which screens each role is shown", () => {
-  it("a Livestock Manager is shown every screen", () => {
-    for (const v of Object.keys(VIEW_NEEDS)) expect(open("manager", v), v).toBe(true);
+  it("a Livestock Manager is shown every screen but the CEO's Approvals", () => {
+    for (const v of Object.keys(VIEW_NEEDS).filter((x) => x !== "approvals")) expect(open("manager", v), v).toBe(true);
+    expect(open("manager", "approvals")).toBe(false);
+  });
+
+  it("the Livestock CEO is shown Approvals", () => {
+    const can = caps({ read: ["Livestock Disposal"], flags: { cull_ceo: true } });
+    expect(viewOpen("approvals" as never, ["Livestock CEO"], [], can)).toBe(true);
   });
 
   it("a milker records milk and reads the herd: no stock, quality filing, culling, claims or vets", () => {

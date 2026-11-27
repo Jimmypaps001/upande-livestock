@@ -40,6 +40,9 @@ def vet_verdict(payload):
 
 		doc = frappe.get_doc("Livestock Disposal", name)
 		culling.assert_at(doc, {culling.AWAITING_VET}, "seen by a vet")
+		if doc.custom_cull_flow == culling.SALE and not doc.get("custom_ceo_approved_on"):
+			frappe.throw(_("The Livestock CEO has not approved this animal for culling yet, so the "
+			               "vet is not asked."))
 
 		vet = resolve_vet(d)
 		notes = d.get("notes") or None
@@ -59,6 +62,8 @@ def vet_verdict(payload):
 				_("The vet found her not fit for sale.") if nxt == culling.REJECTED else None
 			),
 		}, update_modified=False)
+		if nxt == culling.REJECTED:
+			culling.set_cull_tag(doc.animal, False)
 
 		return {"ok": True, "name": name, "verdict": verdict, "status": nxt}
 

@@ -38,39 +38,52 @@ def post_cull(payload):
 		if doc.docstatus != 0:
 			frappe.throw(_("{0} has already been posted.").format(name))
 
-		flow = culling.assert_flow(doc.custom_cull_flow)
-		culling.assert_may_post(flow)
-		needs = culling.requires(flow)
-		if needs["cause"] and not doc.custom_death_cause:
-			frappe.throw(_("Say what she died of before posting it."))
-		if needs["price"] and not (doc.sale_price and (doc.customer or doc.buyer_name)):
-			frappe.throw(_("A sale needs a buyer and a price before it can be posted."))
-		if flow == culling.GIFT and not doc.gifted_to:
-			frappe.throw(_("Say who she was given to. A gift with no recipient is a loss."))
-
-		herd_before = frappe.db.get_value("Animal", doc.animal, "current_herd")
-		moved = _move_to_cull_herd(doc, herd_before, d.get("operator"))
-
-		doc.submit()  # posts the asset and retires the animal
-		doc.db_set("custom_review_status", culling.POSTED, update_modified=False)
-
-		claim = _claim_for(doc) if flow == culling.MORTALITY else None
-
-		return {
-			"ok": True,
-			"name": name,
-			"status": culling.POSTED,
-			"animal": doc.animal,
-			"animal_status": frappe.db.get_value("Animal", doc.animal, "status"),
-			"herd_before": herd_before,
-			"herd_now": frappe.db.get_value("Animal", doc.animal, "current_herd"),
-			"movement": moved,
-			"sales_invoice": doc.get("sales_invoice"),
-			"journal_entry": doc.get("writeoff_journal_entry"),
-			"claim": claim,
-		}
+		return post_case(doc, d.get("operator"))
 
 	return run(go, "livestock post_cull failed")
+
+
+def post_case(doc, operator=None, signed=False):
+	"""Execute the departure of an approved case (post_cull, and the CEO's signing of a sale).
+
+	`signed` is True only from sign_disposal_form: a sale is posted by the CEO's
+	signature on the disposal form and by nothing else.
+	"""
+	flow = culling.assert_flow(doc.custom_cull_flow)
+	if flow == culling.SALE and not signed and not doc.get("custom_is_backdated"):
+		frappe.throw(_("A sale is posted when the CEO signs its disposal form, not before."))
+	if not signed:
+		culling.assert_may_post(flow)
+	needs = culling.requires(flow)
+	if needs["cause"] and not doc.custom_death_cause:
+		frappe.throw(_("Say what she died of before posting it."))
+	if needs["price"] and not (doc.sale_price and (doc.customer or doc.buyer_name)):
+		frappe.throw(_("A sale needs a buyer and a price before it can be posted."))
+	if flow == culling.GIFT and not doc.gifted_to:
+		frappe.throw(_("Say who she was given to. A gift with no recipient is a loss."))
+
+	herd_before = frappe.db.get_value("Animal", doc.animal, "current_herd")
+	moved = _move_to_cull_herd(doc, herd_before, operator)
+
+	doc.flags.cull_posting = True
+	doc.submit()  # posts the asset and retires the animal
+	doc.db_set("custom_review_status", culling.POSTED, update_modified=False)
+
+	claim = _claim_for(doc) if flow == culling.MORTALITY else None
+
+	return {
+		"ok": True,
+		"name": doc.name,
+		"status": culling.POSTED,
+		"animal": doc.animal,
+		"animal_status": frappe.db.get_value("Animal", doc.animal, "status"),
+		"herd_before": herd_before,
+		"herd_now": frappe.db.get_value("Animal", doc.animal, "current_herd"),
+		"movement": moved,
+		"sales_invoice": doc.get("sales_invoice"),
+		"journal_entry": doc.get("writeoff_journal_entry"),
+		"claim": claim,
+	}
 
 
 def _move_to_cull_herd(doc, herd_before, operator):

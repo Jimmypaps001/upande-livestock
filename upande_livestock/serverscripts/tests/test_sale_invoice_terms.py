@@ -16,6 +16,7 @@ from frappe.tests import IntegrationTestCase
 from frappe.utils import add_days, today
 
 from upande_livestock.serverscripts.common import culling, sale_invoice
+from upande_livestock.serverscripts.tests.cull_flow_helpers import through_ceo
 from upande_livestock.serverscripts.culling.approve_cull import approve_cull
 from upande_livestock.serverscripts.culling.raise_cull import raise_cull
 from upande_livestock.serverscripts.culling.vet_verdict import vet_verdict
@@ -238,6 +239,7 @@ class TestApprovalSettlesTheTerms(_Base):
 	def _case(self):
 		case = raise_cull({"animal": self.tag, "flow": culling.SALE})
 		self.assertIn("name", case, case)
+		through_ceo(case["name"])
 		vet_verdict({"case": case["name"], "verdict": "Fit for sale"})
 		frappe.db.commit()  # a refused approval rolls the request back; the case must outlive it
 		return case["name"]

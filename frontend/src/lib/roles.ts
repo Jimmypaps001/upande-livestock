@@ -33,6 +33,7 @@ const WIDER_ROLES = [
   "Livestock Attendant",
   "Livestock Milker",
   "Livestock Stores",
+  "Livestock CEO",
   "System Manager",
   "Administrator",
 ];
@@ -102,11 +103,13 @@ export const VIEW_NEEDS: Partial<Record<View, Need>> = {
   "health-case": { read: ["Livestock Health Case"] },
   herds: { read: ["Herds"], any: [{ create: "Herds" }, { create: "Animal" }] },
   culling: { read: ["Livestock Disposal"] },
+  // The Livestock CEO's queue: approve culls and sale values, sign disposal forms.
+  approvals: { read: ["Livestock Disposal"], flag: "cull_ceo" },
   vets: { read: ["Livestock Vet"] },
   sires: { read: ["Livestock Sire"], flag: "manage_sires" },
   claims: { read: ["Livestock Loss"] },
-  "loss-scenarios": { read: ["Livestock Loss Scenario"] },
   insurance: { read: ["Animal"] },
+  "loss-scenarios": { read: ["Livestock Loss Scenario"] },
   settings: { read: ["Livestock Settings"] },
   notifications: { read: ["Notification Log"] },
 };

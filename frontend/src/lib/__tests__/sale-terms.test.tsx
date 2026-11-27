@@ -193,7 +193,7 @@ describe("approving a sale on the Culling page", () => {
 
   it("keeps Approve shut until a buyer is chosen and the invoice is complete, then sends the terms", async () => {
     draw();
-    const approve = await waitFor(() => screen.getByRole("button", { name: "Approve" }));
+    const approve = await waitFor(() => screen.getByRole("button", { name: "Agree buyer and make the invoice" }));
     expect((approve as HTMLButtonElement).disabled).toBe(true);
     fireEvent.change(screen.getByLabelText("Price"), { target: { value: "90000" } });
     expect((approve as HTMLButtonElement).disabled).toBe(true);
@@ -206,8 +206,8 @@ describe("approving a sale on the Culling page", () => {
     };
     fireEvent.click(screen.getByRole("button", { name: "Buyer" }));
     fireEvent.click(await screen.findByText("Samwel Njoroge"));
-    await waitFor(() => expect((screen.getByRole("button", { name: "Approve" }) as HTMLButtonElement).disabled).toBe(false));
-    fireEvent.click(screen.getByRole("button", { name: "Approve" }));
+    await waitFor(() => expect((screen.getByRole("button", { name: "Agree buyer and make the invoice" }) as HTMLButtonElement).disabled).toBe(false));
+    fireEvent.click(screen.getByRole("button", { name: "Agree buyer and make the invoice" }));
     await waitFor(() => expect(sent.some((c) => c.method.includes("approve_cull"))).toBe(true));
     const payload = sent.find((c) => c.method.includes("approve_cull"))!.args.payload as Record<string, unknown>;
     expect(payload).toMatchObject({ case: "ANI-DISP-1", customer: "Samwel Njoroge", sale_price: 90000, price_basis: "Per head" });
@@ -219,6 +219,6 @@ describe("approving a sale on the Culling page", () => {
     draw();
     await waitFor(() => screen.getByRole("button", { name: "Refuse" }));
     expect(screen.queryByLabelText("Buyer")).toBeNull();
-    expect(screen.queryByRole("button", { name: "Approve" })).toBeNull();
+    expect(screen.queryByRole("button", { name: "Agree buyer and make the invoice" })).toBeNull();
   });
 });

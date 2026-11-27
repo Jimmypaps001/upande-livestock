@@ -18,6 +18,7 @@ import frappe
 from frappe.tests import IntegrationTestCase
 
 from upande_livestock.serverscripts.common import culling
+from upande_livestock.serverscripts.tests.cull_flow_helpers import through_ceo
 from upande_livestock.serverscripts.culling.approve_cull import approve_cull
 from upande_livestock.serverscripts.culling.raise_cull import raise_cull
 from upande_livestock.serverscripts.culling.record_mortality import record_mortality
@@ -96,6 +97,7 @@ class TestTheGatesHoldForTheRolesTheyName(IntegrationTestCase):
 		proved separately, below, by someone who gets past this door.
 		"""
 		case = raise_cull({"animal": self.animal, "flow": culling.SALE})["name"]
+		through_ceo(case)
 		frappe.set_user(HAND)
 		got = vet_verdict({"case": case, "verdict": "Fit for sale"})
 		self.assertIn("not permitted", got.get("error", "").lower())
@@ -103,6 +105,7 @@ class TestTheGatesHoldForTheRolesTheyName(IntegrationTestCase):
 	def test_a_vet_can(self):
 		"""The control: the refusal above is about the role, not about the case."""
 		case = raise_cull({"animal": self.animal, "flow": culling.SALE})["name"]
+		through_ceo(case)
 		frappe.set_user(VET)
 		got = vet_verdict({"case": case, "verdict": "Fit for sale"})
 		self.assertTrue(got.get("ok"), got.get("error"))
@@ -111,6 +114,7 @@ class TestTheGatesHoldForTheRolesTheyName(IntegrationTestCase):
 	def test_a_vet_cannot_then_approve_the_sale_she_passed(self):
 		"""Otherwise the two signatures on a sale are one person twice."""
 		case = raise_cull({"animal": self.animal, "flow": culling.SALE})["name"]
+		through_ceo(case)
 		frappe.set_user(VET)
 		vet_verdict({"case": case, "verdict": "Fit for sale"})
 		got = approve_cull({"case": case, "sale_price": 50000, "buyer_name": "Juma"})

@@ -72,6 +72,13 @@
     "parent": "Livestock",
     "parentfield": "roles",
     "parenttype": "Desktop Icon",
+    "role": "Livestock CEO"
+   },
+   {
+    "doctype": "Has Role",
+    "parent": "Livestock",
+    "parentfield": "roles",
+    "parenttype": "Desktop Icon",
     "role": "Livestock Vet"
    },
    {

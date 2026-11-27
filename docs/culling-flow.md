@@ -1,0 +1,95 @@
+# Culling flow (sale route)
+
+States, fields and the order live in ONE place: `serverscripts/common/culling.py`
+(`STATUSES`, `OPEN`, `SALE_CHAIN`, `step_after`, `after_ceo`, `next_after_vet`, `TRAIL`).
+Endpoints read their next status from there, never from literals. To branch the chain
+(for example an insurance-claim route out of the vet's verdict) add or reroute a step in
+`SALE_CHAIN` / `next_after_vet` and add the endpoint; the board, the trail and the
+guards follow.
+
+## The sale chain
+
+| Status (`custom_review_status`) | Who acts | Endpoint (`serverscripts/culling/`) | Next |
+|---|---|---|---|
+| Draft | Livestock Manager | `send_for_ceo_approval` (one email, "Culling proposal", listing the cows and key stats) | Awaiting CEO |
+| Awaiting CEO | Livestock CEO | `ceo_approve_cull` (tags the Animal "Approved for culling") | Awaiting Vet |
+| Awaiting Vet | Livestock Vet | `vet_verdict` ("Not fit for sale" -> Rejected) | Awaiting Approval |
+| Awaiting Approval | Livestock Manager | `approve_cull`: buyer is a picked Customer, price settled, a DRAFT Sales Invoice is created | Awaiting CEO Value |
+| Awaiting CEO Value | Livestock CEO | `ceo_approve_value`: approves the price on the draft ("Approved value"); Accounts is told | Awaiting Payment |
+| Awaiting Payment | Accounts (ERPNext), then Manager | Accounts submits the invoice and records a Payment Entry; the manager signs and calls `generate_delivery_note` once it is Paid | Awaiting CEO Signature |
+| Awaiting CEO Signature | Livestock CEO | `sign_disposal_form`: signs, Delivery Note submitted, then `post_cull.post_case` | Posted |
+
+`reject_cull` (CEO, vet or manager, with a reason) closes a case from any state before
+payment, clears the animal's tag and deletes a still-draft invoice; a submitted invoice
+must be cancelled in Accounts first. Disposal, Gift and Mortality keep their short routes
+(`FIRST_GATE`, `next_after_vet`) and are unchanged. A backdated sale posts no money, so it
+keeps the old short route (approve -> Approved -> `post_cull`).
+
+Open sale cases from before this flow are put back at Awaiting CEO by the patch
+`sale_cases_start_at_the_ceo`.
+
+## Guards (all server side; the desk and phone only hide what a role cannot do)
+
+- Vet verdict needs the CEO's approval; buyer and invoice need the vet's "Fit for sale".
+- The Sales Invoice cannot be submitted before the CEO approved the value
+  (`Sales Invoice.before_submit` -> `culling.assert_invoice_may_submit`).
+- No Delivery Note before the invoice is submitted and Paid (`disposal_flow.make_delivery_note`);
+  a Delivery Note carrying a disposal cannot be submitted unpaid either
+  (`Delivery Note.before_submit`).
+- The CEO cannot sign without the manager's signature, a Delivery Note and a paid invoice.
+- A sale is posted ONLY by the CEO's signature (`post_cull` refuses it; `Livestock Disposal.before_submit`
+  refuses a submit from the form). On signing, in one transaction: she moves to the Culled herd,
+  the Disposal is submitted (status final, `disabled = 1`), the case is Posted. A failure leaves
+  her on the farm, waiting for the signature.
+
+## ERPNext defaults used, and where we extend them
+
+- **Invoice**: ERPNext `make_sales_invoice` for the Asset (`disposal/sell_livestock_asset`). Submitting
+  it is what sells the Asset (status Sold, gain/loss booked), which is why submit waits for the CEO's
+  value. The disposal's `on_submit` does not raise a second invoice when one exists.
+  An animal with no Asset cannot be invoiced and is refused at the buyer step.
+- **Paid**: ERPNext's own Payment Entry against the invoice; Paid = submitted and outstanding cleared
+  (`disposal_form.invoice_state`). Nothing is stored beside it. M-Pesa buyers: the existing rule stands
+  (no mode of payment on the invoice); any Payment Entry, M-Pesa or other, settles it.
+  The insurance sale gate (`loss.sale_gate_message`) is checked when the invoice is drafted.
+- **Delivery Note**: ERPNext `make_delivery_note` mapper on the submitted invoice. Extended with the
+  Disposal Approval Form fields (below). A site that makes extra Delivery Note fields mandatory
+  (vehicle, departing time...) does not block this note: it is inserted and submitted with
+  `ignore_mandatory`.
+
+## The Disposal Approval Form
+
+Custom fields on Delivery Note (declared in `common/disposal_form.delivery_note_fields`, applied on
+`after_migrate`), shown only when `custom_livestock_disposal` is set. Print Format
+**Disposal Approval Form** (`upande_livestock/print_format/disposal_approval_form`), a copy of the paper
+form. The Westwood Dairies logo is read from the Company's logo (Company "Westwood Dairies Limited" has
+none set today); otherwise a dashed slot is printed. Set the company logo and it appears.
+
+Fetched, not typed (`disposal_form.form_values`): name, burn number, ear tag, date of joining herd, cost
+of acquisition, lactation status, lactation/weekly average yield, health status (open Health Cases),
+reason, recommended value (book value), bid value (price agreed), approved value (invoice total, as
+approved by the CEO), buyer, manager and CEO names, accountant block (from the Payment Entry: amount,
+receipt/reference, mode, bank, date). Deformities defaults to "None" and health, deformities, reason
+stay editable. Per-animal milk is not recorded, so the two yield lines are the HERD's average per cow
+(or the animal finances figures) and say so. The accountant and security fields stay editable after
+submit so they can be filled at the desk and the gate.
+
+## Signing
+
+`serverscripts/common/signing.py` is the one seam: `request_signature`, `record_signature`, `verify`.
+Today a signature is a Frappe **Signature** field (a PNG drawn on a canvas, stored as a data URL): the
+manager draws on the Culling page, the CEO on the Approvals page ("Sign disposal form"), the accountant
+and security on the Delivery Note form in the desk. ERPNext has no e-signature of its own and the
+Signature field is a drawn mark, not a legally certified signature. To plug in a certified provider,
+change `signing.py` (request: start an envelope; record: store the provider's receipt beside the
+field; verify: check its proof) and swap `components/culling/SignaturePad.tsx`; no flow code changes.
+
+## Where it shows
+
+- Desk: Culling page (queue, each step only for the role that can act, trail on each case) and the
+  CEO-only **Approvals** page (`ceo_approvals`: photo, key stats, daily cost vs output with a
+  breakdown from `animals/animal_finances`, falling back to herd averages; "Confirm & approve for
+  culling", reject with reason, "Approve sale value", "Sign disposal form").
+- Animal page: "Culling trail" card (`cull_trail`) and the Animal field "Approved for culling".
+- Role **Livestock CEO** (patch `ensure_livestock_ceo_role`; read on every livestock doctype, read and
+  write on Livestock Disposal, read on Item/BOM/Work Order; sees the whole desk app plus Approvals).

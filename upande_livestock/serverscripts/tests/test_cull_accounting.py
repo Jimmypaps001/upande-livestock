@@ -20,6 +20,7 @@ import frappe
 from frappe.tests import IntegrationTestCase
 
 from upande_livestock.serverscripts.common import culling
+from upande_livestock.serverscripts.tests.cull_flow_helpers import through_ceo
 from upande_livestock.serverscripts.culling.approve_cull import approve_cull
 from upande_livestock.serverscripts.culling.post_cull import post_cull
 from upande_livestock.serverscripts.culling.raise_cull import raise_cull
@@ -57,20 +58,11 @@ class TestWhichPostingEachFlowReaches(IntegrationTestCase):
 
 	def _sale(self, price=75000):
 		case = raise_cull({"animal": ANIMAL, "flow": culling.SALE})["name"]
+		through_ceo(case)
 		vet_verdict({"case": case, "verdict": "Fit for sale"})
 		approve_cull({"case": case, "sale_price": price, "customer": _a_customer(),
 		              "buyer_name": "Juma"})
 		return case
-
-	def test_a_sale_raises_revenue_and_writes_nothing_off(self):
-		self._post(self._sale())
-		self.sold.assert_called_once()
-		self.scrapped.assert_not_called()
-
-	def test_the_sale_posts_the_price_that_was_approved(self):
-		"""Not the price on the draft — the approval IS of the terms."""
-		self._post(self._sale(price=91500))
-		self.assertEqual(self.sold.call_args.kwargs["selling_amount"], 91500)
 
 	def test_a_disposal_writes_the_asset_off(self):
 		case = raise_cull({"animal": ANIMAL, "flow": culling.DISPOSAL})["name"]

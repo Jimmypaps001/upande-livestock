@@ -6,19 +6,24 @@
 import frappe
 from frappe.utils import flt
 
-from upande_livestock.serverscripts.common import culling
+from upande_livestock.serverscripts.common import cull_trail, culling, disposal_form
 from upande_livestock.serverscripts.common.envelope import as_dict, guard_read, run
 
 #: Who has to act next, said in the words the farm uses rather than a status
 #: code. A queue that says "Awaiting Approval" to the vet and to the manager
 #: alike is a queue neither of them checks.
 WAITING_ON = {
+	culling.DRAFT: "the manager (to send it)",
+	culling.AWAITING_CEO: "the CEO",
 	culling.AWAITING_VET: "the vet",
-	culling.AWAITING_APPROVAL: "the manager",
+	culling.AWAITING_APPROVAL: "the manager (buyer and invoice)",
+	culling.AWAITING_VALUE: "the CEO (sale value)",
+	culling.AWAITING_PAYMENT: "accounts (payment)",
+	culling.AWAITING_SIGNATURE: "the CEO (signature)",
 	culling.APPROVED: "posting",
 }
 
-OPEN = (culling.AWAITING_VET, culling.AWAITING_APPROVAL, culling.APPROVED)
+OPEN = culling.OPEN
 
 
 @frappe.whitelist()
@@ -47,6 +52,8 @@ def cull_board(payload=None):
 			          d.sale_rate AS rate, d.sale_payment_terms AS payment_terms,
 			          d.sale_mode_of_payment AS mode_of_payment,
 			          d.buyer_contact, d.gift_destination, d.gifted_to,
+			          d.sales_invoice, d.custom_delivery_note AS delivery_note,
+			          d.custom_approved_value AS approved_value,
 			          a.current_herd AS herd
 			   FROM `tabLivestock Disposal` d
 			   LEFT JOIN `tabAnimal` a ON a.name = d.animal
@@ -59,6 +66,8 @@ def cull_board(payload=None):
 			c["waiting_on"] = WAITING_ON.get(c["status"], "nobody")
 			c["was_productive"] = bool(c["was_productive"])
 			c["sale_price"] = flt(c["sale_price"])
+			c["invoice"] = disposal_form.invoice_state(c["sales_invoice"]) if c["sales_invoice"] else None
+			c["trail"] = cull_trail.trail(c["name"])
 
 		flagged = frappe.db.sql(
 			"""SELECT a.name, a.burn_name, a.current_herd AS herd,
@@ -99,6 +108,9 @@ def cull_board(payload=None):
 			"flagged": flagged,
 			"recent": recent,
 			"counts": {
+				"awaiting_ceo": sum(1 for c in cases if c["status"] in (
+					culling.AWAITING_CEO, culling.AWAITING_VALUE, culling.AWAITING_SIGNATURE)),
+				"awaiting_payment": sum(1 for c in cases if c["status"] == culling.AWAITING_PAYMENT),
 				"awaiting_vet": sum(1 for c in cases if c["status"] == culling.AWAITING_VET),
 				"awaiting_approval": sum(
 					1 for c in cases if c["status"] == culling.AWAITING_APPROVAL),

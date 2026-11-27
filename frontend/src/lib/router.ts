@@ -38,6 +38,7 @@ export const VIEWS = [
   "treatment",
   "health-case",
   "culling",
+  "approvals",
   "settings",
   "notifications",
   "transactions",

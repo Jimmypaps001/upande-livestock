@@ -213,8 +213,13 @@ upande_livestock.patches.seed_loss_scenarios
 # Sires: breed matched to Breed; supplier fetched from the straw Item.
 upande_livestock.patches.sire_breed_supplier_links
 
-# Colostrum and antibiotic milk: their stores, stock entry types and the Calf Milk Feeding type; settings filled where unset.
+# Colostrum: item, store and the Calf Milk Feeding stock entry type; settings filled where unset.
 upande_livestock.patches.seed_colostrum_setup
+
+# Culling: the Livestock CEO role (approves culls, signs disposal forms), and open sale
+# cases go back to the CEO, who now comes first.
+upande_livestock.patches.ensure_livestock_ceo_role
+upande_livestock.patches.sale_cases_start_at_the_ceo
 
 # Insurance: the Livestock Accountant role, the only one that enters insurance cover.
 upande_livestock.patches.ensure_livestock_accountant_role

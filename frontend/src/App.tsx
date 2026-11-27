@@ -87,6 +87,7 @@ const Notifications = page(() =>
 const Milking = page(() =>
   import("@/pages/Milking").then((m) => ({ default: m.Milking })),
 );
+const Approvals = page(() => import("@/pages/Approvals").then((m) => ({ default: m.Approvals })));
 const Culling = page(() =>
   import("@/pages/Culling").then((m) => ({ default: m.Culling })),
 );
@@ -167,6 +168,7 @@ const TITLES: Record<View, string> = {
   treatment: "Treatment",
   "health-case": "Health Files",
   culling: "Culling",
+  approvals: "Approvals",
   settings: "Settings",
   notifications: "Notifications",
   transactions: "Transactions",
@@ -193,6 +195,7 @@ const PAGES: Partial<Record<View, React.ComponentType>> = {
   milking: Milking,
   quality: Quality,
   culling: Culling,
+  approvals: Approvals,
   procurement: Procurement,
   herds: Herds,
   service: Service,

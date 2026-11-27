@@ -287,6 +287,13 @@ doc_events = {
 		"on_cancel": "upande_livestock.serverscripts.common.loss.claim_changed",
 	},
 	"File": {"after_insert": "upande_livestock.serverscripts.common.thumbs.thumb_file"},
+	# A livestock sale's invoice is not final until the CEO approved the sale value;
+	# its Delivery Note (the Disposal Approval Form) is not made before it is paid
+	# (common/culling, common/disposal_form).
+	"Sales Invoice": {"before_submit": "upande_livestock.serverscripts.common.disposal_flow.invoice_before_submit"},
+	"Delivery Note": {
+		"before_submit": "upande_livestock.serverscripts.common.disposal_flow.delivery_note_before_submit",
+	},
 	# A feed day follows its Stock Entries: cancelled or deleted, the day goes
 	# back to Planned / Amended; a waiting draft that was posted makes it
 	# Manufactured (serverscripts/feeding/feed_actuals.py).

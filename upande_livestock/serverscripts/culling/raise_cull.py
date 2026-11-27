@@ -75,11 +75,9 @@ def raise_cull(payload):
 		doc.book_value = flt(evidence.get("book_value"))
 		doc.reason_details = d.get("reason") or None
 		doc.vet = resolve_vet(d)
-		if flow == culling.SALE:
-			doc.customer = d.get("customer") or None
-			doc.buyer_name = d.get("buyer_name") or None
-			doc.buyer_contact = d.get("buyer_contact") or None
-			doc.sale_price = flt(d.get("sale_price"))
+		# A sale takes NO buyer or price here: the old first screen with a typed buyer is
+		# gone. The buyer is a Customer picked, and the price settled, on the invoice
+		# screen after the CEO and the vet (approve_cull).
 		if flow == culling.GIFT:
 			doc.gifted_to = d.get("gifted_to") or None
 			doc.gift_destination = d.get("gift_destination") or None

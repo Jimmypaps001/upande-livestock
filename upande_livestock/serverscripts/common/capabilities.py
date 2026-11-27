@@ -78,6 +78,8 @@ def capabilities() -> dict:
 		# culling.assert_vet / assert_manager: the two signatures on a departure.
 		"cull_vet": holds(culling.VET_ROLE, "System Manager"),
 		"cull_manager": holds(culling.MANAGER_ROLE, "System Manager"),
+		# culling.assert_ceo: approve animals for culling, approve the sale value, sign the disposal form.
+		"cull_ceo": holds(culling.CEO_ROLE, "System Manager"),
 		# envelope.QUALITY_ROLE (+ the manager): the Quality pages are the lab's and the manager's only.
 		"quality": holds(QUALITY_ROLE, "Livestock Manager", "System Manager"),
 		# save_sire: the bulls list is the manager's to keep.

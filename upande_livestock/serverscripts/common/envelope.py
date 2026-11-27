@@ -78,6 +78,7 @@ LIVESTOCK_ROLES = (
 	"Livestock Attendant",
 	"Livestock Milker",
 	"Livestock Stores",
+	"Livestock CEO",
 )
 
 

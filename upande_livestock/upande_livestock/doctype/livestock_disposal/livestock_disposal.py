@@ -46,9 +46,15 @@ class LivestockDisposal(Document):
 		# animal and posted, and skipped both the review and the move to the
 		# cull herd. A direct disposal (record_disposal) is Draft, and stays free.
 		status = self.get("custom_review_status") or culling.DRAFT
-		if status in (culling.AWAITING_VET, culling.AWAITING_APPROVAL, culling.REJECTED):
+		waiting = (culling.AWAITING_CEO, culling.AWAITING_VET, culling.AWAITING_APPROVAL,
+		           culling.AWAITING_VALUE, culling.AWAITING_PAYMENT, culling.REJECTED)
+		unsigned_sale = (self.get("custom_cull_flow") == culling.SALE and not self.flags.get("cull_posting")
+		                 and not self.get("custom_is_backdated")
+		                 and status in (culling.DRAFT, culling.AWAITING_SIGNATURE))
+		if status in waiting or unsigned_sale:
 			frappe.throw(
-				_("This cull case is {0}. It is posted from the Culling screen once approved.").format(status)
+				_("This cull case is {0}. It is posted from the Culling screen once approved "
+				  "(a sale, when the CEO signs the disposal form).").format(status)
 			)
 		if self.disposal_type in SALE_TYPES:
 			# An animal with an insurance claim from a recorded loss is not sold
@@ -85,6 +91,7 @@ class LivestockDisposal(Document):
 		place and the insurance claim open.
 		"""
 		self.reverse_asset_disposal()
+		culling.set_cull_tag(self.animal, False)
 		loss.on_disposal_cancel(self)
 		self.withdraw_draft_claims()
 		self.undo_cull_herd_move()
@@ -154,6 +161,11 @@ class LivestockDisposal(Document):
 				alert=True,
 				indicator="orange",
 			)
+			return
+
+		if self.disposal_type in SALE_TYPES and self.sales_invoice and frappe.db.exists("Sales Invoice", self.sales_invoice):
+			# The culling flow made, got approved and got paid this invoice before the
+			# animal left; the sale is not raised a second time.
 			return
 
 		if self.disposal_type in SALE_TYPES and not (self.customer and self.sale_price):

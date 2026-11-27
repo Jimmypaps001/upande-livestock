@@ -92,14 +92,13 @@ async function openTheRaiseTab() {
 }
 
 describe("opening a cull case", () => {
-  it("asks for the buyer's contact, not just a name", async () => {
-    // `raise_cull` writes `doc.buyer_contact` — "Buyer Contact / Phone" on the
-    // Livestock Disposal — and the form collected only the name, so there was
-    // never a way to reach the person the cow was sold to. Found by sweeping
-    // every endpoint's payload keys against the frontend source.
+  it("takes no buyer or price when raising a sale", async () => {
+    // The typed-buyer first screen is gone: the buyer is picked, and the price
+    // settled, on the invoice screen after the CEO and the vet.
     await openTheRaiseTab();
-    expect(screen.getByLabelText("Buyer")).toBeTruthy();
-    expect(screen.getByLabelText("Buyer contact / phone")).toBeTruthy();
+    expect(screen.queryByLabelText("Buyer")).toBeNull();
+    expect(screen.queryByLabelText("Buyer contact / phone")).toBeNull();
+    expect(screen.queryByLabelText("Asking price")).toBeNull();
   });
 
   it("asks where a gifted animal is going", async () => {

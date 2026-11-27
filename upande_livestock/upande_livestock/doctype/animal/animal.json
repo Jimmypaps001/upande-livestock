@@ -66,7 +66,10 @@
   "custom_cull_reason",
   "cb_cull_review",
   "custom_cull_marked_on",
-  "custom_cull_marked_by"
+  "custom_cull_marked_by",
+  "custom_approved_for_culling",
+  "custom_approved_for_culling_on",
+  "custom_approved_for_culling_by"
  ],
  "fields": [
   {
@@ -419,6 +422,34 @@
    "read_only": 1
   },
   {
+   "allow_on_submit": 1,
+   "fieldname": "custom_approved_for_culling",
+   "fieldtype": "Check",
+   "label": "Approved For Culling",
+   "read_only": 1,
+   "no_copy": 1,
+   "description": "Set when the Livestock CEO approves her for culling; cleared if the case is refused."
+  },
+  {
+   "allow_on_submit": 1,
+   "depends_on": "custom_approved_for_culling",
+   "fieldname": "custom_approved_for_culling_on",
+   "fieldtype": "Date",
+   "label": "Approved For Culling On",
+   "read_only": 1,
+   "no_copy": 1
+  },
+  {
+   "allow_on_submit": 1,
+   "depends_on": "custom_approved_for_culling",
+   "fieldname": "custom_approved_for_culling_by",
+   "fieldtype": "Link",
+   "label": "Approved For Culling By",
+   "options": "User",
+   "read_only": 1,
+   "no_copy": 1
+  },
+  {
    "default": "Actual",
    "description": "Actual: the farm's own birth date. Estimate: worked out from an age.",
    "fieldname": "dob_basis",
@@ -433,7 +464,7 @@
  "index_web_pages_for_search": 1,
  "is_submittable": 1,
  "links": [],
- "modified": "2026-11-20 09:00:00.000000",
+ "modified": "2026-11-27 09:00:00.000000",
  "modified_by": "Administrator",
  "module": "Upande Livestock",
  "name": "Animal",
@@ -518,6 +549,15 @@
    "read": 1,
    "report": 1,
    "role": "Livestock Stores"
+  },
+  {
+   "role": "Livestock CEO",
+   "read": 1,
+   "print": 1,
+   "email": 1,
+   "report": 1,
+   "export": 1,
+   "share": 1
   }
  ],
  "row_format": "Dynamic",

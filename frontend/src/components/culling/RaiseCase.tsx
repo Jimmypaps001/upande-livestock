@@ -57,12 +57,7 @@ export function RaiseCase({
   const [reason, setReason] = useState("");
   const [cause, setCause] = useState<string>(DEATH_CAUSES[0]);
   const [when, setWhen] = useState(todayISO());
-  const [buyer, setBuyer] = useState("");
-  const [price, setPrice] = useState("");
   const [giftedTo, setGiftedTo] = useState("");
-  // Both of these are fields the case has always had and the form never
-  // offered — a buyer with no phone number is a sale nobody can follow up.
-  const [buyerContact, setBuyerContact] = useState("");
   const [giftDestination, setGiftDestination] = useState("");
   const [evidence, setEvidence] = useState<Evidence | null>(null);
   const [busy, setBusy] = useState(false);
@@ -110,10 +105,7 @@ export function RaiseCase({
             flow,
             reason: reason || undefined,
             disposal_date: when,
-            buyer_name: flow === "Sale" ? buyer || undefined : undefined,
-            buyer_contact: flow === "Sale" ? buyerContact || undefined : undefined,
             gift_destination: flow === "Gift" ? giftDestination || undefined : undefined,
-            sale_price: flow === "Sale" && price ? Number(price) : undefined,
             gifted_to: flow === "Gift" ? giftedTo || undefined : undefined,
           });
     setBusy(false);
@@ -128,15 +120,12 @@ export function RaiseCase({
           ? `${animal} was recorded dead and moved out of her herd. Claim ${claim.name} is drafted against her policy for ${fmt(claim.claimed_amount ?? 0)}.`
           : `${animal} was recorded dead and moved out of her herd. No policy covered her, so there is nothing to claim.`
         : `Case ${(r as { name: string }).name} is open and with ${
-            flow === "Gift" ? "the manager" : "the vet"
+            flow === "Gift" ? "the manager" : flow === "Sale" ? "you, to send to the CEO" : "the vet"
           }.`,
     );
     setAnimal(null);
     setReason("");
-    setBuyer("");
-    setPrice("");
     setGiftedTo("");
-    setBuyerContact("");
     setGiftDestination("");
   }
 
@@ -262,30 +251,10 @@ export function RaiseCase({
         )}
 
         {flow === "Sale" && (
-          <>
-            <div className="flex flex-col gap-1.5">
-              <Label htmlFor="cull-buyer">Buyer</Label>
-              <Input id="cull-buyer" value={buyer} onChange={(e) => setBuyer(e.target.value)} />
-            </div>
-            <div className="flex flex-col gap-1.5">
-              <Label htmlFor="cull-buyer-contact">Buyer contact / phone</Label>
-              <Input
-                id="cull-buyer-contact"
-                value={buyerContact}
-                onChange={(e) => setBuyerContact(e.target.value)}
-              />
-            </div>
-            <div className="flex flex-col gap-1.5">
-              <Label htmlFor="cull-price">Asking price</Label>
-              <Input
-                id="cull-price"
-                type="number"
-                min={0}
-                value={price}
-                onChange={(e) => setPrice(e.target.value)}
-              />
-            </div>
-          </>
+          <p className="text-[12px] leading-snug text-[var(--sd-muted)]">
+            No buyer or price yet. The buyer is picked from the customers, and the price
+            settled on the invoice, once the CEO and the vet have agreed.
+          </p>
         )}
 
         {flow === "Gift" && (

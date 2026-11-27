@@ -43,6 +43,7 @@ export interface Capabilities {
   appreciate: boolean;
   cull_vet: boolean;
   cull_manager: boolean;
+  cull_ceo: boolean;
   quality: boolean;
   manage_sires: boolean;
   operator: boolean;

@@ -30,6 +30,10 @@ def approve_cull(payload):
 
 		doc = frappe.get_doc("Livestock Disposal", name)
 		culling.assert_at(doc, {culling.AWAITING_APPROVAL}, "approved")
+		if doc.custom_cull_flow == culling.SALE and not (
+				doc.get("custom_ceo_approved_on") and doc.get("custom_vet_verdict") == "Fit for sale"):
+			frappe.throw(_("A sale needs the CEO's approval for culling and the vet's verdict before a buyer "
+			               "is agreed."))
 
 		needs = culling.requires(doc.custom_cull_flow)
 		changes = {
@@ -67,7 +71,17 @@ def approve_cull(payload):
 				if contact.get("mobile_no"):
 					changes["buyer_contact"] = contact["mobile_no"]
 
+		status = culling.APPROVED
+		if needs["price"] and not doc.get("custom_is_backdated"):
+			# THE INVOICE IS CREATED HERE (a draft), then waits for the CEO to approve its value.
+			# A backdated sale posts no money, so it keeps the short route.
+			from upande_livestock.serverscripts.common import disposal_flow
+
+			si = disposal_flow.create_draft_invoice(doc, terms)
+			changes["sales_invoice"] = si.name
+			status = culling.step_after(culling.SALE, culling.AWAITING_APPROVAL)
+		changes["custom_review_status"] = status
 		doc.db_set(changes, update_modified=False)
-		return {"ok": True, "name": name, "status": culling.APPROVED}
+		return {"ok": True, "name": name, "status": status, "sales_invoice": changes.get("sales_invoice")}
 
 	return run(go, "livestock approve_cull failed")

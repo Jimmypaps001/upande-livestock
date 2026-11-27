@@ -1,3 +1,4 @@
+import { CullTrailCard } from "@/components/culling/CullTrailCard";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { BarChart3, CalendarClock, ChevronLeft, ShieldAlert } from "lucide-react";
 import { AnimalFinances, AnimalMilkChart } from "@/components/animals/AnimalFinances";
@@ -327,6 +328,7 @@ export function Animals() {
                 )}
                 {profile && <PhotoGallery key={profile.id} animal={profile.id} profileUrl={profile.photo} onProfileChanged={() => reloadProfile(profile.id)} />}
                 {profile && <FamilyCard key={profile.id} animal={profile.id} onOpen={(id) => setSelected((cur) => herd.find((h) => h.id === id) ?? cur)} />}
+                {profile && <CullTrailCard key={`cull-${profile.id}`} animal={profile.id} />}
                 {profile && <LossCard key={`loss-${profile.id}`} animal={profile.id} status={profile.status} onChanged={() => reloadProfile(profile.id)} />}
                 {!bull && <Card>
                   <CardHeaderRow className="pb-0">

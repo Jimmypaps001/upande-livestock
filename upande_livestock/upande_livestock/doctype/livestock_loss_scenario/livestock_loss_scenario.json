@@ -3,7 +3,7 @@
  "engine": "InnoDB",
  "index_web_pages_for_search": 1,
  "links": [],
- "modified": "2026-11-20 09:00:00.000000",
+ "modified": "2026-11-27 09:00:00.000000",
  "modified_by": "Administrator",
  "module": "Upande Livestock",
  "owner": "Administrator",
@@ -79,6 +79,15 @@
    "role": "Livestock Stores",
    "read": 1,
    "permlevel": 0
+  },
+  {
+   "role": "Livestock CEO",
+   "read": 1,
+   "print": 1,
+   "email": 1,
+   "report": 1,
+   "export": 1,
+   "share": 1
   }
  ],
  "fields": [

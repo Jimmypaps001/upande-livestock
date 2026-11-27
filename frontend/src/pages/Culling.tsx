@@ -26,6 +26,8 @@ import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { useToast } from "@/components/Toast";
 import { isError } from "@/lib/frappe";
 import { SaleTerms } from "@/components/culling/SaleTerms";
+import { CaseTrail } from "@/components/culling/CaseTrail";
+import { SignaturePad } from "@/components/culling/SignaturePad";
 import {
   approveCull,
   asSummaries,
@@ -33,8 +35,10 @@ import {
   saleTerms,
   type SaleDraft,
   getCullBoard,
+  generateDeliveryNote,
   postCull,
   rejectCull,
+  sendForCeoApproval,
   settleClaim,
   vetVerdict,
   VERDICTS,
@@ -156,6 +160,7 @@ export function Culling() {
       {failure && <Notice tone="error">{failure}</Notice>}
 
       <FigureRow>
+        <Figure loading={!board} label="With the CEO" value={String(board?.counts.awaiting_ceo ?? 0)} hint="approval, value or signature" />
         <Figure loading={!board} label="With the vet" value={String(board?.counts.awaiting_vet ?? 0)} hint="awaiting a health verdict" />
         <Figure loading={!board} label="With the manager" value={String(board?.counts.awaiting_approval ?? 0)} hint="awaiting a signature" />
         <Figure loading={!board} label="Ready to post" value={String(board?.counts.ready_to_post ?? 0)} hint="approved, not yet gone" />
@@ -528,6 +533,58 @@ function CaseChain({
         </p>
       )}
 
+      {c.status === "Draft" && c.flow === "Sale" && can.flag("cull_manager") && (
+        <div className="flex flex-col gap-3">
+          <Notice tone="info">
+            Raised, not yet sent. The CEO approves the animal first, then the vet sees her, then the buyer
+            is found. Sending emails the CEO a culling proposal with her key stats.
+          </Notice>
+          <div className="flex flex-wrap gap-2">
+            <Button
+              disabled={busy}
+              onClick={() => act(() => sendForCeoApproval([c.name]), "Sent to the CEO for approval.")}
+            >
+              Send for approval
+            </Button>
+            <Button
+              variant="outline"
+              disabled={busy || !notes.trim()}
+              onClick={() => act(() => rejectCull(c.name, notes), "The case is refused.")}
+            >
+              Refuse
+            </Button>
+          </div>
+          <div className="flex flex-col gap-1.5">
+            <Label htmlFor="dr-reason">Reason, if refusing</Label>
+            <Textarea id="dr-reason" value={notes} onChange={(e) => setNotes(e.target.value)} />
+          </div>
+        </div>
+      )}
+
+      {c.status === "Awaiting CEO" && (
+        <Notice tone="info">With the CEO, who approves it on the Approvals page. The vet is asked after that.</Notice>
+      )}
+
+      {c.status === "Awaiting CEO Value" && (
+        <Notice tone="info">
+          Draft invoice {c.sales_invoice} is made for {fmt(c.invoice?.grand_total ?? c.sale_price)}. It is with the
+          CEO to approve the sale value; Accounts cannot submit it before that.
+        </Notice>
+      )}
+
+      {c.status === "Awaiting Payment" && (
+        <PaymentStep c={c} busy={busy} act={act} />
+      )}
+
+      {c.status === "Awaiting CEO Signature" && (
+        <Notice tone="info">
+          Paid. Delivery note {c.delivery_note} carries the disposal form; it is with the CEO to sign. Accounts and
+          security fill their parts on the delivery note.
+        </Notice>
+      )}
+
+      <CaseTrail steps={c.trail} />
+
       {c.status === "Awaiting Vet" && can.flag("cull_vet") && can.write("Livestock Disposal") && (
         <div className="flex flex-col gap-3">
           <div className="flex flex-col gap-1.5">
@@ -586,11 +643,13 @@ function CaseChain({
                         ? approvalTerms(sale)
                         : {},
                     ),
-                  "Approved. She can be posted out.",
+                  c.flow === "Sale"
+                    ? "The draft invoice is made and is with the CEO for the sale value."
+                    : "Approved. She can be posted out.",
                 )
               }
             >
-              Approve
+              {c.flow === "Sale" ? "Agree buyer and make the invoice" : "Approve"}
             </Button>}
             <Button
               variant="outline"
@@ -635,5 +694,48 @@ function CaseChain({
         </div>
       )}
     </>
+  );
+}
+
+
+/**
+ * Awaiting payment: the invoice's own status says what is next. Accounts submits the draft
+ * and records the payment in ERPNext (a Payment Entry); once it reads Paid the manager signs
+ * the disposal form here and the delivery note is made.
+ */
+function PaymentStep({
+  c,
+  busy,
+  act,
+}: {
+  c: CullCase;
+  busy: boolean;
+  act: (fn: () => Promise<{ error?: string } | Record<string, unknown>>, said: string) => void;
+}) {
+  const [signature, setSignature] = useState("");
+  const inv = c.invoice;
+  const paid = !!inv?.paid;
+  return (
+    <div className="flex flex-col gap-3">
+      <Notice tone="info">
+        Invoice {c.sales_invoice}: {paid ? "paid" : inv?.docstatus === 1 ? `unpaid, ${fmt(inv.outstanding)} outstanding` : "draft, waiting for Accounts to submit it"}.
+        {paid ? "" : " A delivery note is made once it is paid."}
+      </Notice>
+      {paid && can.flag("cull_manager") && (
+        <>
+          <SignaturePad label="Manager's signature" onChange={setSignature} />
+          <div>
+            <Button
+              disabled={busy || !signature}
+              onClick={() =>
+                act(() => generateDeliveryNote(c.name, signature), "Delivery note made and sent to the CEO to sign.")
+              }
+            >
+              Make the delivery note
+            </Button>
+          </div>
+        </>
+      )}
+    </div>
   );
 }

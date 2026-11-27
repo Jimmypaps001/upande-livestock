@@ -63,7 +63,20 @@
   "cb_cull_signoff",
   "custom_approved_by",
   "custom_approved_on",
-  "custom_rejected_reason"
+  "custom_rejected_reason",
+  "sb_cull_approvals",
+  "custom_sent_by",
+  "custom_sent_on",
+  "custom_ceo_approved_by",
+  "custom_ceo_approved_on",
+  "cb_cull_approvals",
+  "custom_delivery_note",
+  "custom_ceo_signed_by",
+  "custom_ceo_signed_on",
+  "custom_ceo_note",
+  "custom_value_approved_by",
+  "custom_value_approved_on",
+  "custom_approved_value"
  ],
  "fields": [
   {
@@ -247,7 +260,7 @@
    "fieldname": "custom_review_status",
    "fieldtype": "Select",
    "label": "Review Status",
-   "options": "Draft\nAwaiting Vet\nAwaiting Approval\nApproved\nRejected\nPosted",
+   "options": "Draft\nAwaiting CEO\nAwaiting Vet\nAwaiting Approval\nApproved\nAwaiting CEO Value\nAwaiting Payment\nAwaiting CEO Signature\nRejected\nPosted",
    "read_only": 1
   },
   {
@@ -325,7 +338,7 @@
    "allow_on_submit": 1,
    "fieldname": "custom_approved_by",
    "fieldtype": "Link",
-   "label": "Approved By",
+   "label": "Buyer Approved By (Manager)",
    "options": "User",
    "read_only": 1
   },
@@ -333,7 +346,7 @@
    "allow_on_submit": 1,
    "fieldname": "custom_approved_on",
    "fieldtype": "Date",
-   "label": "Approved On",
+   "label": "Buyer Approved On",
    "read_only": 1
   },
   {
@@ -439,13 +452,114 @@
    "options": "Sales Taxes and Charges Template",
    "description": "Blank for no VAT rows.",
    "no_copy": 1
+  },
+  {
+   "fieldname": "sb_cull_approvals",
+   "fieldtype": "Section Break",
+   "label": "Culling Approvals and Disposal Form"
+  },
+  {
+   "allow_on_submit": 1,
+   "fieldname": "custom_sent_by",
+   "fieldtype": "Link",
+   "label": "Sent For Approval By",
+   "read_only": 1,
+   "no_copy": 1,
+   "options": "User"
+  },
+  {
+   "allow_on_submit": 1,
+   "fieldname": "custom_sent_on",
+   "fieldtype": "Datetime",
+   "label": "Sent For Approval On",
+   "read_only": 1,
+   "no_copy": 1
+  },
+  {
+   "allow_on_submit": 1,
+   "fieldname": "custom_ceo_approved_by",
+   "fieldtype": "Link",
+   "label": "Approved For Culling By (CEO)",
+   "read_only": 1,
+   "no_copy": 1,
+   "options": "User"
+  },
+  {
+   "allow_on_submit": 1,
+   "fieldname": "custom_ceo_approved_on",
+   "fieldtype": "Datetime",
+   "label": "Approved For Culling On",
+   "read_only": 1,
+   "no_copy": 1
+  },
+  {
+   "fieldname": "cb_cull_approvals",
+   "fieldtype": "Column Break"
+  },
+  {
+   "allow_on_submit": 1,
+   "fieldname": "custom_delivery_note",
+   "fieldtype": "Link",
+   "label": "Delivery Note (Disposal Approval Form)",
+   "read_only": 1,
+   "no_copy": 1,
+   "options": "Delivery Note"
+  },
+  {
+   "allow_on_submit": 1,
+   "fieldname": "custom_ceo_signed_by",
+   "fieldtype": "Link",
+   "label": "Disposal Form Signed By (CEO)",
+   "read_only": 1,
+   "no_copy": 1,
+   "options": "User"
+  },
+  {
+   "allow_on_submit": 1,
+   "fieldname": "custom_ceo_signed_on",
+   "fieldtype": "Datetime",
+   "label": "Disposal Form Signed On",
+   "read_only": 1,
+   "no_copy": 1
+  },
+  {
+   "allow_on_submit": 1,
+   "fieldname": "custom_ceo_note",
+   "fieldtype": "Small Text",
+   "label": "CEO Note",
+   "read_only": 1
+  },
+  {
+   "allow_on_submit": 1,
+   "fieldname": "custom_value_approved_by",
+   "fieldtype": "Link",
+   "label": "Sale Value Approved By (CEO)",
+   "options": "User",
+   "read_only": 1,
+   "no_copy": 1
+  },
+  {
+   "allow_on_submit": 1,
+   "fieldname": "custom_value_approved_on",
+   "fieldtype": "Datetime",
+   "label": "Sale Value Approved On",
+   "read_only": 1,
+   "no_copy": 1
+  },
+  {
+   "allow_on_submit": 1,
+   "fieldname": "custom_approved_value",
+   "fieldtype": "Currency",
+   "label": "Approved Value",
+   "read_only": 1,
+   "no_copy": 1
   }
  ],
  "grid_page_length": 50,
  "index_web_pages_for_search": 1,
  "is_submittable": 1,
  "links": [],
- "modified": "2026-11-20 12:00:00.000000",
+ "modified": "2026-11-27 09:00:00.000000",
  "modified_by": "Administrator",
  "module": "Upande Livestock",
  "name": "Livestock Disposal",
@@ -495,6 +609,21 @@
    "report": 1,
    "export": 1,
    "write": 1,
+   "create": 0,
+   "submit": 0,
+   "cancel": 0,
+   "delete": 0,
+   "amend": 0
+  },
+  {
+   "role": "Livestock CEO",
+   "read": 1,
+   "write": 1,
+   "print": 1,
+   "email": 1,
+   "report": 1,
+   "export": 1,
+   "share": 1,
    "create": 0,
    "submit": 0,
    "cancel": 0,

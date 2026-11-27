@@ -24,13 +24,24 @@ const DISPOSAL = "upande_livestock.serverscripts.disposal";
 const BUYER_SEARCH = `${DISPOSAL}.buyer_search.buyer_search`;
 const CREATE_BUYER = `${DISPOSAL}.create_buyer.create_buyer`;
 const SALE_TERMS = `${DISPOSAL}.sale_terms.sale_terms`;
+const SEND_FOR_CEO = `${NS}.send_for_ceo_approval.send_for_ceo_approval`;
+const CEO_APPROVE = `${NS}.ceo_approve_cull.ceo_approve_cull`;
+const CEO_VALUE = `${NS}.ceo_approve_value.ceo_approve_value`;
+const DELIVERY_NOTE = `${NS}.generate_delivery_note.generate_delivery_note`;
+const SIGN_FORM = `${NS}.sign_disposal_form.sign_disposal_form`;
+const CEO_APPROVALS = `${NS}.ceo_approvals.ceo_approvals`;
+const CULL_TRAIL = `${NS}.cull_trail.cull_trail`;
 
 export type Flow = "Sale" | "Disposal" | "Mortality" | "Gift";
 export type ReviewStatus =
   | "Draft"
+  | "Awaiting CEO"
   | "Awaiting Vet"
   | "Awaiting Approval"
   | "Approved"
+  | "Awaiting CEO Value"
+  | "Awaiting Payment"
+  | "Awaiting CEO Signature"
   | "Rejected"
   | "Posted";
 
@@ -38,7 +49,7 @@ export const FLOWS: { flow: Flow; label: string; blurb: string }[] = [
   {
     flow: "Sale",
     label: "Sell her",
-    blurb: "A vet passes her fit, then a manager agrees the buyer and the price.",
+    blurb: "The CEO approves, a vet passes her fit, then the buyer, the invoice, payment and the CEO's signature.",
   },
   {
     flow: "Disposal",
@@ -109,6 +120,29 @@ export interface CullCase {
   buyer_contact: string | null;
   gift_destination: string | null;
   gifted_to: string | null;
+  /** The sale's ERPNext documents, and whether the invoice is paid (read from the Sales Invoice). */
+  sales_invoice?: string | null;
+  delivery_note?: string | null;
+  approved_value?: number | null;
+  invoice?: InvoiceState | null;
+  trail?: TrailStep[];
+}
+
+export interface InvoiceState {
+  invoice: string | null;
+  docstatus: number | null;
+  status: string | null;
+  grand_total: number;
+  outstanding: number;
+  paid: boolean;
+}
+
+/** One thing that happened to a case: who approved or signed it, and when. */
+export interface TrailStep {
+  label: string;
+  by: string | null;
+  by_name: string | null;
+  on: string;
 }
 
 export interface FlaggedAnimal {
@@ -164,6 +198,8 @@ export interface CullBoard {
   recent: DepartedAnimal[];
   open_claims: OpenClaim[];
   counts: {
+    awaiting_ceo?: number;
+    awaiting_payment?: number;
     awaiting_vet: number;
     awaiting_approval: number;
     ready_to_post: number;
@@ -394,7 +430,7 @@ export function settleClaim(claim: string, status: "Submitted" | "Paid" | "Rejec
  * thing that moves a case and the page must never look ahead of it.
  */
 export function toneFor(status: ReviewStatus): "wait" | "ready" | "done" | "stopped" {
-  if (status === "Approved") return "ready";
+  if (status === "Approved" || status === "Awaiting CEO Signature") return "ready";
   if (status === "Posted") return "done";
   if (status === "Rejected") return "stopped";
   return "wait";
@@ -475,3 +511,94 @@ export interface CullCandidates {
 
 export const getCullCandidates = (limit?: number) =>
   call<CullCandidates>(CANDIDATES, { payload: { limit } });
+
+
+// ── the sale route: CEO -> vet -> buyer -> value -> paid -> delivery note -> signature ──
+// The order and the statuses are the server's (common/culling.SALE_CHAIN, docs/culling-flow.md).
+
+export const sendForCeoApproval = (cases: string[]) =>
+  call<{ sent: string[]; status: ReviewStatus; told: string[] }>(SEND_FOR_CEO, { payload: { cases } });
+
+export const ceoApproveCull = (caseName: string, note?: string) =>
+  call<{ name: string; status: ReviewStatus }>(CEO_APPROVE, { payload: { case: caseName, note } });
+
+export const ceoApproveValue = (caseName: string) =>
+  call<{ name: string; status: ReviewStatus; approved_value: number }>(CEO_VALUE, { payload: { case: caseName } });
+
+export const generateDeliveryNote = (caseName: string, managerSignature: string) =>
+  call<{ name: string; status: ReviewStatus; delivery_note: string }>(DELIVERY_NOTE, {
+    payload: { case: caseName, manager_signature: managerSignature },
+  });
+
+export const signDisposalForm = (caseName: string, signature: string, operator?: string) =>
+  call<{ name: string; status: ReviewStatus; animal: string }>(SIGN_FORM, {
+    payload: { case: caseName, signature, operator },
+  });
+
+export interface Finance {
+  herd: string | null;
+  cost_per_day: number | null;
+  output_per_day: number | null;
+  net_per_day: number | null;
+  milk_kg_30: number | null;
+  milk_kg_7: number | null;
+  breakdown: { label: string; value: number; unit: string }[];
+  basis: string;
+}
+
+export interface KeyStats {
+  animal: string;
+  name: string;
+  burn_number: string;
+  ear_tag: string;
+  photo: string | null;
+  herd: string | null;
+  breed: string | null;
+  age_years: number | null;
+  lactation_status: string;
+  lactation_avg_yield: string;
+  weekly_avg_yield: string;
+  repro_status: string | null;
+  health: string;
+  acquisition_cost: number;
+  finance: Finance;
+}
+
+export type ApprovalAction = "approve_cull" | "approve_value" | "sign_form";
+
+export interface ApprovalItem {
+  name: string;
+  animal: string;
+  animal_name: string | null;
+  status: ReviewStatus;
+  action: ApprovalAction;
+  reason: string | null;
+  evidence: string | null;
+  buyer_name: string | null;
+  sale_price: number | null;
+  sales_invoice: string | null;
+  invoice: InvoiceState | null;
+  delivery_note: string | null;
+  approved_value: number | null;
+  trail: TrailStep[];
+  stats: KeyStats;
+}
+
+export const getCeoApprovals = () =>
+  call<{ items: ApprovalItem[]; counts: Record<ApprovalAction, number> }>(CEO_APPROVALS, { payload: {} });
+
+export interface CullTrail {
+  approved_for_culling: boolean;
+  cases: {
+    name: string;
+    flow: Flow;
+    status: ReviewStatus;
+    sales_invoice: string | null;
+    invoice: InvoiceState | null;
+    delivery_note: string | null;
+    rejected_reason: string | null;
+    trail: TrailStep[];
+  }[];
+}
+
+export const getCullTrail = (animal: string) => call<CullTrail>(CULL_TRAIL, { payload: { animal } });

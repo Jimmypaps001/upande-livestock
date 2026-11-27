@@ -185,7 +185,7 @@
   }
  ],
  "links": [],
- "modified": "2026-11-18 09:00:00.000000",
+ "modified": "2026-11-27 09:00:00.000000",
  "modified_by": "Administrator",
  "module": "Upande Livestock",
  "name": "Livestock Feed Actual",
@@ -244,6 +244,15 @@
    "read": 1,
    "report": 1,
    "role": "Livestock Milker"
+  },
+  {
+   "role": "Livestock CEO",
+   "read": 1,
+   "print": 1,
+   "email": 1,
+   "report": 1,
+   "export": 1,
+   "share": 1
   }
  ],
  "sort_field": "date",

@@ -35,6 +35,7 @@ import {
   ShieldAlert,
   ShieldCheck,
   Siren,
+  ClipboardCheck,
 } from "lucide-react";
 import {
   Sidebar,
@@ -186,6 +187,12 @@ const NAV: NavSection[] = [
       ev("husbandry"),
       { view: "herds", label: "Herds", icon: Home },
       ev("culling"),
+      {
+        view: "approvals",
+        label: "Approvals",
+        icon: ClipboardCheck,
+        hint: "Animals proposed for culling, sale values and disposal forms for the CEO",
+      },
     ],
   },
   {
@@ -264,6 +271,7 @@ export const BUILT_VIEWS: ReadonlySet<View> = new Set<View>([
   "reports",
   "health",
   "culling",
+  "approvals",
   "settings",
   "notifications",
   "milking",
