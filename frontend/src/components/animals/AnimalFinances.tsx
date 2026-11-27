@@ -85,6 +85,7 @@ export function AnimalFinances({ animal }: { animal: string }) {
     setData(null);
     const r = await getAnimalFinances(animal, days);
     if (isError(r)) setError(r.error);
+    else if (!r.totals) setError("Her finances could not be read.");
     else { setError(""); setData(r); }
     setBusy(false);
   }, [animal, days]);
@@ -158,7 +159,9 @@ export function AnimalMilkChart({ animal }: { animal: string }) {
     setData(null);
     void getAnimalMilk(animal, days).then((r) => {
       if (!live) return;
-      if (isError(r)) setError(r.error); else { setError(""); setData(r); }
+      if (isError(r)) setError(r.error);
+      else if (!Array.isArray(r.points)) setError("Her milk could not be read.");
+      else { setError(""); setData(r); }
     });
     return () => { live = false; };
   }, [animal, days]);
