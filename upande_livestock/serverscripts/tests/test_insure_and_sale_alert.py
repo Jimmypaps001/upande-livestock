@@ -1,7 +1,7 @@
 # Copyright (c) 2026, Upande and contributors
 # For license information, please see license.txt
 
-"""Insuring is for Accounts only; a sale's draft invoice is announced to Accounts."""
+"""Insuring is for the Livestock Accountant only; a sale's draft invoice is announced to Accounts."""
 
 import json
 import unittest
@@ -48,11 +48,14 @@ class TestInsureRoleGate(IntegrationTestCase):
 		frappe.set_user(_user("zz_vet@example.com", ["Livestock Vet"]))
 		with mock.patch.object(asset_cover, "put_under_cover") as put:
 			out = animal_cover.insure_animal(json.dumps({"animal": self.tag, "policy": "P"}))
-		self.assertIn("Only Accounts", out.get("error", ""))
+		self.assertIn("Only the Livestock Accountant", out.get("error", ""))
+		for roles in (["Accounts Manager"], ["Livestock Manager"], ["Livestock CEO"]):
+			frappe.set_user(_user("zz_acc2@example.com", roles))
+			self.assertTrue(animal_cover.insure_animal(json.dumps({"animal": self.tag, "policy": "P"})).get("error"))
 		put.assert_not_called()
 
-	def test_accounts_user_gets_through_to_the_cover_call(self):
-		frappe.set_user(_user("zz_acc@example.com", ["Accounts User", "Livestock Manager"]))
+	def test_the_accountant_gets_through_to_the_cover_call(self):
+		frappe.set_user(_user("zz_acc@example.com", ["Livestock Accountant", "Livestock Manager"]))
 		with mock.patch.object(asset_cover, "put_under_cover", return_value={"status": "Requested"}) as put:
 			out = animal_cover.insure_animal(json.dumps({"animal": self.tag, "policy": "P"}))
 		self.assertTrue(out.get("ok"), out)

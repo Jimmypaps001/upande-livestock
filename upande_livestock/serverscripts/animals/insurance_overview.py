@@ -12,7 +12,7 @@ from upande_livestock.serverscripts.common.envelope import run
 @frappe.whitelist()
 def insurance_overview():
 	def go():
-		insurance_cover.guard_cover()
+		insurance_cover.guard_view()
 		return {"ok": True, **insurance_cover.overview()}
 
 	return run(go, "livestock insurance_overview failed")

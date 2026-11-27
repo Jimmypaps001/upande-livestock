@@ -19,6 +19,7 @@ USERS = {
 	"quality": ("zz-cap-quality@example.com", "Livestock Quality"),
 	"accounts": ("zz-cap-accounts@example.com", "Accounts Manager"),
 	"vet": ("zz-cap-vet@example.com", "Livestock Vet"),
+	"accountant": ("zz-cap-accountant@example.com", "Livestock Accountant"),
 }
 
 
@@ -70,7 +71,7 @@ class TestCapabilities(IntegrationTestCase):
 		self.assertTrue(c["write"]["Livestock Settings"])
 		# Not Accounts' and not the vet's to sign.
 		self.assertFalse(c["insure"])
-		self.assertTrue(c["cover"])  # enters cover and sees the Insurance page
+		self.assertFalse(c["cover"])  # reads cover only: the Livestock Accountant enters it
 		self.assertFalse(c["accounts"])
 		self.assertFalse(c["cull_vet"])
 		self.assertFalse(c["operator"])
@@ -102,13 +103,22 @@ class TestCapabilities(IntegrationTestCase):
 
 	def test_accounts_manager_insures_and_changes_the_accounts_not_the_herd(self):
 		c = _as("accounts")
-		self.assertTrue(c["insure"])
+		self.assertFalse(c["insure"])  # cover is the Livestock Accountant's
+		self.assertFalse(c["cover"])
 		self.assertTrue(c["accounts"])
 		self.assertTrue(c["read"]["Livestock Settings"])
 		self.assertFalse(c["write"]["Livestock Settings"])  # the accounts tab is per-field (settings._shared)
 		self.assertFalse(c["read"]["Animal"])
 		self.assertFalse(c["stock"])
 		self.assertFalse(c["create"]["Livestock Event"])
+
+	def test_the_livestock_accountant_enters_cover_and_reads_the_animals(self):
+		c = _as("accountant")
+		self.assertTrue(c["insure"])
+		self.assertTrue(c["cover"])
+		self.assertTrue(c["read"]["Animal"])
+		self.assertFalse(c["create"]["Livestock Event"])
+		self.assertFalse(c["stock"])
 
 	def test_a_vet_signs_the_verdict_and_nothing_else_on_a_departure(self):
 		c = _as("vet")

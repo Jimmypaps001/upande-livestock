@@ -215,3 +215,6 @@ upande_livestock.patches.sire_breed_supplier_links
 
 # Colostrum and antibiotic milk: their stores, stock entry types and the Calf Milk Feeding type; settings filled where unset.
 upande_livestock.patches.seed_colostrum_setup
+
+# Insurance: the Livestock Accountant role, the only one that enters insurance cover.
+upande_livestock.patches.ensure_livestock_accountant_role

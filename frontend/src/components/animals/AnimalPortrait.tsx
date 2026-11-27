@@ -18,8 +18,10 @@ import { cn } from "@/lib/utils";
 export function AnimalPortrait({ animal, onInsured }: { animal: AnimalProfile; onInsured?: () => void }) {
   const [insuring, setInsuring] = useState(false);
   const [cover, setCover] = useState<"edit" | "view" | null>(null);
-  const mayCover = canEnterCover() && animal.cover !== "no_asset" && animal.cover !== "unavailable" && !!animal.cover;
   const covered = animal.cover === "insured" || animal.cover === "expiring";
+  const mayEnter = canEnterCover() && animal.cover !== "no_asset" && animal.cover !== "unavailable" && !!animal.cover;
+  // Everyone who sees her may view the cover; only the cover role adds or edits it.
+  const mayCover = mayEnter || covered;
   const mayInsure =
     canInsure() && (animal.cover === "none" || animal.cover === "expired");
   // The date of her latest weighing, from the timeline (the profile lists every weighing).
@@ -90,13 +92,15 @@ export function AnimalPortrait({ animal, onInsured }: { animal: AnimalProfile; o
                 >
                   View
                 </button>
-                <button
-                  type="button"
-                  className="rounded-[var(--sd-radius-pill)] border border-[var(--sd-line)] px-2.5 py-1 text-[11px] font-medium text-[var(--sd-ink)] hover:bg-[var(--sd-card)]"
-                  onClick={() => setCover("edit")}
-                >
-                  Edit
-                </button>
+                {mayEnter && (
+                  <button
+                    type="button"
+                    className="rounded-[var(--sd-radius-pill)] border border-[var(--sd-line)] px-2.5 py-1 text-[11px] font-medium text-[var(--sd-ink)] hover:bg-[var(--sd-card)]"
+                    onClick={() => setCover("edit")}
+                  >
+                    Edit
+                  </button>
+                )}
               </>
             ) : (
               <button

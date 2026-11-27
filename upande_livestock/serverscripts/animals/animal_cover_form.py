@@ -12,7 +12,7 @@ from upande_livestock.serverscripts.common.envelope import as_dict, run
 @frappe.whitelist()
 def animal_cover_form(payload=None):
 	def go():
-		insurance_cover.guard_cover()
+		insurance_cover.guard_view()
 		d = as_dict(payload)
 		animal = (d.get("animal") or "").strip()
 		if not animal or not frappe.db.exists("Animal", animal):

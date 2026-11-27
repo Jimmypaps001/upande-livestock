@@ -30,11 +30,16 @@ const data = {
   ],
 };
 
+const as = (roles: string[]) => {
+  (window as unknown as { LIVESTOCK: unknown }).LIVESTOCK = { bootstrap: { roles, can: null } };
+};
+
 const renderPage = () => render(<TooltipProvider><Insurance /></TooltipProvider>);
 
 describe("the Insurance page", () => {
   beforeEach(() => {
     vi.clearAllMocks();
+    as(["Livestock Accountant"]);
     vi.mocked(api.getInsuranceOverview).mockResolvedValue(data as never);
     vi.mocked(api.getCoverForm).mockResolvedValue({ available: true, asset: "AST", state: "none", current: null, policyTypes: ["Theft"], defaultType: "Theft", insurers: [] } as never);
   });
@@ -90,9 +95,24 @@ describe("the Insurance page", () => {
     expect(vi.mocked(api.saveAnimalCover).mock.calls[0][0].animals).toEqual(["N1", "N2"]);
   });
 
-  it("is hidden from a user without the insure flag", () => {
-    const can = { read: { Animal: true }, create: {}, write: {}, cover: false } as never;
-    expect(viewPermitted("insurance", can)).toBe(false);
-    expect(viewPermitted("insurance", { ...(can as object), cover: true } as never)).toBe(true);
+  it("is read-only for a Livestock Manager: stats, list, View and View document, no add or edit", async () => {
+    as(["Livestock Manager"]);
+    renderPage();
+    const r = await screen.findByTestId("row-I1");
+    expect(screen.getByTestId("stat-Insured")).toBeTruthy();
+    expect(within(r).getByText("View")).toBeTruthy();
+    expect(within(r).getByText("View document")).toBeTruthy();
+    expect(screen.queryByText("Add insurance cover")).toBeNull();
+    expect(screen.queryByText("Edit")).toBeNull();
+    expect(screen.queryByLabelText("Select N1")).toBeNull();
+    expect(screen.queryByRole("button", { name: /Add insurance cover for/ })).toBeNull();
+    fireEvent.click(within(r).getByText("View"));
+    await screen.findByText("Insurance cover");
+    expect(screen.queryByRole("button", { name: /Save/ })).toBeNull();
+  });
+
+  it("is open to whoever can read animals, and hidden from those who cannot", () => {
+    expect(viewPermitted("insurance", { read: { Animal: true }, create: {}, write: {} } as never)).toBe(true);
+    expect(viewPermitted("insurance", { read: { Animal: false }, create: {}, write: {} } as never)).toBe(false);
   });
 });

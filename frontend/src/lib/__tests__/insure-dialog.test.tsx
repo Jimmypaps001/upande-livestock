@@ -16,10 +16,11 @@ describe("insuring an animal", () => {
     } as never);
   });
 
-  it("is for Accounts and System Manager only", () => {
-    expect(canInsure(["Accounts User"])).toBe(true);
-    expect(canInsure(["Accounts Manager"])).toBe(true);
+  it("is for the Livestock Accountant and System Manager only", () => {
+    expect(canInsure(["Livestock Accountant"])).toBe(true);
     expect(canInsure(["System Manager"])).toBe(true);
+    expect(canInsure(["Accounts User"])).toBe(false);
+    expect(canInsure(["Accounts Manager"])).toBe(false);
     expect(canInsure(["Livestock Manager", "Livestock Vet"])).toBe(false);
   });
 

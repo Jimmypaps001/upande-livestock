@@ -106,7 +106,7 @@ export const VIEW_NEEDS: Partial<Record<View, Need>> = {
   sires: { read: ["Livestock Sire"], flag: "manage_sires" },
   claims: { read: ["Livestock Loss"] },
   "loss-scenarios": { read: ["Livestock Loss Scenario"] },
-  insurance: { flag: "cover" },
+  insurance: { read: ["Animal"] },
   settings: { read: ["Livestock Settings"] },
   notifications: { read: ["Notification Log"] },
 };

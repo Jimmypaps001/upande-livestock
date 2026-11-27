@@ -11,11 +11,11 @@ Upande Asset's validation (overlap, duplicate number, Insurance Required flag,
 cost centres, pro-rata status) all apply. The policy document is a PRIVATE File
 attached to that Insurance Policy.
 
-Who may: COVER_ROLES — the insure roles of the older "put on a running policy"
-action (Accounts Manager / Accounts User / System Manager) plus the Livestock
-Manager. Insurance Policy's own DocPerms are Accounts', so after this gate the
-reads and writes run privileged; Upande Asset's own validation still applies.
-Animal is not readable by Accounts either, so none of this asks for it.
+Who may WRITE: COVER_ROLES — the Livestock Accountant (and System Manager).
+Everyone who may read Animals may READ cover (the Insurance page, "View", the
+policy document); only the cover roles see or pass the add/edit actions.
+Insurance Policy's DocPerms belong to Accounts, so after the gate the work runs
+privileged; Upande Asset's own validation still applies.
 """
 
 import base64
@@ -33,7 +33,7 @@ SETTLED_CLAIM = ("Settled", "Closed")
 RETIRED = ("Dead", "Deceased", "Sold", "Culled", "Disposed", "Transferred Out")
 
 
-COVER_ROLES = ("Accounts Manager", "Accounts User", "Livestock Manager", "System Manager")
+COVER_ROLES = ("Livestock Accountant", "System Manager")
 DOC_ENDPOINT = "/api/method/upande_livestock.serverscripts.animals.policy_document"
 
 
@@ -43,8 +43,14 @@ def can_cover():
 
 def guard_cover():
 	if not can_cover():
-		frappe.throw(_("Only Accounts or the Livestock Manager can enter or change insurance cover."),
+		frappe.throw(_("Only the Livestock Accountant can enter or change insurance cover."),
 		             frappe.PermissionError)
+
+
+def guard_view():
+	"""Reading cover: anyone who may read Animals, and the cover roles."""
+	if not (can_cover() or frappe.has_permission("Animal", "read")):
+		frappe.throw(_("You are not permitted to read Animal."), frappe.PermissionError)
 
 
 
@@ -91,7 +97,7 @@ def policy_details(policy, asset=None):
 
 def form_for(animal):
 	"""What the modal needs: choices, and the current cover when there is one."""
-	guard_cover()
+	guard_view()
 	asset = frappe.db.get_value("Animal", animal, "asset_link")
 	cover = asset_cover.cover_for_asset(asset) if asset else None
 	current = None
@@ -279,7 +285,7 @@ def _state(end, start, threshold):
 
 def overview():
 	"""Stats and one row per live animal (and any animal with a claim)."""
-	guard_cover()
+	guard_view()
 	if not asset_cover.available():
 		return {"available": False, "stats": {}, "rows": []}
 	from upande_asset.upande_asset.insurance.utils import get_expiring_threshold

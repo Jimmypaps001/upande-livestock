@@ -4,8 +4,8 @@
 """Stream a policy document inline, for the desk's document viewer.
 
 The files are private and attached to an Insurance Policy that only Accounts can
-read, so the framework's own /private/files URL refuses the Livestock Manager.
-This hands the file over after the same cover-role gate as the form.
+read, so the framework's own /private/files URL refuses everyone else. This hands
+the file over to anyone who may read Animals, or holds a cover role.
 """
 
 import mimetypes
@@ -18,7 +18,7 @@ from upande_livestock.serverscripts.common import insurance_cover
 
 @frappe.whitelist()
 def policy_document(file):
-	insurance_cover.guard_cover()
+	insurance_cover.guard_view()
 	doc = frappe.db.get_value("File", file, ["file_name", "attached_to_doctype"], as_dict=True)
 	if not doc or doc.attached_to_doctype != "Insurance Policy":
 		frappe.throw(_("That is not a policy document."), frappe.PermissionError)

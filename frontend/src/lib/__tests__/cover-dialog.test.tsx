@@ -16,9 +16,11 @@ describe("the insurance cover dialog", () => {
   beforeEach(() => vi.clearAllMocks());
 
   it("is for the insure roles only", () => {
-    expect(canEnterCover(["Accounts Manager"])).toBe(true);
-    expect(canEnterCover(["Livestock Manager"])).toBe(true);
-    expect(canEnterCover(["Livestock Vet", "Livestock Attendant"])).toBe(false);
+    expect(canEnterCover(["Livestock Accountant"])).toBe(true);
+    expect(canEnterCover(["System Manager"])).toBe(true);
+    for (const r of ["Accounts Manager", "Accounts User", "Livestock Manager", "Livestock CEO", "Livestock Vet"]) {
+      expect(canEnterCover([r])).toBe(false);
+    }
   });
 
   it("adds cover with a policy document sent as base64", async () => {

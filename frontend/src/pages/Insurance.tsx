@@ -5,6 +5,7 @@ import { PolicyDocumentDialog } from "@/components/animals/PolicyDocumentDialog"
 import { Page, PageHeading } from "@/components/PageShell";
 import { RefreshButton } from "@/components/RefreshButton";
 import { Button } from "@/components/ui/button";
+import { canEnterCover } from "@/components/animals/CoverDialog";
 import { isError } from "@/lib/frappe";
 import { getInsuranceOverview, type InsuranceRow, type InsuranceStats, type PolicyDocument } from "@/lib/insurance";
 
@@ -73,7 +74,8 @@ export function Insurance() {
     return (rows ?? []).filter((r) => matches(r, filter) && (!t || `${r.id} ${r.name} ${r.herd} ${r.policyNumber ?? ""}`.toLowerCase().includes(t)));
   }, [rows, filter, q]);
 
-  const open = (r: InsuranceRow) => r.state === "none" || r.state === "expired";
+  const open = (r: InsuranceRow) => mayEnter && (r.state === "none" || r.state === "expired");
+  const mayEnter = canEnterCover();
   const selectable = shown.filter((r) => open(r) && !r.retired && r.asset);
   const toggle = (id: string) => setPicked((p) => (p.includes(id) ? p.filter((x) => x !== id) : [...p, id]));
 
@@ -123,9 +125,11 @@ export function Insurance() {
           onChange={(e) => setQ(e.target.value)}
           className="h-8 min-w-48 rounded-md border border-input bg-background px-3 text-sm"
         />
-        <Button className="ml-auto" disabled={picked.length === 0} onClick={() => setDialog({ animals: picked })}>
-          {picked.length > 1 ? `Add insurance cover for ${picked.length} selected` : "Add insurance cover for selected"}
-        </Button>
+        {mayEnter && (
+          <Button className="ml-auto" disabled={picked.length === 0} onClick={() => setDialog({ animals: picked })}>
+            {picked.length > 1 ? `Add insurance cover for ${picked.length} selected` : "Add insurance cover for selected"}
+          </Button>
+        )}
       </div>
       {rows && shown.length === 0 && <p className="text-[13px] text-[var(--sd-muted)]">No animals to show.</p>}
       {shown.length > 0 && (
@@ -133,14 +137,14 @@ export function Insurance() {
           <table className="w-full text-left text-[12.5px]">
             <thead className="text-[var(--sd-muted)]">
               <tr>
-                <th className="px-2 py-1.5">
+                {mayEnter && <th className="px-2 py-1.5">
                   <input
                     type="checkbox"
                     aria-label="Select all shown"
                     checked={selectable.length > 0 && selectable.every((r) => picked.includes(r.id))}
                     onChange={(e) => setPicked(e.target.checked ? selectable.map((r) => r.id) : [])}
                   />
-                </th>
+                </th>}
                 {["Animal", "Herd", "Cover", "Insurer · policy", "Ends", "Sum insured", "Claims", ""].map((h) => (
                   <th key={h} className="px-2 py-1.5 font-medium">{h}</th>
                 ))}
@@ -149,11 +153,13 @@ export function Insurance() {
             <tbody>
               {shown.map((r) => (
                 <tr key={r.id} className="border-t border-[var(--sd-line)]" data-testid={`row-${r.id}`}>
-                  <td className="px-2 py-1.5">
-                    {open(r) && !r.retired && r.asset && (
-                      <input type="checkbox" aria-label={`Select ${r.id}`} checked={picked.includes(r.id)} onChange={() => toggle(r.id)} />
-                    )}
-                  </td>
+                  {mayEnter && (
+                    <td className="px-2 py-1.5">
+                      {open(r) && !r.retired && r.asset && (
+                        <input type="checkbox" aria-label={`Select ${r.id}`} checked={picked.includes(r.id)} onChange={() => toggle(r.id)} />
+                      )}
+                    </td>
+                  )}
                   <td className="px-2 py-1.5">
                     <span className="font-medium">{r.name}</span>
                     <span className="ml-1 text-[var(--sd-quiet)]">{r.id !== r.name ? r.id : ""}</span>
@@ -169,7 +175,10 @@ export function Insurance() {
                     {open(r) && !r.retired && r.asset && (
                       <button className="underline" onClick={() => setDialog({ animals: [r.id] })}>Add insurance cover</button>
                     )}
-                    {(r.state === "insured" || r.state === "expiring") && !r.retired && (
+                    {(r.state === "insured" || r.state === "expiring") && (
+                      <button className="mr-3 underline" onClick={() => setDialog({ animals: [r.id], readOnly: true })}>View</button>
+                    )}
+                    {(r.state === "insured" || r.state === "expiring") && !r.retired && mayEnter && (
                       <button className="underline" onClick={() => setDialog({ animals: [r.id] })}>Edit</button>
                     )}
                     {r.document && (

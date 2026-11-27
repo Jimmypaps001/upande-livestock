@@ -30,7 +30,7 @@ def animal_cover(payload=None):
 	return run(go, "livestock animal_cover failed")
 
 
-INSURE_ROLES = ("Accounts Manager", "Accounts User", "System Manager")
+INSURE_ROLES = ("Livestock Accountant", "System Manager")
 
 
 def can_insure():

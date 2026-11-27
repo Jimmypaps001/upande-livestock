@@ -117,27 +117,49 @@ class TestInsuranceCover(CalfAssetCase):
 		self.assertEqual(row["document"]["kind"], "pdf")
 		self.assertEqual(next(x for x in out["rows"] if x["id"] == self.b)["state"], "none")
 
-	def test_a_user_without_accounts_roles_is_refused(self):
-		user = "zz.insure.nobody@example.com"
+	def _as(self, roles):
+		user = "zz.insure.role@example.com"
 		if not frappe.db.exists("User", user):
-			frappe.get_doc({"doctype": "User", "email": user, "first_name": "Nobody",
-			                "roles": [{"role": "Livestock Vet"}]}).insert(ignore_permissions=True)
+			frappe.get_doc({"doctype": "User", "email": user, "first_name": "Role", "send_welcome_email": 0,
+			                "roles": [{"role": r} for r in roles]}).insert(ignore_permissions=True)
+		else:
+			u = frappe.get_doc("User", user)
+			u.roles = []
+			for r in roles:
+				u.append("roles", {"role": r})
+			u.save(ignore_permissions=True)
 		self.addCleanup(frappe.delete_doc, "User", user, force=True, ignore_permissions=True)
-		frappe.set_user(user)
 		self.addCleanup(frappe.set_user, "Administrator")
-		self.assertIn("Only Accounts or", insurance_overview()["error"])
-		self.assertIn("Only Accounts or", save_animal_cover({"animals": [self.a], **self.details()})["error"])
+		frappe.set_user(user)
 
-	def test_a_livestock_manager_may_enter_cover_and_view_the_document(self):
+	def test_only_the_accountant_writes_cover_others_read_it(self):
 		from upande_livestock.serverscripts.animals.policy_document import policy_document
 
-		user = "zz.insure.manager@example.com"
-		if not frappe.db.exists("User", user):
-			frappe.get_doc({"doctype": "User", "email": user, "first_name": "Mgr",
-			                "roles": [{"role": "Livestock Manager"}]}).insert(ignore_permissions=True)
-		self.addCleanup(frappe.delete_doc, "User", user, force=True, ignore_permissions=True)
-		frappe.set_user(user)
-		self.addCleanup(frappe.set_user, "Administrator")
+		r = save_animal_cover({"animals": [self.a], **self.details()})
+		self.policies.append(r["policy"])
+		doc_id = r["document"]["id"]
+		for roles in (["Livestock Manager"], ["Accounts Manager"], ["Livestock CEO"]):
+			self._as(roles)
+			out = save_animal_cover({"animals": [self.b], **self.details()})
+			self.assertIn("Only the Livestock Accountant", out["error"], roles)
+			edit = save_animal_cover({"policy": r["policy"], "animal": self.a, "notes": "x"})
+			self.assertIn("Only the Livestock Accountant", edit["error"], roles)
+			if "Accounts Manager" in roles:  # Accounts cannot read Animal: no view either
+				self.assertIn("error", insurance_overview())
+				continue
+			self.assertTrue(insurance_overview()["ok"])
+			self.assertEqual(animal_cover_form({"animal": self.a})["current"]["policy"], r["policy"])
+			policy_document(doc_id)
+			self.assertTrue(frappe.local.response.filecontent.startswith(b"%PDF"))
+		self._as(["Livestock Vet"])  # a vet reads Animal, so reads cover
+		self.assertTrue(insurance_overview()["ok"])
+		self._as(["Employee"])
+		self.assertIn("error", insurance_overview())
+
+	def test_the_accountant_enters_cover_and_views_the_document(self):
+		from upande_livestock.serverscripts.animals.policy_document import policy_document
+
+		self._as(["Livestock Accountant"])
 		r = save_animal_cover({"animals": [self.a], **self.details()})
 		self.assertTrue(r.get("ok"), r)
 		self.policies.append(r["policy"])
@@ -146,6 +168,4 @@ class TestInsuranceCover(CalfAssetCase):
 		self.assertEqual(frappe.local.response.display_content_as, "inline")
 		self.assertTrue(frappe.local.response.filecontent.startswith(b"%PDF"))
 		self.assertEqual(frappe.local.response.content_type, "application/pdf")
-		with self.assertRaises(frappe.PermissionError):
-			policy_document(frappe.get_all("File", filters={"attached_to_doctype": "User"}, pluck="name", limit=1)[0]
-			                if frappe.get_all("File", filters={"attached_to_doctype": "User"}, limit=1) else "nope")
+		self.assertTrue(insurance_overview()["ok"])

@@ -44,7 +44,7 @@ const ROLES: Record<string, { roles: string[]; can: Capabilities }> = {
         "Milk Quality Test", "Livestock Disposal", "Livestock Vet", "Livestock Loss", "Livestock Loss Scenario",
         "Herds", "Animal", "BOM", "Livestock Feed Actual"],
       write: ["Livestock Disposal", "Livestock Insurance Claim", "Livestock Settings", "BOM", "Animal"],
-      flags: { stock: true, post_draft: true, override_feed: true, cover: true, appreciate: true, cull_manager: true, quality: true, manage_sires: true },
+      flags: { stock: true, post_draft: true, override_feed: true, appreciate: true, cull_manager: true, quality: true, manage_sires: true },
     }),
   },
   milker: {
@@ -71,8 +71,12 @@ const ROLES: Record<string, { roles: string[]; can: Capabilities }> = {
     roles: ["Accounts Manager"],
     can: caps({
       read: ["Livestock Loss", "Livestock Loss Scenario", "Livestock Settings", "Item"],
-      flags: { insure: true, cover: true, accounts: true, appreciate: true },
+      flags: { insure: false, accounts: true, appreciate: true },
     }),
+  },
+  accountant: {
+    roles: ["Livestock Accountant"],
+    can: caps({ read: ["Animal", "Item"], flags: { insure: true, cover: true } }),
   },
   vet: {
     roles: ["Livestock Vet"],
@@ -111,6 +115,13 @@ describe("which screens each role is shown", () => {
     const shown = Object.keys(VIEW_NEEDS).filter((v) => open("quality", v));
     expect(shown.sort()).toEqual(["feed-quality", "quality"]);
     expect(landingView(ROLES.quality.roles, [], ROLES.quality.can)).toBe("quality");
+  });
+
+  it("the Insurance page is for whoever reads animals; only the Livestock Accountant may enter cover", () => {
+    for (const who of ["manager", "vet", "attendant", "accountant"] as const) expect(open(who, "insurance"), who).toBe(true);
+    for (const who of ["accounts", "quality"] as const) expect(open(who, "insurance"), who).toBe(false);
+    for (const who of ["manager", "accounts", "vet", "attendant"] as const) expect(ROLES[who].can.cover, who).toBe(false);
+    expect(ROLES.accountant.can.cover).toBe(true);
   });
 
   it("an Accounts Manager is shown Settings, Claims and Loss scenarios, not the herd or the stores", () => {

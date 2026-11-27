@@ -15,8 +15,8 @@ import { getCoverPolicies, insureAnimal, type CoverPolicy } from "@/lib/animals-
 import { can } from "@/lib/can";
 import { bootstrap, isError } from "@/lib/frappe";
 
-/** Only Accounts insures an animal for now; the server refuses everyone else too. */
-export const INSURE_ROLES = ["Accounts Manager", "Accounts User", "System Manager"];
+/** Only the Livestock Accountant insures an animal; the server refuses everyone else too. */
+export const INSURE_ROLES = ["Livestock Accountant", "System Manager"];
 
 export function canInsure(roles: string[] = bootstrap().roles): boolean {
   return can.flag("insure", bootstrap().can, roles);
