@@ -1,253 +1,276 @@
 {
-  "_AnimalSearch-BIHPFBDd.js": {
-    "file": "chunks/AnimalSearch-BIHPFBDd.js",
+  "_AnimalSearch-9ft-i132.js": {
+    "file": "chunks/AnimalSearch-9ft-i132.js",
     "name": "AnimalSearch",
     "imports": [
       "index.html",
-      "_input-BN0Lm12W.js",
-      "_picker-BsV__lEL.js",
-      "_search-CY84nN3k.js",
-      "_chevron-right-BpKt8N-e.js"
+      "_input-DZAWzVB5.js",
+      "_picker-DpqZoCQH.js",
+      "_search-CXzz9I-k.js",
+      "_chevron-right-Did8q-00.js"
     ]
   },
-  "_BackdatedBadge-CmetiICF.js": {
-    "file": "chunks/BackdatedBadge-CmetiICF.js",
+  "_BackdatedBadge-1529lEBt.js": {
+    "file": "chunks/BackdatedBadge-1529lEBt.js",
     "name": "BackdatedBadge",
     "imports": [
       "index.html"
     ]
   },
-  "_DatePicker-BVPgFltv.js": {
-    "file": "chunks/DatePicker-BVPgFltv.js",
+  "_CaseTrail-DkI9cTKW.js": {
+    "file": "chunks/CaseTrail-DkI9cTKW.js",
+    "name": "CaseTrail",
+    "imports": [
+      "index.html"
+    ]
+  },
+  "_CoverDialog-B-Sts6Gj.js": {
+    "file": "chunks/CoverDialog-B-Sts6Gj.js",
+    "name": "CoverDialog",
+    "imports": [
+      "index.html",
+      "_dialog-CO3JIPrH.js",
+      "_input-DZAWzVB5.js",
+      "_label-Qu3qICr6.js"
+    ]
+  },
+  "_DatePicker-DL-bS-Pm.js": {
+    "file": "chunks/DatePicker-DL-bS-Pm.js",
     "name": "DatePicker",
     "imports": [
       "index.html",
-      "_calendar-Ckg4btKL.js",
-      "_popover-BzzF-SIP.js"
+      "_calendar-BE0xRUlZ.js",
+      "_popover-Bii-C8kl.js"
     ]
   },
-  "_EventDate-D5pPletO.js": {
-    "file": "chunks/EventDate-D5pPletO.js",
+  "_EventDate-CNmdQnyJ.js": {
+    "file": "chunks/EventDate-CNmdQnyJ.js",
     "name": "EventDate",
     "imports": [
       "index.html",
-      "_DatePicker-BVPgFltv.js",
-      "_posting-day-qaQdnbKm.js"
+      "_DatePicker-DL-bS-Pm.js",
+      "_posting-day-B80NGFHR.js"
     ]
   },
-  "_Figure-BRev5kIy.js": {
-    "file": "chunks/Figure-BRev5kIy.js",
+  "_Figure-K-n0UUL8.js": {
+    "file": "chunks/Figure-K-n0UUL8.js",
     "name": "Figure",
     "imports": [
       "index.html"
     ]
   },
-  "_MilkCharts-Dx9wh2dG.js": {
-    "file": "chunks/MilkCharts-Dx9wh2dG.js",
+  "_MilkCharts-TuI7ADdS.js": {
+    "file": "chunks/MilkCharts-TuI7ADdS.js",
     "name": "MilkCharts",
     "imports": [
       "index.html",
-      "_RefreshButton-D-Bu5WhI.js"
+      "_RefreshButton-gRdyY5og.js"
     ]
   },
-  "_OperatorField-BFluAruq.js": {
-    "file": "chunks/OperatorField-BFluAruq.js",
+  "_OperatorField-CsiF-PmR.js": {
+    "file": "chunks/OperatorField-CsiF-PmR.js",
     "name": "OperatorField",
     "imports": [
       "index.html",
-      "_input-BN0Lm12W.js",
-      "_label-C__U7FpP.js",
-      "_people-DakM9ic_.js",
-      "_search-CY84nN3k.js",
-      "_check-DJv2wslx.js"
+      "_input-DZAWzVB5.js",
+      "_label-Qu3qICr6.js",
+      "_people-Dsk_iCHl.js",
+      "_search-CXzz9I-k.js",
+      "_check-BtxYxuXV.js"
     ]
   },
-  "_PhotoStrip-BOGsNt7B.js": {
-    "file": "chunks/PhotoStrip-BOGsNt7B.js",
-    "name": "PhotoStrip",
-    "imports": [
-      "index.html",
-      "_dialog-BvO0SUwI.js",
-      "_chevron-right-BpKt8N-e.js"
-    ]
-  },
-  "_RecordEvent-DWSwFrlN.js": {
-    "file": "chunks/RecordEvent-DWSwFrlN.js",
+  "_RecordEvent-Cagp3pxZ.js": {
+    "file": "chunks/RecordEvent-Cagp3pxZ.js",
     "name": "RecordEvent",
     "imports": [
       "index.html",
-      "_DatePicker-BVPgFltv.js",
-      "_RefreshButton-D-Bu5WhI.js",
-      "_input-BN0Lm12W.js",
-      "_label-C__U7FpP.js",
-      "_picker-BsV__lEL.js",
-      "_search-picker-DmW3MWm0.js",
-      "_textarea-DqjzAh0H.js",
-      "_OperatorField-BFluAruq.js",
-      "_VetField-NLzhDWyC.js",
-      "_StockPicker-Crzg-YQ6.js",
-      "_EventDate-D5pPletO.js",
-      "_use-save-shortcut-5fJUDbXN.js",
-      "_vets-Cf2seTAa.js",
-      "_search-CY84nN3k.js"
+      "_DatePicker-DL-bS-Pm.js",
+      "_RefreshButton-gRdyY5og.js",
+      "_input-DZAWzVB5.js",
+      "_label-Qu3qICr6.js",
+      "_picker-DpqZoCQH.js",
+      "_search-picker-WtbUvX1m.js",
+      "_textarea-2aTb23Cv.js",
+      "_OperatorField-CsiF-PmR.js",
+      "_VetField-CPB7GpmM.js",
+      "_StockPicker-BG1qhAvO.js",
+      "_EventDate-CNmdQnyJ.js",
+      "_use-save-shortcut-BSwKjm1E.js",
+      "_vets-7wKSlqGD.js",
+      "_search-CXzz9I-k.js"
     ]
   },
-  "_RefreshButton-D-Bu5WhI.js": {
-    "file": "chunks/RefreshButton-D-Bu5WhI.js",
+  "_RefreshButton-gRdyY5og.js": {
+    "file": "chunks/RefreshButton-gRdyY5og.js",
     "name": "RefreshButton",
     "imports": [
       "index.html"
     ]
   },
-  "_ScrollTable-6ekZmUio.js": {
-    "file": "chunks/ScrollTable-6ekZmUio.js",
+  "_ScrollTable-DW08DomX.js": {
+    "file": "chunks/ScrollTable-DW08DomX.js",
     "name": "ScrollTable",
     "imports": [
       "index.html"
     ]
   },
-  "_SireDialog-CmHtavTu.js": {
-    "file": "chunks/SireDialog-CmHtavTu.js",
+  "_SignaturePad-BZIEqIEQ.js": {
+    "file": "chunks/SignaturePad-BZIEqIEQ.js",
+    "name": "SignaturePad",
+    "imports": [
+      "index.html"
+    ]
+  },
+  "_SireDialog-DTXtcPkV.js": {
+    "file": "chunks/SireDialog-DTXtcPkV.js",
     "name": "SireDialog",
     "imports": [
       "index.html",
-      "_dialog-BvO0SUwI.js",
-      "_input-BN0Lm12W.js",
-      "_label-C__U7FpP.js",
-      "_search-picker-DmW3MWm0.js",
-      "_animals-api-Bj60GGQ1.js"
+      "_dialog-CO3JIPrH.js",
+      "_input-DZAWzVB5.js",
+      "_label-Qu3qICr6.js",
+      "_search-picker-WtbUvX1m.js",
+      "_animals-api-DKGkSEVt.js"
     ]
   },
-  "_StockPicker-Crzg-YQ6.js": {
-    "file": "chunks/StockPicker-Crzg-YQ6.js",
+  "_StockPicker-BG1qhAvO.js": {
+    "file": "chunks/StockPicker-BG1qhAvO.js",
     "name": "StockPicker",
     "imports": [
       "index.html",
-      "_input-BN0Lm12W.js",
-      "_picker-BsV__lEL.js",
-      "_search-picker-DmW3MWm0.js",
-      "_events-BRJpoaUt.js",
-      "_feeding-Bt1LOOpz.js",
-      "_plus-Bar4QlKY.js"
+      "_input-DZAWzVB5.js",
+      "_picker-DpqZoCQH.js",
+      "_search-picker-WtbUvX1m.js",
+      "_events-X0v_5b8r.js",
+      "_feeding-BKm8rDF1.js",
+      "_plus-B3uX4318.js"
     ]
   },
-  "_TargetPicker-CwtAJz6q.js": {
-    "file": "chunks/TargetPicker-CwtAJz6q.js",
+  "_TargetPicker-B8iL7Wa5.js": {
+    "file": "chunks/TargetPicker-B8iL7Wa5.js",
     "name": "TargetPicker",
     "imports": [
       "index.html",
-      "_input-BN0Lm12W.js",
-      "_label-C__U7FpP.js",
-      "_check-circle-CSQcEJ9i.js",
-      "_picker-BsV__lEL.js",
-      "_search-CY84nN3k.js"
+      "_input-DZAWzVB5.js",
+      "_label-Qu3qICr6.js",
+      "_check-circle-BlFMH4nB.js",
+      "_picker-DpqZoCQH.js",
+      "_search-CXzz9I-k.js"
     ]
   },
-  "_VetField-NLzhDWyC.js": {
-    "file": "chunks/VetField-NLzhDWyC.js",
+  "_VetField-CPB7GpmM.js": {
+    "file": "chunks/VetField-CPB7GpmM.js",
     "name": "VetField",
     "imports": [
       "index.html",
-      "_label-C__U7FpP.js",
-      "_picker-BsV__lEL.js"
+      "_label-Qu3qICr6.js",
+      "_picker-DpqZoCQH.js"
     ]
   },
-  "_animals-api-Bj60GGQ1.js": {
-    "file": "chunks/animals-api-Bj60GGQ1.js",
+  "_animals-api-DKGkSEVt.js": {
+    "file": "chunks/animals-api-DKGkSEVt.js",
     "name": "animals-api",
     "imports": [
       "index.html"
     ]
   },
-  "_arrow-right-qts48BgE.js": {
-    "file": "chunks/arrow-right-qts48BgE.js",
+  "_arrow-right-CN5x2XKX.js": {
+    "file": "chunks/arrow-right-CN5x2XKX.js",
     "name": "arrow-right",
     "imports": [
       "index.html"
     ]
   },
-  "_arrow-up-D6QgICSW.js": {
-    "file": "chunks/arrow-up-D6QgICSW.js",
+  "_arrow-up-DOVmWUJA.js": {
+    "file": "chunks/arrow-up-DOVmWUJA.js",
     "name": "arrow-up",
     "imports": [
       "index.html"
     ]
   },
-  "_calendar-Ckg4btKL.js": {
-    "file": "chunks/calendar-Ckg4btKL.js",
+  "_calendar-BE0xRUlZ.js": {
+    "file": "chunks/calendar-BE0xRUlZ.js",
     "name": "calendar",
     "imports": [
       "index.html",
-      "_chevron-right-BpKt8N-e.js"
+      "_chevron-left-KcEEzWLq.js",
+      "_chevron-right-Did8q-00.js"
     ]
   },
-  "_check-DJv2wslx.js": {
-    "file": "chunks/check-DJv2wslx.js",
+  "_check-BtxYxuXV.js": {
+    "file": "chunks/check-BtxYxuXV.js",
     "name": "check",
     "imports": [
       "index.html"
     ]
   },
-  "_check-circle-CSQcEJ9i.js": {
-    "file": "chunks/check-circle-CSQcEJ9i.js",
+  "_check-circle-BlFMH4nB.js": {
+    "file": "chunks/check-circle-BlFMH4nB.js",
     "name": "check-circle",
     "imports": [
       "index.html",
-      "_check-DJv2wslx.js"
+      "_check-BtxYxuXV.js"
     ]
   },
-  "_chevron-down-D_BAcWJn.js": {
-    "file": "chunks/chevron-down-D_BAcWJn.js",
+  "_chevron-down-B3YovOLi.js": {
+    "file": "chunks/chevron-down-B3YovOLi.js",
     "name": "chevron-down",
     "imports": [
       "index.html"
     ]
   },
-  "_chevron-right-BpKt8N-e.js": {
-    "file": "chunks/chevron-right-BpKt8N-e.js",
+  "_chevron-left-KcEEzWLq.js": {
+    "file": "chunks/chevron-left-KcEEzWLq.js",
+    "name": "chevron-left",
+    "imports": [
+      "index.html"
+    ]
+  },
+  "_chevron-right-Did8q-00.js": {
+    "file": "chunks/chevron-right-Did8q-00.js",
     "name": "chevron-right",
     "imports": [
       "index.html"
     ]
   },
-  "_clock-BrsXKria.js": {
-    "file": "chunks/clock-BrsXKria.js",
+  "_clock-BfnFetBe.js": {
+    "file": "chunks/clock-BfnFetBe.js",
     "name": "clock",
     "imports": [
       "index.html"
     ]
   },
-  "_culling-B402qFC9.js": {
-    "file": "chunks/culling-B402qFC9.js",
+  "_culling-BHiNsT5e.js": {
+    "file": "chunks/culling-BHiNsT5e.js",
     "name": "culling",
     "imports": [
       "index.html"
     ]
   },
-  "_dialog-BvO0SUwI.js": {
-    "file": "chunks/dialog-BvO0SUwI.js",
+  "_dialog-CO3JIPrH.js": {
+    "file": "chunks/dialog-CO3JIPrH.js",
     "name": "dialog",
     "imports": [
       "index.html",
-      "_index-C6MAHDfp.js"
+      "_index-DaknSd8L.js"
     ]
   },
-  "_events-BRJpoaUt.js": {
-    "file": "chunks/events-BRJpoaUt.js",
+  "_events-X0v_5b8r.js": {
+    "file": "chunks/events-X0v_5b8r.js",
     "name": "events",
     "imports": [
       "index.html"
     ]
   },
-  "_feed-actuals-w_7_Zf78.js": {
-    "file": "chunks/feed-actuals-w_7_Zf78.js",
+  "_feed-actuals-5XXY0Wy5.js": {
+    "file": "chunks/feed-actuals-5XXY0Wy5.js",
     "name": "feed-actuals",
     "imports": [
       "index.html"
     ]
   },
-  "_feeding-Bt1LOOpz.js": {
-    "file": "chunks/feeding-Bt1LOOpz.js",
+  "_feeding-BKm8rDF1.js": {
+    "file": "chunks/feeding-BKm8rDF1.js",
     "name": "feeding",
     "imports": [
       "index.html"
@@ -257,183 +280,197 @@
     "file": "chunks/header-controls-BLwcsoR-.js",
     "name": "header-controls"
   },
-  "_health-gmEtnEM0.js": {
-    "file": "chunks/health-gmEtnEM0.js",
+  "_health-BB_-eXsi.js": {
+    "file": "chunks/health-BB_-eXsi.js",
     "name": "health",
     "imports": [
       "index.html"
     ]
   },
-  "_herds-DB1JWGWM.js": {
-    "file": "chunks/herds-DB1JWGWM.js",
+  "_herds-2PaCupPf.js": {
+    "file": "chunks/herds-2PaCupPf.js",
     "name": "herds",
     "imports": [
       "index.html"
     ]
   },
-  "_index-C6MAHDfp.js": {
-    "file": "chunks/index-C6MAHDfp.js",
+  "_index-DaknSd8L.js": {
+    "file": "chunks/index-DaknSd8L.js",
     "name": "index",
     "imports": [
       "index.html"
     ]
   },
-  "_input-BN0Lm12W.js": {
-    "file": "chunks/input-BN0Lm12W.js",
+  "_input-DZAWzVB5.js": {
+    "file": "chunks/input-DZAWzVB5.js",
     "name": "input",
     "imports": [
       "index.html"
     ]
   },
-  "_label-C__U7FpP.js": {
-    "file": "chunks/label-C__U7FpP.js",
+  "_label-Qu3qICr6.js": {
+    "file": "chunks/label-Qu3qICr6.js",
     "name": "label",
     "imports": [
       "index.html"
     ]
   },
-  "_loader-circle-BHmJ3j-5.js": {
-    "file": "chunks/loader-circle-BHmJ3j-5.js",
+  "_loader-circle-BUjj61Zh.js": {
+    "file": "chunks/loader-circle-BUjj61Zh.js",
     "name": "loader-circle",
     "imports": [
       "index.html"
     ]
   },
-  "_losses-DvJrre1F.js": {
-    "file": "chunks/losses-DvJrre1F.js",
-    "name": "losses",
-    "imports": [
-      "index.html"
-    ]
-  },
-  "_people-DakM9ic_.js": {
-    "file": "chunks/people-DakM9ic_.js",
+  "_people-Dsk_iCHl.js": {
+    "file": "chunks/people-Dsk_iCHl.js",
     "name": "people",
     "imports": [
       "index.html"
     ]
   },
-  "_picker-BsV__lEL.js": {
-    "file": "chunks/picker-BsV__lEL.js",
+  "_photos-BVN7ecxU.js": {
+    "file": "chunks/photos-BVN7ecxU.js",
+    "name": "photos",
+    "imports": [
+      "index.html"
+    ]
+  },
+  "_picker-DpqZoCQH.js": {
+    "file": "chunks/picker-DpqZoCQH.js",
     "name": "picker",
     "imports": [
       "index.html",
-      "_select--TDmLB79.js"
+      "_select-6nq8YWHK.js"
     ]
   },
-  "_plus-Bar4QlKY.js": {
-    "file": "chunks/plus-Bar4QlKY.js",
+  "_plus-B3uX4318.js": {
+    "file": "chunks/plus-B3uX4318.js",
     "name": "plus",
     "imports": [
       "index.html"
     ]
   },
-  "_popover-BzzF-SIP.js": {
-    "file": "chunks/popover-BzzF-SIP.js",
+  "_popover-Bii-C8kl.js": {
+    "file": "chunks/popover-Bii-C8kl.js",
     "name": "popover",
     "imports": [
       "index.html",
-      "_index-C6MAHDfp.js"
+      "_index-DaknSd8L.js"
     ]
   },
-  "_posting-day-qaQdnbKm.js": {
-    "file": "chunks/posting-day-qaQdnbKm.js",
+  "_posting-day-B80NGFHR.js": {
+    "file": "chunks/posting-day-B80NGFHR.js",
     "name": "posting-day",
     "imports": [
       "index.html"
     ]
   },
-  "_projection-B6QJrRod.js": {
-    "file": "chunks/projection-B6QJrRod.js",
+  "_projection-BALLV3dY.js": {
+    "file": "chunks/projection-BALLV3dY.js",
     "name": "projection",
     "imports": [
       "index.html"
     ]
   },
-  "_search-CY84nN3k.js": {
-    "file": "chunks/search-CY84nN3k.js",
+  "_quality-B92uBKgG.js": {
+    "file": "chunks/quality-B92uBKgG.js",
+    "name": "quality",
+    "imports": [
+      "index.html"
+    ]
+  },
+  "_search-CXzz9I-k.js": {
+    "file": "chunks/search-CXzz9I-k.js",
     "name": "search",
     "imports": [
       "index.html"
     ]
   },
-  "_search-picker-DmW3MWm0.js": {
-    "file": "chunks/search-picker-DmW3MWm0.js",
+  "_search-picker-WtbUvX1m.js": {
+    "file": "chunks/search-picker-WtbUvX1m.js",
     "name": "search-picker",
     "imports": [
       "index.html",
-      "_input-BN0Lm12W.js",
-      "_popover-BzzF-SIP.js",
-      "_chevron-down-D_BAcWJn.js",
-      "_search-CY84nN3k.js"
+      "_input-DZAWzVB5.js",
+      "_popover-Bii-C8kl.js",
+      "_chevron-down-B3YovOLi.js",
+      "_search-CXzz9I-k.js"
     ]
   },
-  "_select--TDmLB79.js": {
-    "file": "chunks/select--TDmLB79.js",
+  "_select-6nq8YWHK.js": {
+    "file": "chunks/select-6nq8YWHK.js",
     "name": "select",
     "imports": [
       "index.html",
-      "_index-C6MAHDfp.js",
-      "_chevron-down-D_BAcWJn.js",
-      "_check-DJv2wslx.js"
+      "_index-DaknSd8L.js",
+      "_chevron-down-B3YovOLi.js",
+      "_check-BtxYxuXV.js"
     ]
   },
-  "_switch-X0Kh5PdR.js": {
-    "file": "chunks/switch-X0Kh5PdR.js",
+  "_shield-alert--xQs6SWG.js": {
+    "file": "chunks/shield-alert--xQs6SWG.js",
+    "name": "shield-alert",
+    "imports": [
+      "index.html"
+    ]
+  },
+  "_switch-DkpnZBmH.js": {
+    "file": "chunks/switch-DkpnZBmH.js",
     "name": "switch",
     "imports": [
       "index.html"
     ]
   },
-  "_table-Bo4QsN1A.js": {
-    "file": "chunks/table-Bo4QsN1A.js",
+  "_table-BnPtlHsu.js": {
+    "file": "chunks/table-BnPtlHsu.js",
     "name": "table",
     "imports": [
       "index.html",
-      "_DatePicker-BVPgFltv.js",
-      "_label-C__U7FpP.js",
-      "_switch-X0Kh5PdR.js",
-      "_posting-day-qaQdnbKm.js"
+      "_DatePicker-DL-bS-Pm.js",
+      "_label-Qu3qICr6.js",
+      "_switch-DkpnZBmH.js",
+      "_posting-day-B80NGFHR.js"
     ]
   },
-  "_tabs-BagydqVZ.js": {
-    "file": "chunks/tabs-BagydqVZ.js",
+  "_tabs-CtMHa-02.js": {
+    "file": "chunks/tabs-CtMHa-02.js",
     "name": "tabs",
     "imports": [
       "index.html",
-      "_select--TDmLB79.js"
+      "_select-6nq8YWHK.js"
     ]
   },
-  "_textarea-DqjzAh0H.js": {
-    "file": "chunks/textarea-DqjzAh0H.js",
+  "_textarea-2aTb23Cv.js": {
+    "file": "chunks/textarea-2aTb23Cv.js",
     "name": "textarea",
     "imports": [
       "index.html"
     ]
   },
-  "_trending-down-BPOnqcNk.js": {
-    "file": "chunks/trending-down-BPOnqcNk.js",
+  "_trending-down-Bq7FpA5h.js": {
+    "file": "chunks/trending-down-Bq7FpA5h.js",
     "name": "trending-down",
     "imports": [
       "index.html"
     ]
   },
-  "_use-save-shortcut-5fJUDbXN.js": {
-    "file": "chunks/use-save-shortcut-5fJUDbXN.js",
+  "_use-save-shortcut-BSwKjm1E.js": {
+    "file": "chunks/use-save-shortcut-BSwKjm1E.js",
     "name": "use-save-shortcut",
     "imports": [
       "index.html"
     ]
   },
-  "_vets-Cf2seTAa.js": {
-    "file": "chunks/vets-Cf2seTAa.js",
+  "_vets-7wKSlqGD.js": {
+    "file": "chunks/vets-7wKSlqGD.js",
     "name": "vets",
     "imports": [
       "index.html"
     ]
   },
   "index.html": {
-    "file": "livestock-CINGXad6.js",
+    "file": "livestock-Cqm8eszZ.js",
     "name": "index",
     "src": "index.html",
     "isEntry": true,
@@ -449,6 +486,7 @@
       "src/pages/Settings.tsx",
       "src/pages/Notifications.tsx",
       "src/pages/Milking.tsx",
+      "src/pages/Approvals.tsx",
       "src/pages/Culling.tsx",
       "src/pages/Procurement.tsx",
       "src/pages/Herds.tsx",
@@ -472,8 +510,7 @@
       "src/pages/Insights.tsx",
       "src/pages/Vets.tsx",
       "src/pages/Sires.tsx",
-      "src/pages/Claims.tsx",
-      "src/pages/LossScenarios.tsx",
+      "src/pages/Insurance.tsx",
       "src/pages/HealthDashboard.tsx"
     ],
     "assets": [
@@ -505,745 +542,778 @@
     "src": "src/assets/upande_logo.png"
   },
   "src/pages/Animals.tsx": {
-    "file": "chunks/Animals-D9Ok8lRh.js",
+    "file": "chunks/Animals-wni2T7lZ.js",
     "name": "Animals",
     "src": "src/pages/Animals.tsx",
     "isDynamicEntry": true,
     "imports": [
       "index.html",
-      "_dialog-BvO0SUwI.js",
-      "_input-BN0Lm12W.js",
-      "_AnimalSearch-BIHPFBDd.js",
-      "_plus-Bar4QlKY.js",
-      "_check-DJv2wslx.js",
-      "_PhotoStrip-BOGsNt7B.js",
-      "_label-C__U7FpP.js",
-      "_animals-api-Bj60GGQ1.js",
-      "_Figure-BRev5kIy.js",
-      "_trending-down-BPOnqcNk.js",
-      "_losses-DvJrre1F.js",
-      "_chevron-right-BpKt8N-e.js",
-      "_index-C6MAHDfp.js",
-      "_picker-BsV__lEL.js",
-      "_select--TDmLB79.js",
-      "_chevron-down-D_BAcWJn.js",
-      "_search-CY84nN3k.js"
+      "_CaseTrail-DkI9cTKW.js",
+      "_culling-BHiNsT5e.js",
+      "_Figure-K-n0UUL8.js",
+      "_RefreshButton-gRdyY5og.js",
+      "_MilkCharts-TuI7ADdS.js",
+      "_dialog-CO3JIPrH.js",
+      "_input-DZAWzVB5.js",
+      "_AnimalSearch-9ft-i132.js",
+      "_plus-B3uX4318.js",
+      "_shield-alert--xQs6SWG.js",
+      "_check-BtxYxuXV.js",
+      "_photos-BVN7ecxU.js",
+      "_chevron-left-KcEEzWLq.js",
+      "_chevron-right-Did8q-00.js",
+      "_label-Qu3qICr6.js",
+      "_animals-api-DKGkSEVt.js",
+      "_CoverDialog-B-Sts6Gj.js",
+      "_trending-down-Bq7FpA5h.js",
+      "_index-DaknSd8L.js",
+      "_picker-DpqZoCQH.js",
+      "_select-6nq8YWHK.js",
+      "_chevron-down-B3YovOLi.js",
+      "_search-CXzz9I-k.js"
+    ]
+  },
+  "src/pages/Approvals.tsx": {
+    "file": "chunks/Approvals-C21lFg8z.js",
+    "name": "Approvals",
+    "src": "src/pages/Approvals.tsx",
+    "isDynamicEntry": true,
+    "imports": [
+      "index.html",
+      "_CaseTrail-DkI9cTKW.js",
+      "_SignaturePad-BZIEqIEQ.js",
+      "_RefreshButton-gRdyY5og.js",
+      "_label-Qu3qICr6.js",
+      "_textarea-2aTb23Cv.js",
+      "_culling-BHiNsT5e.js",
+      "_chevron-down-B3YovOLi.js",
+      "_chevron-right-Did8q-00.js"
     ]
   },
   "src/pages/Breeding.tsx": {
-    "file": "chunks/Breeding-CKnO3LvA.js",
+    "file": "chunks/Breeding-DM3N7rSR.js",
     "name": "Breeding",
     "src": "src/pages/Breeding.tsx",
     "isDynamicEntry": true,
     "imports": [
       "index.html",
-      "_SireDialog-CmHtavTu.js",
-      "_RecordEvent-DWSwFrlN.js",
-      "_events-BRJpoaUt.js",
-      "_dialog-BvO0SUwI.js",
-      "_index-C6MAHDfp.js",
-      "_input-BN0Lm12W.js",
-      "_label-C__U7FpP.js",
-      "_search-picker-DmW3MWm0.js",
-      "_popover-BzzF-SIP.js",
-      "_chevron-down-D_BAcWJn.js",
-      "_search-CY84nN3k.js",
-      "_animals-api-Bj60GGQ1.js",
-      "_DatePicker-BVPgFltv.js",
-      "_calendar-Ckg4btKL.js",
-      "_chevron-right-BpKt8N-e.js",
-      "_RefreshButton-D-Bu5WhI.js",
-      "_picker-BsV__lEL.js",
-      "_select--TDmLB79.js",
-      "_check-DJv2wslx.js",
-      "_textarea-DqjzAh0H.js",
-      "_OperatorField-BFluAruq.js",
-      "_people-DakM9ic_.js",
-      "_VetField-NLzhDWyC.js",
-      "_StockPicker-Crzg-YQ6.js",
-      "_feeding-Bt1LOOpz.js",
-      "_plus-Bar4QlKY.js",
-      "_EventDate-D5pPletO.js",
-      "_posting-day-qaQdnbKm.js",
-      "_use-save-shortcut-5fJUDbXN.js",
-      "_vets-Cf2seTAa.js"
+      "_SireDialog-DTXtcPkV.js",
+      "_RecordEvent-Cagp3pxZ.js",
+      "_events-X0v_5b8r.js",
+      "_dialog-CO3JIPrH.js",
+      "_index-DaknSd8L.js",
+      "_input-DZAWzVB5.js",
+      "_label-Qu3qICr6.js",
+      "_search-picker-WtbUvX1m.js",
+      "_popover-Bii-C8kl.js",
+      "_chevron-down-B3YovOLi.js",
+      "_search-CXzz9I-k.js",
+      "_animals-api-DKGkSEVt.js",
+      "_DatePicker-DL-bS-Pm.js",
+      "_calendar-BE0xRUlZ.js",
+      "_chevron-left-KcEEzWLq.js",
+      "_chevron-right-Did8q-00.js",
+      "_RefreshButton-gRdyY5og.js",
+      "_picker-DpqZoCQH.js",
+      "_select-6nq8YWHK.js",
+      "_check-BtxYxuXV.js",
+      "_textarea-2aTb23Cv.js",
+      "_OperatorField-CsiF-PmR.js",
+      "_people-Dsk_iCHl.js",
+      "_VetField-CPB7GpmM.js",
+      "_StockPicker-BG1qhAvO.js",
+      "_feeding-BKm8rDF1.js",
+      "_plus-B3uX4318.js",
+      "_EventDate-CNmdQnyJ.js",
+      "_posting-day-B80NGFHR.js",
+      "_use-save-shortcut-BSwKjm1E.js",
+      "_vets-7wKSlqGD.js"
     ]
   },
   "src/pages/Calving.tsx": {
-    "file": "chunks/Calving-DNlJtrDQ.js",
+    "file": "chunks/Calving-Du_5fZ83.js",
     "name": "Calving",
     "src": "src/pages/Calving.tsx",
     "isDynamicEntry": true,
     "imports": [
       "index.html",
-      "_EventDate-D5pPletO.js",
-      "_RefreshButton-D-Bu5WhI.js",
-      "_input-BN0Lm12W.js",
-      "_label-C__U7FpP.js",
-      "_picker-BsV__lEL.js",
-      "_textarea-DqjzAh0H.js",
-      "_use-save-shortcut-5fJUDbXN.js",
-      "_events-BRJpoaUt.js",
-      "_OperatorField-BFluAruq.js",
-      "_StockPicker-Crzg-YQ6.js",
-      "_plus-Bar4QlKY.js",
-      "_arrow-right-qts48BgE.js",
-      "_DatePicker-BVPgFltv.js",
-      "_calendar-Ckg4btKL.js",
-      "_chevron-right-BpKt8N-e.js",
-      "_popover-BzzF-SIP.js",
-      "_index-C6MAHDfp.js",
-      "_posting-day-qaQdnbKm.js",
-      "_select--TDmLB79.js",
-      "_chevron-down-D_BAcWJn.js",
-      "_check-DJv2wslx.js",
-      "_people-DakM9ic_.js",
-      "_search-CY84nN3k.js",
-      "_search-picker-DmW3MWm0.js",
-      "_feeding-Bt1LOOpz.js"
-    ]
-  },
-  "src/pages/Claims.tsx": {
-    "file": "chunks/Claims-DPJ57nED.js",
-    "name": "Claims",
-    "src": "src/pages/Claims.tsx",
-    "isDynamicEntry": true,
-    "imports": [
-      "index.html",
-      "_RefreshButton-D-Bu5WhI.js",
-      "_losses-DvJrre1F.js"
+      "_EventDate-CNmdQnyJ.js",
+      "_RefreshButton-gRdyY5og.js",
+      "_input-DZAWzVB5.js",
+      "_label-Qu3qICr6.js",
+      "_picker-DpqZoCQH.js",
+      "_textarea-2aTb23Cv.js",
+      "_use-save-shortcut-BSwKjm1E.js",
+      "_events-X0v_5b8r.js",
+      "_OperatorField-CsiF-PmR.js",
+      "_StockPicker-BG1qhAvO.js",
+      "_plus-B3uX4318.js",
+      "_arrow-right-CN5x2XKX.js",
+      "_DatePicker-DL-bS-Pm.js",
+      "_calendar-BE0xRUlZ.js",
+      "_chevron-left-KcEEzWLq.js",
+      "_chevron-right-Did8q-00.js",
+      "_popover-Bii-C8kl.js",
+      "_index-DaknSd8L.js",
+      "_posting-day-B80NGFHR.js",
+      "_select-6nq8YWHK.js",
+      "_chevron-down-B3YovOLi.js",
+      "_check-BtxYxuXV.js",
+      "_people-Dsk_iCHl.js",
+      "_search-CXzz9I-k.js",
+      "_search-picker-WtbUvX1m.js",
+      "_feeding-BKm8rDF1.js"
     ]
   },
   "src/pages/Concentrate.tsx": {
-    "file": "chunks/Concentrate-fJEPpYb6.js",
+    "file": "chunks/Concentrate-C_QAUhAC.js",
     "name": "Concentrate",
     "src": "src/pages/Concentrate.tsx",
     "isDynamicEntry": true,
     "imports": [
       "index.html",
-      "_Figure-BRev5kIy.js",
-      "_picker-BsV__lEL.js",
-      "_input-BN0Lm12W.js",
-      "_label-C__U7FpP.js",
-      "_feeding-Bt1LOOpz.js",
-      "_herds-DB1JWGWM.js",
-      "_loader-circle-BHmJ3j-5.js",
-      "_select--TDmLB79.js",
-      "_index-C6MAHDfp.js",
-      "_chevron-down-D_BAcWJn.js",
-      "_check-DJv2wslx.js"
+      "_Figure-K-n0UUL8.js",
+      "_picker-DpqZoCQH.js",
+      "_input-DZAWzVB5.js",
+      "_label-Qu3qICr6.js",
+      "_feeding-BKm8rDF1.js",
+      "_herds-2PaCupPf.js",
+      "_loader-circle-BUjj61Zh.js",
+      "_select-6nq8YWHK.js",
+      "_index-DaknSd8L.js",
+      "_chevron-down-B3YovOLi.js",
+      "_check-BtxYxuXV.js"
     ]
   },
   "src/pages/Culling.tsx": {
-    "file": "chunks/Culling-Bt4P6ICT.js",
+    "file": "chunks/Culling-C-M5BGzm.js",
     "name": "Culling",
     "src": "src/pages/Culling.tsx",
     "isDynamicEntry": true,
     "imports": [
       "index.html",
-      "_culling-B402qFC9.js",
-      "_clock-BrsXKria.js",
-      "_RefreshButton-D-Bu5WhI.js",
-      "_chevron-right-BpKt8N-e.js",
-      "_AnimalSearch-BIHPFBDd.js",
-      "_OperatorField-BFluAruq.js",
-      "_VetField-NLzhDWyC.js",
-      "_EventDate-D5pPletO.js",
-      "_input-BN0Lm12W.js",
-      "_label-C__U7FpP.js",
-      "_picker-BsV__lEL.js",
-      "_textarea-DqjzAh0H.js",
-      "_vets-Cf2seTAa.js",
-      "_Figure-BRev5kIy.js",
-      "_tabs-BagydqVZ.js",
-      "_dialog-BvO0SUwI.js",
-      "_popover-BzzF-SIP.js",
-      "_chevron-down-D_BAcWJn.js",
-      "_search-CY84nN3k.js",
-      "_plus-Bar4QlKY.js",
-      "_people-DakM9ic_.js",
-      "_check-DJv2wslx.js",
-      "_DatePicker-BVPgFltv.js",
-      "_calendar-Ckg4btKL.js",
-      "_posting-day-qaQdnbKm.js",
-      "_select--TDmLB79.js",
-      "_index-C6MAHDfp.js"
+      "_culling-BHiNsT5e.js",
+      "_clock-BfnFetBe.js",
+      "_EventDate-CNmdQnyJ.js",
+      "_input-DZAWzVB5.js",
+      "_label-Qu3qICr6.js",
+      "_picker-DpqZoCQH.js",
+      "_textarea-2aTb23Cv.js",
+      "_RefreshButton-gRdyY5og.js",
+      "_chevron-right-Did8q-00.js",
+      "_AnimalSearch-9ft-i132.js",
+      "_OperatorField-CsiF-PmR.js",
+      "_VetField-CPB7GpmM.js",
+      "_vets-7wKSlqGD.js",
+      "_Figure-K-n0UUL8.js",
+      "_tabs-CtMHa-02.js",
+      "_dialog-CO3JIPrH.js",
+      "_popover-Bii-C8kl.js",
+      "_chevron-down-B3YovOLi.js",
+      "_search-CXzz9I-k.js",
+      "_plus-B3uX4318.js",
+      "_CaseTrail-DkI9cTKW.js",
+      "_SignaturePad-BZIEqIEQ.js",
+      "_DatePicker-DL-bS-Pm.js",
+      "_calendar-BE0xRUlZ.js",
+      "_chevron-left-KcEEzWLq.js",
+      "_posting-day-B80NGFHR.js",
+      "_select-6nq8YWHK.js",
+      "_index-DaknSd8L.js",
+      "_check-BtxYxuXV.js",
+      "_people-Dsk_iCHl.js"
     ]
   },
   "src/pages/Dashboard.tsx": {
-    "file": "chunks/Dashboard-D5286Ro2.js",
+    "file": "chunks/Dashboard-DH_u6k-9.js",
     "name": "Dashboard",
     "src": "src/pages/Dashboard.tsx",
     "isDynamicEntry": true,
     "imports": [
       "index.html",
-      "_projection-B6QJrRod.js",
-      "_Figure-BRev5kIy.js",
-      "_RefreshButton-D-Bu5WhI.js",
-      "_trending-down-BPOnqcNk.js",
-      "_tabs-BagydqVZ.js",
+      "_Figure-K-n0UUL8.js",
+      "_RefreshButton-gRdyY5og.js",
+      "_MilkCharts-TuI7ADdS.js",
+      "_projection-BALLV3dY.js",
+      "_trending-down-Bq7FpA5h.js",
+      "_tabs-CtMHa-02.js",
       "_header-controls-BLwcsoR-.js",
-      "_select--TDmLB79.js",
-      "_index-C6MAHDfp.js",
-      "_chevron-down-D_BAcWJn.js",
-      "_check-DJv2wslx.js"
+      "_select-6nq8YWHK.js",
+      "_index-DaknSd8L.js",
+      "_chevron-down-B3YovOLi.js",
+      "_check-BtxYxuXV.js"
     ]
   },
   "src/pages/FeedQuality.tsx": {
-    "file": "chunks/FeedQuality-DvHckua0.js",
+    "file": "chunks/FeedQuality-BsxuqlOM.js",
     "name": "FeedQuality",
     "src": "src/pages/FeedQuality.tsx",
     "isDynamicEntry": true,
     "imports": [
       "index.html",
-      "_RefreshButton-D-Bu5WhI.js",
-      "_arrow-up-D6QgICSW.js"
+      "_RefreshButton-gRdyY5og.js",
+      "_arrow-up-DOVmWUJA.js"
     ]
   },
   "src/pages/FeedReport.tsx": {
-    "file": "chunks/FeedReport-Ba5yJsUn.js",
+    "file": "chunks/FeedReport-BkT2TGSG.js",
     "name": "FeedReport",
     "src": "src/pages/FeedReport.tsx",
     "isDynamicEntry": true,
     "imports": [
       "index.html",
-      "_Figure-BRev5kIy.js",
-      "_feed-actuals-w_7_Zf78.js",
-      "_DatePicker-BVPgFltv.js",
-      "_ScrollTable-6ekZmUio.js",
-      "_select--TDmLB79.js",
-      "_loader-circle-BHmJ3j-5.js",
-      "_calendar-Ckg4btKL.js",
-      "_chevron-right-BpKt8N-e.js",
-      "_popover-BzzF-SIP.js",
-      "_index-C6MAHDfp.js",
-      "_chevron-down-D_BAcWJn.js",
-      "_check-DJv2wslx.js"
+      "_Figure-K-n0UUL8.js",
+      "_feed-actuals-5XXY0Wy5.js",
+      "_DatePicker-DL-bS-Pm.js",
+      "_ScrollTable-DW08DomX.js",
+      "_select-6nq8YWHK.js",
+      "_loader-circle-BUjj61Zh.js",
+      "_calendar-BE0xRUlZ.js",
+      "_chevron-left-KcEEzWLq.js",
+      "_chevron-right-Did8q-00.js",
+      "_popover-Bii-C8kl.js",
+      "_index-DaknSd8L.js",
+      "_chevron-down-B3YovOLi.js",
+      "_check-BtxYxuXV.js"
     ]
   },
   "src/pages/Feeding.tsx": {
-    "file": "chunks/Feeding-BMkXKM6s.js",
+    "file": "chunks/Feeding-Dz9XAKwy.js",
     "name": "Feeding",
     "src": "src/pages/Feeding.tsx",
     "isDynamicEntry": true,
     "imports": [
       "index.html",
-      "_feed-actuals-w_7_Zf78.js",
-      "_DatePicker-BVPgFltv.js",
-      "_input-BN0Lm12W.js",
-      "_dialog-BvO0SUwI.js",
-      "_loader-circle-BHmJ3j-5.js",
-      "_label-C__U7FpP.js",
-      "_table-Bo4QsN1A.js",
-      "_select--TDmLB79.js",
-      "_picker-BsV__lEL.js",
-      "_feeding-Bt1LOOpz.js",
-      "_Figure-BRev5kIy.js",
-      "_OperatorField-BFluAruq.js",
-      "_tabs-BagydqVZ.js",
-      "_posting-day-qaQdnbKm.js",
-      "_calendar-Ckg4btKL.js",
-      "_chevron-right-BpKt8N-e.js",
-      "_popover-BzzF-SIP.js",
-      "_index-C6MAHDfp.js",
-      "_switch-X0Kh5PdR.js",
-      "_chevron-down-D_BAcWJn.js",
-      "_check-DJv2wslx.js",
-      "_people-DakM9ic_.js",
-      "_search-CY84nN3k.js"
+      "_Figure-K-n0UUL8.js",
+      "_input-DZAWzVB5.js",
+      "_label-Qu3qICr6.js",
+      "_picker-DpqZoCQH.js",
+      "_feed-actuals-5XXY0Wy5.js",
+      "_DatePicker-DL-bS-Pm.js",
+      "_dialog-CO3JIPrH.js",
+      "_loader-circle-BUjj61Zh.js",
+      "_table-BnPtlHsu.js",
+      "_select-6nq8YWHK.js",
+      "_feeding-BKm8rDF1.js",
+      "_OperatorField-CsiF-PmR.js",
+      "_tabs-CtMHa-02.js",
+      "_posting-day-B80NGFHR.js",
+      "_calendar-BE0xRUlZ.js",
+      "_chevron-left-KcEEzWLq.js",
+      "_chevron-right-Did8q-00.js",
+      "_popover-Bii-C8kl.js",
+      "_index-DaknSd8L.js",
+      "_switch-DkpnZBmH.js",
+      "_chevron-down-B3YovOLi.js",
+      "_check-BtxYxuXV.js",
+      "_people-Dsk_iCHl.js",
+      "_search-CXzz9I-k.js"
     ]
   },
   "src/pages/Health.tsx": {
-    "file": "chunks/Health-BiDpekc5.js",
+    "file": "chunks/Health-cDVtJLp6.js",
     "name": "Health",
     "src": "src/pages/Health.tsx",
     "isDynamicEntry": true,
     "imports": [
       "index.html",
-      "_RecordEvent-DWSwFrlN.js",
-      "_events-BRJpoaUt.js",
-      "_DatePicker-BVPgFltv.js",
-      "_calendar-Ckg4btKL.js",
-      "_chevron-right-BpKt8N-e.js",
-      "_popover-BzzF-SIP.js",
-      "_index-C6MAHDfp.js",
-      "_RefreshButton-D-Bu5WhI.js",
-      "_input-BN0Lm12W.js",
-      "_label-C__U7FpP.js",
-      "_picker-BsV__lEL.js",
-      "_select--TDmLB79.js",
-      "_chevron-down-D_BAcWJn.js",
-      "_check-DJv2wslx.js",
-      "_search-picker-DmW3MWm0.js",
-      "_search-CY84nN3k.js",
-      "_textarea-DqjzAh0H.js",
-      "_OperatorField-BFluAruq.js",
-      "_people-DakM9ic_.js",
-      "_VetField-NLzhDWyC.js",
-      "_StockPicker-Crzg-YQ6.js",
-      "_feeding-Bt1LOOpz.js",
-      "_plus-Bar4QlKY.js",
-      "_EventDate-D5pPletO.js",
-      "_posting-day-qaQdnbKm.js",
-      "_use-save-shortcut-5fJUDbXN.js",
-      "_vets-Cf2seTAa.js"
+      "_RecordEvent-Cagp3pxZ.js",
+      "_events-X0v_5b8r.js",
+      "_DatePicker-DL-bS-Pm.js",
+      "_calendar-BE0xRUlZ.js",
+      "_chevron-left-KcEEzWLq.js",
+      "_chevron-right-Did8q-00.js",
+      "_popover-Bii-C8kl.js",
+      "_index-DaknSd8L.js",
+      "_RefreshButton-gRdyY5og.js",
+      "_input-DZAWzVB5.js",
+      "_label-Qu3qICr6.js",
+      "_picker-DpqZoCQH.js",
+      "_select-6nq8YWHK.js",
+      "_chevron-down-B3YovOLi.js",
+      "_check-BtxYxuXV.js",
+      "_search-picker-WtbUvX1m.js",
+      "_search-CXzz9I-k.js",
+      "_textarea-2aTb23Cv.js",
+      "_OperatorField-CsiF-PmR.js",
+      "_people-Dsk_iCHl.js",
+      "_VetField-CPB7GpmM.js",
+      "_StockPicker-BG1qhAvO.js",
+      "_feeding-BKm8rDF1.js",
+      "_plus-B3uX4318.js",
+      "_EventDate-CNmdQnyJ.js",
+      "_posting-day-B80NGFHR.js",
+      "_use-save-shortcut-BSwKjm1E.js",
+      "_vets-7wKSlqGD.js"
     ]
   },
   "src/pages/HealthCases.tsx": {
-    "file": "chunks/HealthCases-BcwKb7KZ.js",
+    "file": "chunks/HealthCases-B-LPVNwK.js",
     "name": "HealthCases",
     "src": "src/pages/HealthCases.tsx",
     "isDynamicEntry": true,
     "imports": [
       "index.html",
-      "_PhotoStrip-BOGsNt7B.js",
-      "_EventDate-D5pPletO.js",
-      "_label-C__U7FpP.js",
-      "_picker-BsV__lEL.js",
-      "_textarea-DqjzAh0H.js",
-      "_health-gmEtnEM0.js",
-      "_DatePicker-BVPgFltv.js",
-      "_Figure-BRev5kIy.js",
-      "_RefreshButton-D-Bu5WhI.js",
-      "_input-BN0Lm12W.js",
-      "_tabs-BagydqVZ.js",
-      "_search-CY84nN3k.js",
-      "_dialog-BvO0SUwI.js",
-      "_index-C6MAHDfp.js",
-      "_chevron-right-BpKt8N-e.js",
-      "_posting-day-qaQdnbKm.js",
-      "_select--TDmLB79.js",
-      "_chevron-down-D_BAcWJn.js",
-      "_check-DJv2wslx.js",
-      "_calendar-Ckg4btKL.js",
-      "_popover-BzzF-SIP.js"
+      "_dialog-CO3JIPrH.js",
+      "_photos-BVN7ecxU.js",
+      "_chevron-left-KcEEzWLq.js",
+      "_chevron-right-Did8q-00.js",
+      "_EventDate-CNmdQnyJ.js",
+      "_label-Qu3qICr6.js",
+      "_picker-DpqZoCQH.js",
+      "_textarea-2aTb23Cv.js",
+      "_health-BB_-eXsi.js",
+      "_DatePicker-DL-bS-Pm.js",
+      "_Figure-K-n0UUL8.js",
+      "_RefreshButton-gRdyY5og.js",
+      "_input-DZAWzVB5.js",
+      "_tabs-CtMHa-02.js",
+      "_search-CXzz9I-k.js",
+      "_index-DaknSd8L.js",
+      "_posting-day-B80NGFHR.js",
+      "_select-6nq8YWHK.js",
+      "_chevron-down-B3YovOLi.js",
+      "_check-BtxYxuXV.js",
+      "_calendar-BE0xRUlZ.js",
+      "_popover-Bii-C8kl.js"
     ]
   },
   "src/pages/HealthDashboard.tsx": {
-    "file": "chunks/HealthDashboard-DBp4Yvxn.js",
+    "file": "chunks/HealthDashboard-DX8KQRsj.js",
     "name": "HealthDashboard",
     "src": "src/pages/HealthDashboard.tsx",
     "isDynamicEntry": true,
     "imports": [
       "index.html",
-      "_Figure-BRev5kIy.js",
-      "_RefreshButton-D-Bu5WhI.js",
-      "_health-gmEtnEM0.js"
+      "_Figure-K-n0UUL8.js",
+      "_RefreshButton-gRdyY5og.js",
+      "_health-BB_-eXsi.js"
     ]
   },
   "src/pages/Herds.tsx": {
-    "file": "chunks/Herds-Dg1Pif0p.js",
+    "file": "chunks/Herds-DiKtnwUf.js",
     "name": "Herds",
     "src": "src/pages/Herds.tsx",
     "isDynamicEntry": true,
     "imports": [
       "index.html",
-      "_AnimalSearch-BIHPFBDd.js",
-      "_DatePicker-BVPgFltv.js",
-      "_Figure-BRev5kIy.js",
-      "_RefreshButton-D-Bu5WhI.js",
-      "_input-BN0Lm12W.js",
-      "_label-C__U7FpP.js",
-      "_picker-BsV__lEL.js",
-      "_culling-B402qFC9.js",
-      "_herds-DB1JWGWM.js",
-      "_OperatorField-BFluAruq.js",
-      "_check-DJv2wslx.js",
-      "_search-CY84nN3k.js",
-      "_chevron-right-BpKt8N-e.js",
-      "_calendar-Ckg4btKL.js",
-      "_popover-BzzF-SIP.js",
-      "_index-C6MAHDfp.js",
-      "_select--TDmLB79.js",
-      "_chevron-down-D_BAcWJn.js",
-      "_people-DakM9ic_.js"
+      "_AnimalSearch-9ft-i132.js",
+      "_DatePicker-DL-bS-Pm.js",
+      "_Figure-K-n0UUL8.js",
+      "_RefreshButton-gRdyY5og.js",
+      "_input-DZAWzVB5.js",
+      "_label-Qu3qICr6.js",
+      "_picker-DpqZoCQH.js",
+      "_culling-BHiNsT5e.js",
+      "_herds-2PaCupPf.js",
+      "_OperatorField-CsiF-PmR.js",
+      "_check-BtxYxuXV.js",
+      "_search-CXzz9I-k.js",
+      "_chevron-right-Did8q-00.js",
+      "_calendar-BE0xRUlZ.js",
+      "_chevron-left-KcEEzWLq.js",
+      "_popover-Bii-C8kl.js",
+      "_index-DaknSd8L.js",
+      "_select-6nq8YWHK.js",
+      "_chevron-down-B3YovOLi.js",
+      "_people-Dsk_iCHl.js"
     ]
   },
   "src/pages/Husbandry.tsx": {
-    "file": "chunks/Husbandry-SbjvxHYh.js",
+    "file": "chunks/Husbandry-AxdlV__y.js",
     "name": "Husbandry",
     "src": "src/pages/Husbandry.tsx",
     "isDynamicEntry": true,
     "imports": [
       "index.html",
-      "_EventDate-D5pPletO.js",
-      "_StockPicker-Crzg-YQ6.js",
-      "_OperatorField-BFluAruq.js",
-      "_VetField-NLzhDWyC.js",
-      "_RefreshButton-D-Bu5WhI.js",
-      "_TargetPicker-CwtAJz6q.js",
-      "_input-BN0Lm12W.js",
-      "_label-C__U7FpP.js",
-      "_picker-BsV__lEL.js",
-      "_textarea-DqjzAh0H.js",
-      "_events-BRJpoaUt.js",
-      "_vets-Cf2seTAa.js",
-      "_use-save-shortcut-5fJUDbXN.js",
-      "_DatePicker-BVPgFltv.js",
-      "_calendar-Ckg4btKL.js",
-      "_chevron-right-BpKt8N-e.js",
-      "_popover-BzzF-SIP.js",
-      "_index-C6MAHDfp.js",
-      "_posting-day-qaQdnbKm.js",
-      "_search-picker-DmW3MWm0.js",
-      "_chevron-down-D_BAcWJn.js",
-      "_search-CY84nN3k.js",
-      "_feeding-Bt1LOOpz.js",
-      "_plus-Bar4QlKY.js",
-      "_people-DakM9ic_.js",
-      "_check-DJv2wslx.js",
-      "_check-circle-CSQcEJ9i.js",
-      "_select--TDmLB79.js"
+      "_EventDate-CNmdQnyJ.js",
+      "_StockPicker-BG1qhAvO.js",
+      "_OperatorField-CsiF-PmR.js",
+      "_VetField-CPB7GpmM.js",
+      "_RefreshButton-gRdyY5og.js",
+      "_TargetPicker-B8iL7Wa5.js",
+      "_input-DZAWzVB5.js",
+      "_label-Qu3qICr6.js",
+      "_picker-DpqZoCQH.js",
+      "_textarea-2aTb23Cv.js",
+      "_events-X0v_5b8r.js",
+      "_vets-7wKSlqGD.js",
+      "_use-save-shortcut-BSwKjm1E.js",
+      "_DatePicker-DL-bS-Pm.js",
+      "_calendar-BE0xRUlZ.js",
+      "_chevron-left-KcEEzWLq.js",
+      "_chevron-right-Did8q-00.js",
+      "_popover-Bii-C8kl.js",
+      "_index-DaknSd8L.js",
+      "_posting-day-B80NGFHR.js",
+      "_search-picker-WtbUvX1m.js",
+      "_chevron-down-B3YovOLi.js",
+      "_search-CXzz9I-k.js",
+      "_feeding-BKm8rDF1.js",
+      "_plus-B3uX4318.js",
+      "_people-Dsk_iCHl.js",
+      "_check-BtxYxuXV.js",
+      "_check-circle-BlFMH4nB.js",
+      "_select-6nq8YWHK.js"
     ]
   },
   "src/pages/Insights.tsx": {
-    "file": "chunks/Insights-BCdhgIwE.js",
+    "file": "chunks/Insights-BjSsC2m_.js",
     "name": "Insights",
     "src": "src/pages/Insights.tsx",
     "isDynamicEntry": true,
     "imports": [
       "index.html",
-      "_BackdatedBadge-CmetiICF.js",
-      "_Figure-BRev5kIy.js",
-      "_ScrollTable-6ekZmUio.js",
-      "_RefreshButton-D-Bu5WhI.js",
-      "_input-BN0Lm12W.js",
-      "_events-BRJpoaUt.js"
+      "_BackdatedBadge-1529lEBt.js",
+      "_Figure-K-n0UUL8.js",
+      "_ScrollTable-DW08DomX.js",
+      "_RefreshButton-gRdyY5og.js",
+      "_input-DZAWzVB5.js",
+      "_events-X0v_5b8r.js"
     ]
   },
-  "src/pages/LossScenarios.tsx": {
-    "file": "chunks/LossScenarios-DOHZvDB-.js",
-    "name": "LossScenarios",
-    "src": "src/pages/LossScenarios.tsx",
+  "src/pages/Insurance.tsx": {
+    "file": "chunks/Insurance-DtkPKJrw.js",
+    "name": "Insurance",
+    "src": "src/pages/Insurance.tsx",
     "isDynamicEntry": true,
     "imports": [
       "index.html",
-      "_dialog-BvO0SUwI.js",
-      "_input-BN0Lm12W.js",
-      "_label-C__U7FpP.js",
-      "_losses-DvJrre1F.js",
-      "_RefreshButton-D-Bu5WhI.js",
-      "_plus-Bar4QlKY.js",
-      "_index-C6MAHDfp.js"
+      "_CoverDialog-B-Sts6Gj.js",
+      "_RefreshButton-gRdyY5og.js",
+      "_dialog-CO3JIPrH.js",
+      "_index-DaknSd8L.js",
+      "_input-DZAWzVB5.js",
+      "_label-Qu3qICr6.js"
     ]
   },
   "src/pages/Milking.tsx": {
-    "file": "chunks/Milking-96t24jRk.js",
+    "file": "chunks/Milking-D-R99eCB.js",
     "name": "Milking",
     "src": "src/pages/Milking.tsx",
     "isDynamicEntry": true,
     "imports": [
       "index.html",
-      "_MilkCharts-Dx9wh2dG.js",
-      "_table-Bo4QsN1A.js",
-      "_Figure-BRev5kIy.js",
-      "_input-BN0Lm12W.js",
-      "_label-C__U7FpP.js",
-      "_select--TDmLB79.js",
-      "_loader-circle-BHmJ3j-5.js",
-      "_RefreshButton-D-Bu5WhI.js",
-      "_DatePicker-BVPgFltv.js",
-      "_calendar-Ckg4btKL.js",
-      "_chevron-right-BpKt8N-e.js",
-      "_popover-BzzF-SIP.js",
-      "_index-C6MAHDfp.js",
-      "_switch-X0Kh5PdR.js",
-      "_posting-day-qaQdnbKm.js",
-      "_chevron-down-D_BAcWJn.js",
-      "_check-DJv2wslx.js"
+      "_MilkCharts-TuI7ADdS.js",
+      "_input-DZAWzVB5.js",
+      "_table-BnPtlHsu.js",
+      "_Figure-K-n0UUL8.js",
+      "_label-Qu3qICr6.js",
+      "_select-6nq8YWHK.js",
+      "_quality-B92uBKgG.js",
+      "_loader-circle-BUjj61Zh.js",
+      "_RefreshButton-gRdyY5og.js",
+      "_DatePicker-DL-bS-Pm.js",
+      "_calendar-BE0xRUlZ.js",
+      "_chevron-left-KcEEzWLq.js",
+      "_chevron-right-Did8q-00.js",
+      "_popover-Bii-C8kl.js",
+      "_index-DaknSd8L.js",
+      "_switch-DkpnZBmH.js",
+      "_posting-day-B80NGFHR.js",
+      "_chevron-down-B3YovOLi.js",
+      "_check-BtxYxuXV.js"
     ]
   },
   "src/pages/Movement.tsx": {
-    "file": "chunks/Movement-D81GZ9vT.js",
+    "file": "chunks/Movement-B7nn4am1.js",
     "name": "Movement",
     "src": "src/pages/Movement.tsx",
     "isDynamicEntry": true,
     "imports": [
       "index.html",
-      "_EventDate-D5pPletO.js",
-      "_Figure-BRev5kIy.js",
-      "_RefreshButton-D-Bu5WhI.js",
-      "_check-circle-CSQcEJ9i.js",
-      "_OperatorField-BFluAruq.js",
-      "_input-BN0Lm12W.js",
-      "_label-C__U7FpP.js",
-      "_picker-BsV__lEL.js",
-      "_tabs-BagydqVZ.js",
-      "_textarea-DqjzAh0H.js",
-      "_events-BRJpoaUt.js",
-      "_arrow-right-qts48BgE.js",
-      "_clock-BrsXKria.js",
-      "_search-CY84nN3k.js",
-      "_DatePicker-BVPgFltv.js",
-      "_calendar-Ckg4btKL.js",
-      "_chevron-right-BpKt8N-e.js",
-      "_popover-BzzF-SIP.js",
-      "_index-C6MAHDfp.js",
-      "_posting-day-qaQdnbKm.js",
-      "_check-DJv2wslx.js",
-      "_people-DakM9ic_.js",
-      "_select--TDmLB79.js",
-      "_chevron-down-D_BAcWJn.js"
+      "_EventDate-CNmdQnyJ.js",
+      "_Figure-K-n0UUL8.js",
+      "_RefreshButton-gRdyY5og.js",
+      "_check-circle-BlFMH4nB.js",
+      "_OperatorField-CsiF-PmR.js",
+      "_input-DZAWzVB5.js",
+      "_label-Qu3qICr6.js",
+      "_picker-DpqZoCQH.js",
+      "_tabs-CtMHa-02.js",
+      "_textarea-2aTb23Cv.js",
+      "_events-X0v_5b8r.js",
+      "_arrow-right-CN5x2XKX.js",
+      "_clock-BfnFetBe.js",
+      "_search-CXzz9I-k.js",
+      "_DatePicker-DL-bS-Pm.js",
+      "_calendar-BE0xRUlZ.js",
+      "_chevron-left-KcEEzWLq.js",
+      "_chevron-right-Did8q-00.js",
+      "_popover-Bii-C8kl.js",
+      "_index-DaknSd8L.js",
+      "_posting-day-B80NGFHR.js",
+      "_check-BtxYxuXV.js",
+      "_people-Dsk_iCHl.js",
+      "_select-6nq8YWHK.js",
+      "_chevron-down-B3YovOLi.js"
     ]
   },
   "src/pages/Notifications.tsx": {
-    "file": "chunks/Notifications-XHDW-SKN.js",
+    "file": "chunks/Notifications-B8f22ff5.js",
     "name": "Notifications",
     "src": "src/pages/Notifications.tsx",
     "isDynamicEntry": true,
     "imports": [
       "index.html",
-      "_loader-circle-BHmJ3j-5.js",
-      "_check-DJv2wslx.js"
+      "_loader-circle-BUjj61Zh.js",
+      "_check-BtxYxuXV.js"
     ]
   },
   "src/pages/Procurement.tsx": {
-    "file": "chunks/Procurement-D7Cr5YSU.js",
+    "file": "chunks/Procurement-D2b-y7IJ.js",
     "name": "Procurement",
     "src": "src/pages/Procurement.tsx",
     "isDynamicEntry": true,
     "imports": [
       "index.html",
-      "_DatePicker-BVPgFltv.js",
-      "_Figure-BRev5kIy.js",
-      "_RefreshButton-D-Bu5WhI.js",
-      "_input-BN0Lm12W.js",
-      "_label-C__U7FpP.js",
-      "_projection-B6QJrRod.js",
-      "_calendar-Ckg4btKL.js",
-      "_chevron-right-BpKt8N-e.js",
-      "_popover-BzzF-SIP.js",
-      "_index-C6MAHDfp.js"
+      "_DatePicker-DL-bS-Pm.js",
+      "_Figure-K-n0UUL8.js",
+      "_RefreshButton-gRdyY5og.js",
+      "_input-DZAWzVB5.js",
+      "_label-Qu3qICr6.js",
+      "_projection-BALLV3dY.js",
+      "_calendar-BE0xRUlZ.js",
+      "_chevron-left-KcEEzWLq.js",
+      "_chevron-right-Did8q-00.js",
+      "_popover-Bii-C8kl.js",
+      "_index-DaknSd8L.js"
     ]
   },
   "src/pages/Quality.tsx": {
-    "file": "chunks/Quality-CiTHj9jW.js",
+    "file": "chunks/Quality-BI9qysIe.js",
     "name": "Quality",
     "src": "src/pages/Quality.tsx",
     "isDynamicEntry": true,
     "imports": [
       "index.html",
-      "_Figure-BRev5kIy.js",
-      "_ScrollTable-6ekZmUio.js",
-      "_RefreshButton-D-Bu5WhI.js",
-      "_input-BN0Lm12W.js",
-      "_label-C__U7FpP.js",
-      "_picker-BsV__lEL.js",
-      "_MilkCharts-Dx9wh2dG.js",
-      "_select--TDmLB79.js",
-      "_index-C6MAHDfp.js",
-      "_chevron-down-D_BAcWJn.js",
-      "_check-DJv2wslx.js"
+      "_Figure-K-n0UUL8.js",
+      "_ScrollTable-DW08DomX.js",
+      "_RefreshButton-gRdyY5og.js",
+      "_input-DZAWzVB5.js",
+      "_label-Qu3qICr6.js",
+      "_picker-DpqZoCQH.js",
+      "_quality-B92uBKgG.js",
+      "_MilkCharts-TuI7ADdS.js",
+      "_select-6nq8YWHK.js",
+      "_index-DaknSd8L.js",
+      "_chevron-down-B3YovOLi.js",
+      "_check-BtxYxuXV.js"
     ]
   },
   "src/pages/RationEditor.tsx": {
-    "file": "chunks/RationEditor-BNNxa5xw.js",
+    "file": "chunks/RationEditor-uLyQ2XOw.js",
     "name": "RationEditor",
     "src": "src/pages/RationEditor.tsx",
     "isDynamicEntry": true,
     "imports": [
       "index.html",
-      "_Figure-BRev5kIy.js",
-      "_RefreshButton-D-Bu5WhI.js",
-      "_input-BN0Lm12W.js",
-      "_label-C__U7FpP.js",
-      "_picker-BsV__lEL.js",
-      "_use-save-shortcut-5fJUDbXN.js",
-      "_herds-DB1JWGWM.js",
-      "_plus-Bar4QlKY.js",
-      "_select--TDmLB79.js",
-      "_index-C6MAHDfp.js",
-      "_chevron-down-D_BAcWJn.js",
-      "_check-DJv2wslx.js"
+      "_Figure-K-n0UUL8.js",
+      "_RefreshButton-gRdyY5og.js",
+      "_input-DZAWzVB5.js",
+      "_label-Qu3qICr6.js",
+      "_picker-DpqZoCQH.js",
+      "_use-save-shortcut-BSwKjm1E.js",
+      "_herds-2PaCupPf.js",
+      "_plus-B3uX4318.js",
+      "_select-6nq8YWHK.js",
+      "_index-DaknSd8L.js",
+      "_chevron-down-B3YovOLi.js",
+      "_check-BtxYxuXV.js"
     ]
   },
   "src/pages/Rations.tsx": {
-    "file": "chunks/Rations-DlPvfPFN.js",
+    "file": "chunks/Rations-CUdseV-8.js",
     "name": "Rations",
     "src": "src/pages/Rations.tsx",
     "isDynamicEntry": true,
     "imports": [
       "index.html",
-      "_Figure-BRev5kIy.js",
-      "_DatePicker-BVPgFltv.js",
-      "_RefreshButton-D-Bu5WhI.js",
+      "_Figure-K-n0UUL8.js",
+      "_DatePicker-DL-bS-Pm.js",
+      "_RefreshButton-gRdyY5og.js",
       "_header-controls-BLwcsoR-.js",
-      "_select--TDmLB79.js",
-      "_chevron-down-D_BAcWJn.js",
-      "_chevron-right-BpKt8N-e.js",
-      "_calendar-Ckg4btKL.js",
-      "_popover-BzzF-SIP.js",
-      "_index-C6MAHDfp.js",
-      "_check-DJv2wslx.js"
+      "_select-6nq8YWHK.js",
+      "_chevron-down-B3YovOLi.js",
+      "_chevron-right-Did8q-00.js",
+      "_calendar-BE0xRUlZ.js",
+      "_chevron-left-KcEEzWLq.js",
+      "_popover-Bii-C8kl.js",
+      "_index-DaknSd8L.js",
+      "_check-BtxYxuXV.js"
     ]
   },
   "src/pages/Settings.tsx": {
-    "file": "chunks/Settings-BRTnPqwJ.js",
+    "file": "chunks/Settings-C6up6Uln.js",
     "name": "Settings",
     "src": "src/pages/Settings.tsx",
     "isDynamicEntry": true,
     "imports": [
       "index.html",
-      "_loader-circle-BHmJ3j-5.js",
-      "_switch-X0Kh5PdR.js",
-      "_input-BN0Lm12W.js",
-      "_chevron-down-D_BAcWJn.js",
-      "_check-DJv2wslx.js",
-      "_picker-BsV__lEL.js",
-      "_arrow-up-D6QgICSW.js",
-      "_plus-Bar4QlKY.js",
-      "_label-C__U7FpP.js",
-      "_textarea-DqjzAh0H.js",
-      "_tabs-BagydqVZ.js",
-      "_select--TDmLB79.js",
-      "_index-C6MAHDfp.js"
+      "_loader-circle-BUjj61Zh.js",
+      "_switch-DkpnZBmH.js",
+      "_shield-alert--xQs6SWG.js",
+      "_input-DZAWzVB5.js",
+      "_chevron-down-B3YovOLi.js",
+      "_check-BtxYxuXV.js",
+      "_picker-DpqZoCQH.js",
+      "_arrow-up-DOVmWUJA.js",
+      "_plus-B3uX4318.js",
+      "_label-Qu3qICr6.js",
+      "_textarea-2aTb23Cv.js",
+      "_tabs-CtMHa-02.js",
+      "_select-6nq8YWHK.js",
+      "_index-DaknSd8L.js"
     ]
   },
   "src/pages/Sires.tsx": {
-    "file": "chunks/Sires-_e-vE6DP.js",
+    "file": "chunks/Sires-BKW4jb0e.js",
     "name": "Sires",
     "src": "src/pages/Sires.tsx",
     "isDynamicEntry": true,
     "imports": [
       "index.html",
-      "_RefreshButton-D-Bu5WhI.js",
-      "_SireDialog-CmHtavTu.js",
-      "_input-BN0Lm12W.js",
-      "_label-C__U7FpP.js",
-      "_search-CY84nN3k.js",
-      "_plus-Bar4QlKY.js",
-      "_dialog-BvO0SUwI.js",
-      "_index-C6MAHDfp.js",
-      "_search-picker-DmW3MWm0.js",
-      "_popover-BzzF-SIP.js",
-      "_chevron-down-D_BAcWJn.js",
-      "_animals-api-Bj60GGQ1.js"
+      "_RefreshButton-gRdyY5og.js",
+      "_SireDialog-DTXtcPkV.js",
+      "_input-DZAWzVB5.js",
+      "_label-Qu3qICr6.js",
+      "_search-CXzz9I-k.js",
+      "_plus-B3uX4318.js",
+      "_dialog-CO3JIPrH.js",
+      "_index-DaknSd8L.js",
+      "_search-picker-WtbUvX1m.js",
+      "_popover-Bii-C8kl.js",
+      "_chevron-down-B3YovOLi.js",
+      "_animals-api-DKGkSEVt.js"
     ]
   },
   "src/pages/Stock.tsx": {
-    "file": "chunks/Stock-CxGGpt6T.js",
+    "file": "chunks/Stock-CI-RMlWJ.js",
     "name": "Stock",
     "src": "src/pages/Stock.tsx",
     "isDynamicEntry": true,
     "imports": [
       "index.html",
-      "_Figure-BRev5kIy.js",
-      "_RefreshButton-D-Bu5WhI.js",
+      "_Figure-K-n0UUL8.js",
+      "_RefreshButton-gRdyY5og.js",
       "_header-controls-BLwcsoR-.js",
-      "_input-BN0Lm12W.js",
-      "_select--TDmLB79.js",
-      "_search-CY84nN3k.js",
-      "_index-C6MAHDfp.js",
-      "_chevron-down-D_BAcWJn.js",
-      "_check-DJv2wslx.js"
+      "_input-DZAWzVB5.js",
+      "_select-6nq8YWHK.js",
+      "_search-CXzz9I-k.js",
+      "_index-DaknSd8L.js",
+      "_chevron-down-B3YovOLi.js",
+      "_check-BtxYxuXV.js"
     ]
   },
   "src/pages/Transactions.tsx": {
-    "file": "chunks/Transactions-C8705fF9.js",
+    "file": "chunks/Transactions-DSSDB-o8.js",
     "name": "Transactions",
     "src": "src/pages/Transactions.tsx",
     "isDynamicEntry": true,
     "imports": [
       "index.html",
-      "_BackdatedBadge-CmetiICF.js",
-      "_RefreshButton-D-Bu5WhI.js",
-      "_calendar-Ckg4btKL.js",
-      "_posting-day-qaQdnbKm.js",
-      "_loader-circle-BHmJ3j-5.js",
-      "_chevron-right-BpKt8N-e.js"
+      "_BackdatedBadge-1529lEBt.js",
+      "_RefreshButton-gRdyY5og.js",
+      "_calendar-BE0xRUlZ.js",
+      "_posting-day-B80NGFHR.js",
+      "_loader-circle-BUjj61Zh.js",
+      "_chevron-left-KcEEzWLq.js",
+      "_chevron-right-Did8q-00.js"
     ]
   },
   "src/pages/Treatment.tsx": {
-    "file": "chunks/Treatment-CxlNu0_t.js",
+    "file": "chunks/Treatment-BGIe3D5C.js",
     "name": "Treatment",
     "src": "src/pages/Treatment.tsx",
     "isDynamicEntry": true,
     "imports": [
       "index.html",
-      "_AnimalSearch-BIHPFBDd.js",
-      "_EventDate-D5pPletO.js",
-      "_StockPicker-Crzg-YQ6.js",
-      "_OperatorField-BFluAruq.js",
-      "_VetField-NLzhDWyC.js",
-      "_RefreshButton-D-Bu5WhI.js",
-      "_input-BN0Lm12W.js",
-      "_label-C__U7FpP.js",
-      "_picker-BsV__lEL.js",
-      "_events-BRJpoaUt.js",
-      "_health-gmEtnEM0.js",
-      "_vets-Cf2seTAa.js",
-      "_use-save-shortcut-5fJUDbXN.js",
-      "_search-CY84nN3k.js",
-      "_chevron-right-BpKt8N-e.js",
-      "_DatePicker-BVPgFltv.js",
-      "_calendar-Ckg4btKL.js",
-      "_popover-BzzF-SIP.js",
-      "_index-C6MAHDfp.js",
-      "_posting-day-qaQdnbKm.js",
-      "_search-picker-DmW3MWm0.js",
-      "_chevron-down-D_BAcWJn.js",
-      "_feeding-Bt1LOOpz.js",
-      "_plus-Bar4QlKY.js",
-      "_people-DakM9ic_.js",
-      "_check-DJv2wslx.js",
-      "_select--TDmLB79.js"
+      "_AnimalSearch-9ft-i132.js",
+      "_EventDate-CNmdQnyJ.js",
+      "_StockPicker-BG1qhAvO.js",
+      "_OperatorField-CsiF-PmR.js",
+      "_VetField-CPB7GpmM.js",
+      "_RefreshButton-gRdyY5og.js",
+      "_input-DZAWzVB5.js",
+      "_label-Qu3qICr6.js",
+      "_picker-DpqZoCQH.js",
+      "_events-X0v_5b8r.js",
+      "_health-BB_-eXsi.js",
+      "_vets-7wKSlqGD.js",
+      "_use-save-shortcut-BSwKjm1E.js",
+      "_search-CXzz9I-k.js",
+      "_chevron-right-Did8q-00.js",
+      "_DatePicker-DL-bS-Pm.js",
+      "_calendar-BE0xRUlZ.js",
+      "_chevron-left-KcEEzWLq.js",
+      "_popover-Bii-C8kl.js",
+      "_index-DaknSd8L.js",
+      "_posting-day-B80NGFHR.js",
+      "_search-picker-WtbUvX1m.js",
+      "_chevron-down-B3YovOLi.js",
+      "_feeding-BKm8rDF1.js",
+      "_plus-B3uX4318.js",
+      "_people-Dsk_iCHl.js",
+      "_check-BtxYxuXV.js",
+      "_select-6nq8YWHK.js"
     ]
   },
   "src/pages/Vets.tsx": {
-    "file": "chunks/Vets-BDINW9x5.js",
+    "file": "chunks/Vets-Bqi1BcSR.js",
     "name": "Vets",
     "src": "src/pages/Vets.tsx",
     "isDynamicEntry": true,
     "imports": [
       "index.html",
-      "_RefreshButton-D-Bu5WhI.js",
-      "_input-BN0Lm12W.js",
-      "_label-C__U7FpP.js",
-      "_picker-BsV__lEL.js",
-      "_dialog-BvO0SUwI.js",
-      "_people-DakM9ic_.js",
-      "_vets-Cf2seTAa.js",
-      "_search-CY84nN3k.js",
-      "_plus-Bar4QlKY.js",
-      "_select--TDmLB79.js",
-      "_index-C6MAHDfp.js",
-      "_chevron-down-D_BAcWJn.js",
-      "_check-DJv2wslx.js"
+      "_RefreshButton-gRdyY5og.js",
+      "_input-DZAWzVB5.js",
+      "_label-Qu3qICr6.js",
+      "_picker-DpqZoCQH.js",
+      "_dialog-CO3JIPrH.js",
+      "_people-Dsk_iCHl.js",
+      "_vets-7wKSlqGD.js",
+      "_search-CXzz9I-k.js",
+      "_plus-B3uX4318.js",
+      "_select-6nq8YWHK.js",
+      "_index-DaknSd8L.js",
+      "_chevron-down-B3YovOLi.js",
+      "_check-BtxYxuXV.js"
     ]
   },
   "src/pages/Weights.tsx": {
-    "file": "chunks/Weights-Bx-rjf41.js",
+    "file": "chunks/Weights-DqS3oI0R.js",
     "name": "Weights",
     "src": "src/pages/Weights.tsx",
     "isDynamicEntry": true,
     "imports": [
       "index.html",
-      "_EventDate-D5pPletO.js",
-      "_ScrollTable-6ekZmUio.js",
-      "_OperatorField-BFluAruq.js",
-      "_RefreshButton-D-Bu5WhI.js",
-      "_TargetPicker-CwtAJz6q.js",
-      "_input-BN0Lm12W.js",
-      "_label-C__U7FpP.js",
-      "_picker-BsV__lEL.js",
-      "_events-BRJpoaUt.js",
-      "_use-save-shortcut-5fJUDbXN.js",
-      "_DatePicker-BVPgFltv.js",
-      "_calendar-Ckg4btKL.js",
-      "_chevron-right-BpKt8N-e.js",
-      "_popover-BzzF-SIP.js",
-      "_index-C6MAHDfp.js",
-      "_posting-day-qaQdnbKm.js",
-      "_people-DakM9ic_.js",
-      "_search-CY84nN3k.js",
-      "_check-DJv2wslx.js",
-      "_check-circle-CSQcEJ9i.js",
-      "_select--TDmLB79.js",
-      "_chevron-down-D_BAcWJn.js"
+      "_EventDate-CNmdQnyJ.js",
+      "_ScrollTable-DW08DomX.js",
+      "_OperatorField-CsiF-PmR.js",
+      "_RefreshButton-gRdyY5og.js",
+      "_TargetPicker-B8iL7Wa5.js",
+      "_input-DZAWzVB5.js",
+      "_label-Qu3qICr6.js",
+      "_picker-DpqZoCQH.js",
+      "_events-X0v_5b8r.js",
+      "_use-save-shortcut-BSwKjm1E.js",
+      "_DatePicker-DL-bS-Pm.js",
+      "_calendar-BE0xRUlZ.js",
+      "_chevron-left-KcEEzWLq.js",
+      "_chevron-right-Did8q-00.js",
+      "_popover-Bii-C8kl.js",
+      "_index-DaknSd8L.js",
+      "_posting-day-B80NGFHR.js",
+      "_people-Dsk_iCHl.js",
+      "_search-CXzz9I-k.js",
+      "_check-BtxYxuXV.js",
+      "_check-circle-BlFMH4nB.js",
+      "_select-6nq8YWHK.js",
+      "_chevron-down-B3YovOLi.js"
     ]
   },
   "style.css": {
-    "file": "livestock-oYTNMTJE.css",
+    "file": "livestock-BlR0OnCr.css",
     "src": "style.css"
   }
 }
