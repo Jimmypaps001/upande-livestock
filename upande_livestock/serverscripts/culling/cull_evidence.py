@@ -87,7 +87,8 @@ def cull_evidence(animal=None):
 		else:
 			case = f"She is below the herd on {below} of {measured} measures."
 
-		claim = _open_policy(animal)
+		cover = _cover(animal)
+		insured = cover["state"] in ("insured", "expiring")
 		return {
 			"ok": True,
 			"animal": her.name,
@@ -102,9 +103,9 @@ def cull_evidence(animal=None):
 			"book_value": _book_value(her.asset_link),
 			"is_capitalised": bool(her.is_capitalised),
 			"asset": her.asset_link,
-			"policy": claim,
+			"policy": {"insurer": cover.get("insurer")} if insured else None,
 			# Upande Asset cover decides whether the Claim route is offered.
-			"cover": _cover(animal),
+			"cover": {"state": cover["state"], "sumInsured": cover.get("sumInsured")},
 		}
 
 	return run(go, "livestock cull_evidence failed")
@@ -124,21 +125,7 @@ def _book_value(asset):
 	return flt(get_asset_value_after_depreciation(asset))
 
 
-def _open_policy(animal):
-	"""A policy covering her today, if there is one.
-
-	Read at the moment of raising rather than at the moment of death, so the
-	person proposing knows there is a claim to make before they choose a flow.
-	By its dates, the way the claim itself is judged: nothing ever marks a
-	policy Expired, so `status = Active` alone showed lapsed cover as live.
-	"""
-	from upande_livestock.serverscripts.common.claim_draft import covering_policy
-
-	return covering_policy(animal, None)
-
-
 def _cover(animal):
 	from upande_livestock.serverscripts.common import asset_cover
 
-	c = asset_cover.cover_for_animal(animal)
-	return {"state": c["state"], "sumInsured": c.get("sumInsured")}
+	return asset_cover.cover_for_animal(animal)

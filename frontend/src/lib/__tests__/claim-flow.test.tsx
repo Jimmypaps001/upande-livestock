@@ -38,7 +38,7 @@ vi.mock("@/lib/frappe", async () => {
     call: vi.fn(async (method?: string, args?: Record<string, unknown>) => {
       sent.push({ method: method ?? "", args: args ?? {} });
       if (method?.includes("cull_board")) {
-        return { ok: true, animals: [], cases, flagged: [], recent: [], open_claims: [], counts: stats };
+        return { ok: true, animals: [], cases, flagged: [], recent: [], counts: stats };
       }
       if (method?.includes("disposal_claims")) {
         return {

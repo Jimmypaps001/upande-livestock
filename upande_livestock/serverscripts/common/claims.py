@@ -336,3 +336,56 @@ def claim_row(claim_name):
 	c["missing_documents"] = missing_documents(claim_name)
 	c["url"] = get_url_to_form("Insurance Claim", claim_name)
 	return c
+
+
+# --- a recorded death -------------------------------------------------------
+
+
+def open_case_for_death(animal, cause, when, cover=None, remarks=None, vet=None):
+	"""An insured animal died: put her death in front of the Accountant as a Claim case.
+
+	There is one way to claim, the Claim case (route B): the death is confirmed and the Livestock
+	Accountant raises the claim. An open Claim case for her is attached to (moved on from Awaiting
+	Claim to Death Confirmed, cause and date written); otherwise one is opened at Death Confirmed.
+	`cover` is her cover read BEFORE her Asset was scrapped. An uninsured animal gets no case (None).
+	"""
+	from frappe.utils import getdate, now_datetime
+
+	existing = open_claim_case(animal)
+	if existing:
+		doc = frappe.get_doc("Livestock Disposal", existing)
+		changes = {}
+		if doc.custom_review_status == culling.AWAITING_CLAIM:
+			changes = {"custom_review_status": culling.DEATH_CONFIRMED, "custom_death_cause": cause,
+			           "disposal_date": getdate(when or today()), "custom_death_confirmed_by": frappe.session.user,
+			           "custom_death_confirmed_on": now_datetime()}
+		elif not doc.custom_death_cause:
+			changes = {"custom_death_cause": cause}
+		if changes:
+			doc.db_set(changes, update_modified=False)
+		return {"name": existing, "status": changes.get("custom_review_status", doc.custom_review_status),
+		        "existing": True}
+
+	cover = cover or asset_cover.cover_for_animal(animal)
+	if cover.get("state") not in ("insured", "expiring"):
+		return None
+	doc = frappe.new_doc("Livestock Disposal")
+	doc.update({
+		"animal": animal, "animal_name": frappe.db.get_value("Animal", animal, "burn_name") or animal,
+		"disposal_date": getdate(when or today()), "disposal_type": "Condemned",
+		"custom_cull_flow": culling.CLAIM, "custom_review_status": culling.DEATH_CONFIRMED,
+		"custom_evidence": _("Recorded dead ({0}); the insurer is to be claimed.").format(cause),
+		"custom_death_cause": cause, "custom_sum_insured": flt(cover.get("sumInsured")),
+		"reason_details": remarks or None, "vet": vet or None,
+		"custom_death_confirmed_by": frappe.session.user, "custom_death_confirmed_on": now_datetime(),
+	})
+	doc.insert(ignore_permissions=True)
+	return {"name": doc.name, "status": doc.custom_review_status, "existing": False}
+
+
+def open_claim_case(animal):
+	"""Her open Claim case (not rejected, not posted), if she has one."""
+	return frappe.db.exists("Livestock Disposal", {
+		"animal": animal, "docstatus": 0, "custom_cull_flow": culling.CLAIM,
+		"custom_review_status": ["not in", [culling.REJECTED, culling.POSTED]],
+	})

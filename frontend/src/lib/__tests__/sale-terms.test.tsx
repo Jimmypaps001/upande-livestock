@@ -156,7 +156,7 @@ describe("the sale form", () => {
 
 describe("approving a sale on the Culling page", () => {
   const board = {
-    ok: true, animals: [], flagged: [], recent: [], open_claims: [],
+    ok: true, animals: [], flagged: [], recent: [],
     counts: { awaiting_vet: 0, awaiting_approval: 1, ready_to_post: 0, flagged: 0 },
     cases: [{
       name: "ANI-DISP-1", animal: "A057/22", animal_name: "NDAMA", herd: "Lactating group 1", disposal_date: "2026-11-20",

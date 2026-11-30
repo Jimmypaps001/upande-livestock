@@ -207,7 +207,7 @@ export function RaiseCase({
               ? `Book value ${fmt(evidence.book_value)} · asset ${evidence.asset}`
               : "Not capitalised — nothing will be written off."}
             {evidence.policy
-              ? ` · insured with ${evidence.policy.insurer} at ${fmt(evidence.policy.payout_percent ?? 0)}%`
+              ? ` · insured${evidence.policy.insurer ? ` with ${evidence.policy.insurer}` : ""}`
               : ""}
           </p>
         </div>

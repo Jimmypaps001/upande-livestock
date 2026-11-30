@@ -215,16 +215,6 @@ export interface DepartedAnimal {
   payout_amount: number | null;
 }
 
-export interface OpenClaim {
-  name: string;
-  animal: string;
-  policy: string;
-  claim_date: string;
-  cause: string | null;
-  claimed_amount: number;
-  status: string;
-}
-
 export interface FarmAnimal {
   name: string;
   burn_name: string | null;
@@ -240,7 +230,6 @@ export interface CullBoard {
   cases: CullCase[];
   flagged: FlaggedAnimal[];
   recent: DepartedAnimal[];
-  open_claims: OpenClaim[];
   counts: {
     claims?: number;
     awaiting_ceo?: number;
@@ -253,11 +242,7 @@ export interface CullBoard {
 }
 
 export interface Policy {
-  name: string;
   insurer: string | null;
-  payout_percent: number | null;
-  insured_value: number | null;
-  end_date: string | null;
 }
 
 export interface Evidence {

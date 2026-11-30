@@ -54,7 +54,7 @@ const call = vi.fn(async (method?: string) => {
       heads: 11, asset: "ACC-ASS-1" as string | null, purchase_value: 120000,
     };
   }
-  return { ok: true, animals, cases: [], flagged: [], recent: [], open_claims: [], counts: {} };
+  return { ok: true, animals, cases: [], flagged: [], recent: [], counts: {} };
 });
 
 vi.mock("@/lib/frappe", async () => {
@@ -144,7 +144,7 @@ describe("the herds page", () => {
           heads: 12, asset: null as string | null, purchase_value: 0,
         };
       }
-      return { ok: true, animals, cases: [], flagged: [], recent: [], open_claims: [], counts: {} };
+      return { ok: true, animals, cases: [], flagged: [], recent: [], counts: {} };
     });
     draw();
     await waitFor(() => expect(screen.getByText("APIJA")).toBeTruthy());

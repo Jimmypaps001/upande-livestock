@@ -6,7 +6,7 @@
 import frappe
 from frappe import _
 
-from upande_livestock.serverscripts.common import culling
+from upande_livestock.serverscripts.common import claims, culling
 from upande_livestock.serverscripts.common.envelope import as_dict, run
 from upande_livestock.serverscripts.culling.post_cull import post_cull
 from upande_livestock.serverscripts.culling.raise_cull import raise_cull
@@ -52,6 +52,17 @@ def record_mortality(payload):
 				  "and the pattern across a year is the point of recording it. "
 				  "Detail goes in the remarks.")
 			)
+
+		# An insured animal that already has an open Claim case: the death is attached to it
+		# (route B, Death Confirmed) rather than refused as a second open case.
+		animal = (d.get("animal") or "").strip()
+		open_case = claims.open_claim_case(animal) if animal else None
+		if open_case and not frappe.db.get_value("Animal", animal, "disabled"):
+			case = claims.open_case_for_death(
+				animal, cause, d.get("death_cause_date") or d.get("death_date") or d.get("disposal_date"),
+				remarks=d.get("remarks"))
+			return {"ok": True, "name": open_case, "status": case["status"], "animal": animal,
+			        "claim": case, "death_cause": cause}
 
 		raised = raise_cull({
 			"animal": d.get("animal"),

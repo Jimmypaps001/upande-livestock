@@ -21,7 +21,7 @@ vi.mock("@/lib/frappe", async () => {
     ...actual,
     call: vi.fn(async (method?: string, args?: Record<string, unknown>) => {
       if (method?.includes("cull_board")) {
-        return { ok: true, animals, cases: [], flagged: [], recent: [], open_claims: [], counts: { awaiting_vet: 0, awaiting_approval: 0, ready_to_post: 0, flagged: 0 } };
+        return { ok: true, animals, cases: [], flagged: [], recent: [], counts: { awaiting_vet: 0, awaiting_approval: 0, ready_to_post: 0, flagged: 0 } };
       }
       if (method?.includes("cull_evidence")) {
         return args?.animal === "A1/22" ? evidence({ state: "insured", sumInsured: 100000 }) : evidence({ state: "none", sumInsured: null });

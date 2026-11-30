@@ -30,7 +30,7 @@ const payloads: Record<string, unknown> = {
     cases: [],
     flagged: [],
     recent: [],
-    open_claims: [],
+   
     counts: { awaiting_vet: 0, awaiting_approval: 0, ready_to_post: 0, flagged: 0 },
   },
   cull_evidence: {

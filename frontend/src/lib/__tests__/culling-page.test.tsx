@@ -50,16 +50,6 @@ const board = {
     { name: "A101/23", burn_name: "SITA", herd: "Lactating group 2", reason: "Three mastitis cases", marked_on: "2026-09-01", marked_by: "x@y.z" },
   ],
   recent: [],
-  open_claims: [
-    {
-      name: "CLAIM-0001",
-      animal: "A039/26",
-      policy: "POL-1",
-      cause: "Lightning",
-      status: "Submitted",
-      claimed_amount: 80000,
-    },
-  ],
   counts: { awaiting_vet: 1, awaiting_approval: 0, ready_to_post: 0, flagged: 1 },
 };
 

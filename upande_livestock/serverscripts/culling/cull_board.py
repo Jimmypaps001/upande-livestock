@@ -134,7 +134,6 @@ def cull_board(payload=None):
 					culling.AWAITING_CLAIM, culling.CLAIMED, culling.DEATH_CONFIRMED)),
 				"flagged": len(flagged),
 			},
-			"open_claims": _open_claims(),
 		}
 
 	return run(go, "livestock cull_board failed")
@@ -153,20 +152,4 @@ def _animals_on_the_farm():
 		fields=["name", "burn_name", "sex", "current_herd", "breed", "date_of_birth", "image"],
 		order_by="name",
 		limit=2000,
-	)
-
-
-def _open_claims():
-	"""Claims that have been raised and not yet settled.
-
-	Surfaced on the culling screen rather than an accounting one because the
-	person who recorded the death is the person who knows the insurer has gone
-	quiet, and a drafted claim nobody sends is worth exactly nothing.
-	"""
-	return frappe.get_all(
-		"Livestock Insurance Claim",
-		filters={"status": ["in", ("Draft", "Submitted")], "docstatus": ["<", 2]},
-		fields=["name", "animal", "policy", "claim_date", "cause", "claimed_amount", "status"],
-		order_by="claim_date desc",
-		limit=100,
 	)

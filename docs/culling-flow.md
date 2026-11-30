@@ -114,6 +114,9 @@ offered only when Upande Asset says she is under cover). Order and statuses are 
 | Insurance Claimed | Accountant | `settle_disposal_claim` (insurer approved: asset scrapped, claim approved; or rejected) | Awaiting CEO Signature / Rejected |
 | Awaiting CEO Signature | Livestock CEO | `sign_disposal_form` | Posted |
 
+* **A recorded death of an insured animal** (record_mortality / post_cull) opens a Claim case at **Death Confirmed**
+  (or moves her open Claim case there), with the cause and date, waiting for the Accountant. No legacy
+  Livestock Insurance Claim is drafted any more; old ones stay readable. An uninsured death opens nothing.
 * **Claim amount = sum insured - salvage sale**, worked out in `claims.claim_amount`, never typed. No
   salvage: Total Loss for the sum insured. Salvage: an **Impairment** claim for the shortfall, raised by the
   accountant once the CEO approved the salvage value (the invoice total). Impairment is the type Upande Asset

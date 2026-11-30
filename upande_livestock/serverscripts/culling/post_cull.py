@@ -6,7 +6,7 @@
 import frappe
 from frappe import _
 
-from upande_livestock.serverscripts.common import culling
+from upande_livestock.serverscripts.common import asset_cover, claims, culling
 from upande_livestock.serverscripts.common.envelope import as_dict, guard, run
 from upande_livestock.serverscripts.common.events import new_livestock_event
 
@@ -23,7 +23,7 @@ def post_cull(payload):
 
 	The Disposal's own on_submit does the asset posting and the retirement; none
 	of that is repeated here. What this adds is the move, the status, and — for
-	a death on an insured animal — the claim.
+	a death on an insured animal — its Claim case.
 	"""
 
 	def go():
@@ -63,13 +63,15 @@ def post_case(doc, operator=None, signed=False):
 		frappe.throw(_("Say who she was given to. A gift with no recipient is a loss."))
 
 	herd_before = frappe.db.get_value("Animal", doc.animal, "current_herd")
+	# Her cover is read now: posting scraps her Asset, and a scrapped Asset shows no cover.
+	cover = asset_cover.cover_for_animal(doc.animal) if flow == culling.MORTALITY else None
 	moved = _move_to_cull_herd(doc, herd_before, operator)
 
 	doc.flags.cull_posting = True
 	doc.submit()  # posts the asset and retires the animal
 	doc.db_set("custom_review_status", culling.POSTED, update_modified=False)
 
-	claim = _claim_for(doc) if flow == culling.MORTALITY else None
+	claim = _claim_for(doc, cover) if flow == culling.MORTALITY else None
 
 	return {
 		"ok": True,
@@ -106,23 +108,21 @@ def _move_to_cull_herd(doc, herd_before, operator):
 	return move.name
 
 
-def _claim_for(doc):
-	"""Raise the insurance claim a covered death is owed.
+def _claim_for(doc, cover):
+	"""A covered death goes to the Accountant as a Claim case, awaiting the claim to be raised.
 
-	Raised automatically rather than left to somebody to remember: a claim
-	window is measured in days, and the one moment the farm is certain to be in
-	the system is the moment it records the death. It is a DRAFT — the claimed
-	amount is the policy's arithmetic, not a demand anybody has made yet.
+	One way to claim: the Claim case. Nothing is drafted on a legacy Livestock Insurance Claim. An
+	uninsured animal opens nothing.
 	"""
-	from upande_livestock.serverscripts.common.claim_draft import draft_claim
-
 	try:
-		return draft_claim(doc)
+		return claims.open_case_for_death(
+			doc.animal, doc.get("custom_death_cause") or doc.disposal_type, doc.disposal_date,
+			cover=cover, remarks=doc.get("reason_details"), vet=doc.get("vet"))
 	except Exception:
 		frappe.log_error(message=frappe.get_traceback(), title="Livestock insurance claim error")
 		frappe.msgprint(
-			_("The death was recorded but the insurance claim could not be drafted. "
-			  "Raise it by hand."),
+			_("The death was recorded but its insurance claim case could not be opened. "
+			  "Raise it from the Culling screen."),
 			alert=True, indicator="orange",
 		)
 		return None
