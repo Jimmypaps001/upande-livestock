@@ -44,6 +44,16 @@ const call = vi.fn(async (method?: string, args?: Record<string, unknown>) => {
   if (m.includes("calving_destinations"))
     return { ok: true, dam: { from_herd: "H1", to_herd: "H2", will_move: true, reason: "r" },
       female_calf: { to_herd: "H3", reason: "r" }, male_calf: { to_herd: "H4", reason: "r" } };
+  if (m.includes("suggest_book_number")) {
+    const sex = String(args?.sex);
+    const first = sex === "Male" ? "B038/26" : "A063/26";
+    const check = args?.check
+      ? String(args.check) === "A001/26"
+        ? { ok: false, error: "A001/26 already belongs to DAISY (A001/26)." }
+        : { ok: true, id: String(args.check) }
+      : undefined;
+    return { ok: true, id: first, ids: [first], prefix: first[0], year: 2026, check };
+  }
   return { ok: true, name: "EV-1", calves: [] };
 });
 
@@ -163,5 +173,33 @@ describe("each screen reads its own event type's list", () => {
     wrap(<Heat />);
     fireEvent.click(await screen.findByText("Daisy"));
     expect(await screen.findByText(/groups this event uses hold no items/)).toBeTruthy();
+  });
+});
+
+describe("Calving book number", () => {
+  beforeEach(() => {
+    call.mockClear();
+  });
+
+  it("is pre-filled with the suggestion, flips with the sex, and is sent as typed", async () => {
+    wrap(<Calving />);
+    fireEvent.click(await screen.findByText("Daisy"));
+    const box = (await screen.findByTestId("c-book-0")) as HTMLInputElement;
+    await waitFor(() => expect(box.value).toBe("A063/26"));
+    fireEvent.click(screen.getByLabelText("Calf 1 sex"));
+    fireEvent.click(await screen.findByRole("option", { name: "Male" }));
+    await waitFor(() => expect(box.value).toBe("B038/26"));
+    fireEvent.change(box, { target: { value: "b040/26" } });
+    fireEvent.click(await screen.findByRole("button", { name: /Record the calving/ }));
+    await waitFor(() => expect(sent("record_birth")).toBeTruthy());
+    expect((sent("record_birth")!.payload.calves as Array<{ book_number: string }>)[0].book_number).toBe("B040/26");
+  });
+
+  it("shows who holds a typed number", async () => {
+    wrap(<Calving />);
+    fireEvent.click(await screen.findByText("Daisy"));
+    const box = await screen.findByTestId("c-book-0");
+    fireEvent.change(box, { target: { value: "A001/26" } });
+    expect(await screen.findByTestId("c-book-hint-0")).toHaveProperty("textContent", expect.stringContaining("DAISY"));
   });
 });

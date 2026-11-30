@@ -12,43 +12,78 @@ from upande_livestock.serverscripts.common.envelope import as_dict, guard, run
 from upande_livestock.serverscripts.husbandry._shared import append_items
 
 
-def _calf_row(calf, outcome):
+def _calf_row(calf, outcome, number=""):
 	"""Normalise one incoming calf dict for record_calf_births."""
-	# The number is NEVER taken from the caller. Nobody types one any more, and an
-	# older phone's queued payload may still carry whatever was in its box ("A",
-	# "A012/26"); honouring it is how two animals share a number. The only thing
-	# read from `name` is the STILLBORN sentinel, and the server allocates the rest.
+	# `number` is the book number settled by record_birth: the one the user typed
+	# (validated) or the next free one. Whatever the payload carried is read only
+	# by record_birth, never here.
 	sentinel = (calf.get("name") or "").strip().upper() == "STILLBORN"
-	tag = ""
-	# A missing number is NOT a stillbirth. It used to be — an empty tag meant
-	# nobody had typed one, and a calf with no tag could not be created. Now the
-	# system allocates the number, so "no number given" means "give it one", and
-	# reading it as a death would record a live calf as stillborn and never
-	# create the animal. Death has to be said, not inferred from a blank box.
+	tag = number
+	# A missing number is NOT a stillbirth: it means "give it one". Death has to
+	# be said, not inferred from a blank box.
 	stillborn = (
 		outcome != "Live Birth"
 		or bool(calf.get("is_stillborn"))
 		or sentinel
 	)
 	return {
-		"tag": tag,
+		"tag": "" if stillborn else tag,
 		"sex": calf.get("sex"),
 		# The number identifies the calf; the name is what the farm calls her.
-		# They used to be the same string, which meant every calf booked here was
-		# named after its own register entry.
 		"burn_name": (calf.get("burn_name") or "").strip() or tag,
 		"birth_weight": calf.get("birth_weight"),
 		"is_stillborn": 1 if stillborn else 0,
 		"herd": calf.get("herd"),
 		# record_calf_births reads all four off the row and stamps them on the
-		# Birth event, which passes them to the Animal. Leaving them out here is
-		# what made a birth booked through record_birth arrive with no breed, no
-		# condition at birth and no photo.
+		# Birth event, which passes them to the Animal.
 		"breed": calf.get("breed"),
 		"health_status": calf.get("health_status"),
 		"vet_remarks": calf.get("vet_remarks"),
 		"photo": calf.get("photo"),
 	}
+
+
+def _is_stillborn(calf, outcome):
+	return (
+		outcome != "Live Birth"
+		or bool(calf.get("is_stillborn"))
+		or (calf.get("name") or "").strip().upper() == "STILLBORN"
+	)
+
+
+def settle_numbers(calves, outcome, event_date):
+	"""One book number per calf, before anything is written.
+
+	A number typed for a calf is validated and kept (O read as 0, upper-cased,
+	zero-padded); a calf without one gets the next free number, stepping past any
+	typed for its siblings, so twins come out consecutive. A taken or malformed
+	number throws here, naming the animal that holds it, before a Calving exists.
+	"""
+	from upande_livestock.serverscripts.common import animal_id
+
+	typed = {}
+	for i, c in enumerate(calves):
+		if _is_stillborn(c, outcome):
+			continue
+		raw = (c.get("book_number") or c.get("tag") or "").strip()
+		# A bare letter is what an older phone left in the box.
+		if raw and raw.upper() not in ("A", "B"):
+			typed[i] = animal_id.validate_typed(
+				raw, c.get("sex"), event_date, reserved=set(typed.values()))
+	reserved = set(typed.values())
+	out = {}
+	for i, c in enumerate(calves):
+		if _is_stillborn(c, outcome):
+			continue
+		if i in typed:
+			out[i] = typed[i]
+			continue
+		n = animal_id.allocate(c.get("sex"), event_date)
+		while n in reserved or animal_id.holder(n):
+			n = animal_id.allocate(c.get("sex"), event_date)
+		reserved.add(n)
+		out[i] = n
+	return out
 
 
 @frappe.whitelist()
@@ -74,6 +109,7 @@ def record_birth(payload):
 			frappe.throw(_("Add at least one calf."))
 
 		dam = frappe.get_doc("Animal", dam_name)
+		numbers = settle_numbers(calves, outcome, event_date) if outcome == "Live Birth" else {}
 
 		# `related_pregnancy` can name either link in the chain. A Diagnosis cannot
 		# be stored on custom_related_pregnancy: _validate_pregnancy_link throws
@@ -122,7 +158,7 @@ def record_birth(payload):
 			births = record_calf_births(
 				{
 					"calving": calving.name,
-					"calves": [_calf_row(c, outcome) for c in calves],
+					"calves": [_calf_row(c, outcome, numbers.get(i, "")) for i, c in enumerate(calves)],
 				}
 			)
 			# Propagate, don't index blindly. record_calf_births answers with

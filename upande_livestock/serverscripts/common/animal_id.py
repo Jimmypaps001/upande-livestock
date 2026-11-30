@@ -268,3 +268,78 @@ def assert_assignable(animal_id, sex, current=None):
 			got["id"], owner, "{:02d}".format(got["yy"])))
 
 	return got
+
+
+def holder(number, exclude=None):
+	"""The animal that already holds this number, as (name, burn_name), or None.
+
+	Looks at the record name AND at Animal.book_number: thirteen older animals
+	carry a register number in book_number that differs from their name, and a
+	new calf must not be given one of those either.
+	"""
+	rows = frappe.get_all(
+		"Animal",
+		or_filters=[["name", "=", number], ["book_number", "=", number]],
+		fields=["name", "burn_name"],
+		limit_page_length=0,
+	)
+	for r in rows:
+		if r.name != exclude:
+			return r.name, (r.burn_name or r.name)
+	return None
+
+
+def validate_typed(raw, sex, birth_date, reserved=()):
+	"""The tidy, checked number for a calf whose number somebody typed.
+
+	Upper-cased, O read as 0, padded to three digits. Throws unless it has the
+	farm's shape, the right letter for the sex, the birth year's two digits, and
+	nobody (in the register or in `reserved`, the other calves of this same
+	calving) holds it already.
+	"""
+	typed = (raw or "").strip()
+	# "A63/26" is a short sequence, not a different number: pad it.
+	m = re.match(r"^([A-Za-z])\s*([O0-9]{1,3})\s*[/\\]\s*(\d{2})$", typed, re.I)
+	if m:
+		typed = "{}{}/{}".format(m.group(1), m.group(2).upper().replace("O", "0").zfill(3), m.group(3))
+	number = tidy(typed).upper()
+	got = parse(number)
+	if not got:
+		frappe.throw(_("{0} is not a book number. They look like A063/26 - A for a heifer or "
+		               "B for a bull, three digits, a slash, and the two digits of the birth year.").format(raw))
+	prefix = prefix_for_sex(sex)
+	if got["prefix"] != prefix:
+		frappe.throw(_("{0} starts with {1}, but a {2} calf is numbered {3}.").format(
+			number, got["prefix"], (sex or "").lower(), prefix))
+	yy = year_of(birth_date)
+	if got["yy"] != yy:
+		frappe.throw(_("{0} ends /{1}, but this calf is born in 20{2}.").format(
+			number, "{:02d}".format(got["yy"]), "{:02d}".format(yy)))
+	if got["seq"] < 1:
+		frappe.throw(_("A book number starts at 001."))
+	if number in reserved:
+		frappe.throw(_("{0} is typed for two calves of this calving.").format(number))
+	held = holder(number)
+	if held:
+		frappe.throw(_("{0} already belongs to {1} ({2}). Pick another number.").format(
+			number, held[1], held[0]))
+	return number
+
+
+def suggest(sex, birth_date=None, count=1):
+	"""The next `count` consecutive numbers for this sex and birth year.
+
+	Read-only: nothing is claimed, so asking again gives the same answer until a
+	calf is saved. Steps past anything taken, in the register or as a book number.
+	"""
+	prefix = prefix_for_sex(sex)
+	yy = year_of(birth_date)
+	used = set(taken(prefix, yy))
+	seq = next_free(prefix, yy, used=used)
+	out = []
+	while len(out) < max(1, min(int(count or 1), 20)) and seq <= MAX_SEQ:
+		number = format_id(prefix, seq, yy)
+		if number not in used and not holder(number):
+			out.append(number)
+		seq += 1
+	return out

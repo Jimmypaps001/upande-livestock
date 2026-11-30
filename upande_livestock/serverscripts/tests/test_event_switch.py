@@ -343,7 +343,7 @@ class TestACalvingIsNotUndoneByMovementOrBirthOff(EventSwitchCase):
 		res = record_birth({
 			"dam": self.dam.name, "operator": self.employee, "event_date": today(),
 			"outcome": "Live Birth",
-			"calves": [{"tag": "ZZ SWITCH CALF", "sex": "Female", "birth_weight": 30}],
+			"calves": [{"sex": "Female", "birth_weight": 30}],
 		})
 		self.assertFalse(res.get("error"), res.get("error"))
 		calf = res["calves"][0]["animal"]
@@ -363,7 +363,7 @@ class TestACalvingIsNotUndoneByMovementOrBirthOff(EventSwitchCase):
 		res = record_birth({
 			"dam": self.dam.name, "operator": self.employee, "event_date": today(),
 			"outcome": "Live Birth",
-			"calves": [{"tag": "ZZ SWITCH CALF", "sex": "Female", "birth_weight": 30}],
+			"calves": [{"sex": "Female", "birth_weight": 30}],
 		})
 		self.assertIn("switched off", res.get("error") or "")
 

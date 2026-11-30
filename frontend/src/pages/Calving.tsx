@@ -20,6 +20,7 @@ import {
   getCalvingDestinations,
   getMovementOptions,
   recordBirth,
+  suggestBookNumber,
   type AnimalChoice,
   type CalvingDestinations,
   type MovementOptions,
@@ -38,6 +39,9 @@ interface CalfRow {
   /** "" means the herd Settings routes this calf's sex to. */
   herd: string;
   is_stillborn: boolean;
+  /** The book number: suggested by the server until the person types one. */
+  book_number: string;
+  book_touched: boolean;
 }
 
 let nextKey = 1;
@@ -48,6 +52,8 @@ const blankCalf = (): CalfRow => ({
   birth_weight: "",
   herd: "",
   is_stillborn: false,
+  book_number: "",
+  book_touched: false,
 });
 
 /**
@@ -58,9 +64,10 @@ const blankCalf = (): CalfRow => ({
  * in, because nothing moved her. So the destinations are shown BEFORE anything
  * is written, while the person at the pen can still say it is wrong.
  *
- * NO TAG IS ASKED FOR. A calf's number is the farm's next register entry and
- * the system hands it out — A057/26 for a heifer, B014/26 for a bull. Letting
- * somebody type one here is how two animals end up sharing a number.
+ * THE BOOK NUMBER IS SUGGESTED, NOT ASKED FOR. The box is filled with the
+ * farm's next register entry — A057/26 for a heifer, B014/26 for a bull,
+ * twins consecutive — and flips A/B when the sex changes. It can be edited;
+ * the server refuses a number already held and says which animal holds it.
  */
 export function Calving() {
   const [options, setOptions] = useState<MovementOptions | null>(null);
@@ -77,6 +84,65 @@ export function Calving() {
   const toast = useToast();
   const [term, setTerm] = useState("");
   const who = useOperator(options?.employee);
+  const [bookHints, setBookHints] = useState<Record<number, { ok: boolean; text: string }>>({});
+
+  // Fill every calf's number that nobody has typed over. Asked per sex, once
+  // for the whole group, so twins come out consecutive.
+  const suggestKey =
+    when + "|" + calves.map((c) => `${c.key}:${c.sex}:${c.is_stillborn ? 1 : 0}:${c.book_touched ? 1 : 0}`).join("|");
+  useEffect(() => {
+    let live = true;
+    void (async () => {
+      for (const sex of ["Female", "Male"] as const) {
+        const group = calves.filter((c) => c.sex === sex && !c.is_stillborn);
+        if (!group.length) continue;
+        const r = await suggestBookNumber({ sex, birth_date: when, count: group.length });
+        if (!live || isError(r)) continue;
+        setCalves((s) => {
+          let k = 0;
+          return s.map((c) => {
+            if (c.sex !== sex || c.is_stillborn || c.book_touched) return c;
+            const id = r.ids[k++] ?? "";
+            return id === c.book_number ? c : { ...c, book_number: id };
+          });
+        });
+      }
+    })();
+    return () => {
+      live = false;
+    };
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [suggestKey]);
+
+  // The live uniqueness hint, for numbers somebody typed.
+  const checkKey = calves
+    .map((c) => (c.book_touched && !c.is_stillborn ? `${c.key}:${c.sex}:${c.book_number}` : ""))
+    .join("|") + when;
+  useEffect(() => {
+    let live = true;
+    const timer = setTimeout(() => {
+      calves.forEach((c) => {
+        if (!c.book_touched || c.is_stillborn || !c.book_number.trim()) {
+          setBookHints((h) => (c.key in h ? (({ [c.key]: _drop, ...rest }) => rest)(h) : h));
+          return;
+        }
+        void suggestBookNumber({ sex: c.sex, birth_date: when, check: c.book_number }).then((r) => {
+          if (!live || isError(r) || !r.check) return;
+          setBookHints((h) => ({
+            ...h,
+            [c.key]: r.check!.ok
+              ? { ok: true, text: `${r.check!.id} is free.` }
+              : { ok: false, text: r.check!.error || "That number cannot be used." },
+          }));
+        });
+      });
+    }, 350);
+    return () => {
+      live = false;
+      clearTimeout(timer);
+    };
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [checkKey]);
 
   const load = useCallback(async () => {
     setLoading(true);
@@ -152,6 +218,7 @@ export function Calving() {
       outcome: calves.every((c) => c.is_stillborn) ? "Still Birth" : "Live Birth",
       calves: calves.map((c) => ({
         sex: c.sex,
+        book_number: c.is_stillborn ? undefined : c.book_number.trim() || undefined,
         burn_name: c.burn_name.trim() || undefined,
         birth_weight: c.birth_weight ? Number(c.birth_weight) : undefined,
         herd: c.herd || undefined,
@@ -179,8 +246,8 @@ export function Calving() {
   return (
     <Page>
       <PageHeading eyebrow="Upande Livestock · Breeding" title="Calving">
-        The cow, the calves, and where each of them stands afterwards. Numbers
-        come from the farm's register — nobody types one.
+        The cow, the calves, and where each of them stands afterwards. The book
+        number is suggested from the farm's register; change it if the paper says otherwise.
       </PageHeading>
 
       {failure && <Notice tone="error">{failure}</Notice>}
@@ -310,7 +377,7 @@ export function Calving() {
                             onChange={(next) =>
                               setCalves((s) =>
                                 s.map((x, j) =>
-                                  j === i ? { ...x, sex: next as "Female" | "Male" } : x,
+                                  j === i ? { ...x, sex: next as "Female" | "Male", book_touched: false } : x,
                                 ),
                               )
                             }
@@ -320,15 +387,33 @@ export function Calving() {
                           />
                         </div>
                         <div className="flex flex-col gap-1.5">
-                          <Label>Book no.</Label>
-                          <span
-                            className="flex h-10 w-40 items-center rounded-[var(--sd-radius-lg)] border border-[var(--sd-line)] px-3 text-[12.5px] text-[var(--sd-muted)]"
+                          <Label htmlFor={`c-book-${c.key}`}>Book no.</Label>
+                          <Input
+                            id={`c-book-${c.key}`}
                             data-testid={`c-book-${i}`}
-                          >
-                            {c.is_stillborn
-                              ? "None — stillborn"
-                              : `${c.sex === "Female" ? "A" : "B"} series, assigned on save`}
-                          </span>
+                            value={c.is_stillborn ? "" : c.book_number}
+                            disabled={c.is_stillborn}
+                            placeholder={c.is_stillborn ? "None - stillborn" : "Suggested"}
+                            onChange={(e) =>
+                              setCalves((s) =>
+                                s.map((x, j) =>
+                                  j === i ? { ...x, book_number: e.target.value.toUpperCase(), book_touched: true } : x,
+                                ),
+                              )
+                            }
+                            className="w-40"
+                          />
+                          {bookHints[c.key] && !c.is_stillborn && (
+                            <span
+                              data-testid={`c-book-hint-${i}`}
+                              className={cn(
+                                "max-w-[220px] text-[11.5px]",
+                                bookHints[c.key].ok ? "text-[var(--sd-muted)]" : "text-[var(--sd-sev-critical)]",
+                              )}
+                            >
+                              {bookHints[c.key].text}
+                            </span>
+                          )}
                         </div>
                         <div className="flex flex-col gap-1.5">
                           <Label htmlFor={`c-name-${c.key}`}>Name</Label>

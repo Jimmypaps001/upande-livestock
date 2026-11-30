@@ -253,6 +253,19 @@ export interface CalvingDestinations {
 
 export const getCalvingDestinations = (dam: string) =>
   call<CalvingDestinations>(`${NS}.breeding.calving_destinations.calving_destinations`, { dam });
+export interface BookNumberSuggestion {
+  id: string;
+  ids: string[];
+  prefix: string;
+  year: number;
+  /** Present when a typed number was sent to check. */
+  check?: { ok: boolean; id?: string; error?: string };
+}
+/** The next book number(s) for a calf of this sex born on this date, and
+ *  whether a typed one (`check`) would be accepted. */
+export const suggestBookNumber = (a: {
+  sex: string; birth_date?: string; count?: number; check?: string;
+}) => call<BookNumberSuggestion>(`${NS}.breeding.suggest_book_number.suggest_book_number`, a);
 export const recordBirth = (p: Payload) =>
   post<{ name: string; calves: { animal: string }[] }>(`${NS}.breeding.record_birth.record_birth`, p);
 
