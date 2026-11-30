@@ -73,6 +73,8 @@ def capabilities() -> dict:
 		"cover": bool(can_cover()),
 		# loss.ACCOUNTS_ROLES: the sale gate and the invoice alert roles.
 		"accounts": holds(*ACCOUNTS_ROLES),
+		# animal_money.FINANCE_ROLES (+ the stores): an animal's Finances card and milk chart.
+		"finances": stock or holds(*ACCOUNTS_ROLES, "Livestock Accountant"),
 		# appreciation.POSTING_ROLES: run asset appreciation now.
 		"appreciate": holds(*POSTING_ROLES),
 		# culling.assert_vet / assert_manager: the two signatures on a departure.

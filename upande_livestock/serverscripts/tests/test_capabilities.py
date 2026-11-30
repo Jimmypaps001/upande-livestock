@@ -84,7 +84,7 @@ class TestCapabilities(IntegrationTestCase):
 		self.assertTrue(c["create"]["Livestock Event"])
 		self.assertTrue(c["read"]["Animal"])
 		for flag in ("stock", "post_draft", "override_feed", "insure", "cover", "accounts", "appreciate",
-			"cull_vet", "cull_manager", "cull_claim"):
+			"cull_vet", "cull_manager", "cull_claim", "finances"):
 			self.assertFalse(c[flag], flag)
 		self.assertFalse(c["manage_sires"])  # the bulls list is the manager's
 		self.assertFalse(c["quality"])  # the Quality pages are the lab's and the manager's
@@ -123,6 +123,8 @@ class TestCapabilities(IntegrationTestCase):
 		self.assertFalse(c["write"]["Livestock Disposal"])
 		self.assertFalse(c["create"]["Livestock Event"])
 		self.assertFalse(c["stock"])
+		self.assertTrue(c["finances"])  # Finances + milk chart by role, without Stock Entry access
+		self.assertFalse(c["read"].get("Stock Entry", False))
 
 	def test_a_vet_signs_the_verdict_and_nothing_else_on_a_departure(self):
 		c = _as("vet")
@@ -137,7 +139,7 @@ class TestCapabilities(IntegrationTestCase):
 		"""Every key the SPA's Capabilities type names is in the map."""
 		c = _as("manager")
 		for key in ("read", "create", "write", "stock", "post_draft", "override_feed", "insure", "cover",
-			"accounts", "appreciate", "cull_vet", "cull_manager", "cull_claim", "quality", "manage_sires", "operator"):
+			"accounts", "finances", "appreciate", "cull_vet", "cull_manager", "cull_claim", "quality", "manage_sires", "operator"):
 			self.assertIn(key, c)
 
 	def test_the_phone_gets_the_same_map_with_its_roles(self):
@@ -155,3 +157,40 @@ class TestCapabilities(IntegrationTestCase):
 		self.assertFalse(out["can"]["create"]["Milk Recording"])
 		self.assertTrue(out["can"]["create"]["Livestock Event"])
 		self.assertFalse(out["can"]["quality"])
+
+
+class TestFinancesRoleGate(IntegrationTestCase):
+	"""The Livestock Accountant reads an animal's finances and milk chart by role, not by Stock Entry."""
+
+	@classmethod
+	def setUpClass(cls):
+		super().setUpClass()
+		for email, role in USERS.values():
+			_make(email, role)
+
+	def _call(self, key, fn):
+		frappe.set_user(USERS[key][0])
+		frappe.clear_cache(user=USERS[key][0])
+		try:
+			animal = frappe.db.get_value("Animal", {"disabled": 0}, "name")
+			return fn(animal=animal)
+		finally:
+			frappe.set_user("Administrator")
+
+	def test_the_accountant_gets_finances_and_the_milk_chart(self):
+		from upande_livestock.serverscripts.animals.animal_finances import animal_finances
+		from upande_livestock.serverscripts.animals.animal_milk_yield import animal_milk_yield
+
+		if not frappe.db.exists("Animal", {"disabled": 0}):
+			self.skipTest("no animal on the site")
+		self.assertFalse(frappe.has_permission("Stock Entry", "read", user=USERS["accountant"][0]))
+		self.assertTrue(self._call("accountant", animal_finances).get("ok"))
+		self.assertTrue(self._call("accountant", animal_milk_yield).get("ok"))
+
+	def test_an_attendant_is_still_refused_finances(self):
+		from upande_livestock.serverscripts.animals.animal_finances import animal_finances
+
+		if not frappe.db.exists("Animal", {"disabled": 0}):
+			self.skipTest("no animal on the site")
+		got = self._call("attendant", animal_finances)
+		self.assertFalse(got.get("ok"))

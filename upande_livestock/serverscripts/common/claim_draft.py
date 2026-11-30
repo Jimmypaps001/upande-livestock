@@ -1,14 +1,17 @@
 # Copyright (c) 2026, Upande and contributors
 # For license information, please see license.txt
 
-"""Claim on a policy when an insured animal dies."""
+"""The policy claim a recorded death drafts automatically.
+
+The old by-hand raise/settle endpoints are gone (the Claims tab and the Claim
+case flow replace them); these helpers remain for post_cull and cull_evidence.
+Livestock Insurance Claim stays as read-only history.
+"""
 
 import frappe
 from frappe import _
 from frappe.utils import flt, getdate, today
 
-from upande_livestock.serverscripts.common.animal import STATUS_BY_DISPOSAL_TYPE
-from upande_livestock.serverscripts.common.envelope import as_dict, guard, run
 
 
 def covering_policy(animal, on_date):
@@ -85,32 +88,3 @@ def draft_claim(disposal):
 		"claimed_amount": claim.claimed_amount,
 		"existing": False,
 	}
-
-
-@frappe.whitelist()
-def raise_insurance_claim(payload):
-	"""Raise a claim by hand, for a death recorded before the policy was loaded."""
-
-	def go():
-		guard("Livestock Insurance Claim")
-		d = as_dict(payload)
-		name = (d.get("disposal") or "").strip()
-		if not frappe.db.exists("Livestock Disposal", name):
-			frappe.throw(_("{0} is not a disposal.").format(name))
-		doc = frappe.get_doc("Livestock Disposal", name)
-		# A claim is owed on a recorded death. Raised on a draft, a sale or a
-		# cancelled disposal, it claimed for an animal still standing.
-		if doc.docstatus != 1:
-			frappe.throw(_("{0} has not been posted, so there is no loss to claim.").format(name))
-		if STATUS_BY_DISPOSAL_TYPE.get(doc.disposal_type) != "Dead":
-			frappe.throw(_("{0} is a {1}, not a death; a policy pays on a death.").format(
-				name, doc.disposal_type))
-		claim = draft_claim(doc)
-		if not claim:
-			frappe.throw(
-				_("No policy covered {0} on {1}, so there is nothing to claim.")
-				.format(doc.animal, doc.disposal_date)
-			)
-		return {"ok": True, **claim}
-
-	return run(go, "livestock raise_insurance_claim failed")

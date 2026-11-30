@@ -247,3 +247,65 @@ class TestLivestockSettingsTabsAndPermissions(IntegrationTestCase):
 	def test_a_table_name_the_doctype_does_not_have_is_refused(self):
 		result = save_livestock_settings(tables={"owner": []})
 		self.assertIn("error", result)
+
+
+class TestPrintBranding(IntegrationTestCase):
+	"""The Print & branding tab: who sees and changes it, and what a print format gets."""
+
+	def test_the_tab_is_there_for_a_manager_and_hidden_from_others(self):
+		self.assertIn("Print & branding", [t["label"] for t in livestock_settings()["tabs"]])
+		email = _user_with_role("settings-branding-attendant@example.com", "Livestock Attendant")
+		frappe.set_user(email)
+		try:
+			doc = livestock_settings()
+			self.assertNotIn("Print & branding", [t["label"] for t in doc["tabs"]])
+			self.assertNotIn("branding_name", doc["values"])
+			refused = save_livestock_settings({"branding_name": "Mine"})
+			self.assertIn("not permitted", refused.get("error", "").lower())
+		finally:
+			frappe.set_user("Administrator")
+
+	def test_the_ceo_edits_branding_and_nothing_else(self):
+		email = _user_with_role("settings-branding-ceo@example.com", "Livestock CEO")
+		original = frappe.db.get_single_value(DOCTYPE, "branding_name")
+		frappe.set_user(email)
+		try:
+			doc = livestock_settings()
+			self.assertIn("Print & branding", [t["label"] for t in doc["tabs"]])
+			self.assertNotIn("error", save_livestock_settings({"branding_name": "Westwood Dairies"}))
+			self.assertIn("not permitted", save_livestock_settings({"heat_cycle_days": 23}).get("error", "").lower())
+		finally:
+			frappe.set_user("Administrator")
+			frappe.db.set_single_value(DOCTYPE, "branding_name", original)
+
+	def test_a_print_format_gets_settings_then_falls_back_to_the_company(self):
+		from upande_livestock.serverscripts.common.print_branding import get_print_branding
+
+		keep = {f: frappe.db.get_single_value(DOCTYPE, f) for f in ("branding_name", "branding_address", "branding_footer")}
+		try:
+			frappe.db.set_single_value(DOCTYPE, "branding_name", "")
+			company = frappe.db.get_single_value(DOCTYPE, "custom_default_company") or frappe.db.get_value("Company", {}, "name")
+			self.assertEqual(get_print_branding(company).name,
+			                 frappe.db.get_value("Company", company, "company_name") or company)
+			frappe.db.set_single_value(DOCTYPE, "branding_name", "Westwood Dairies")
+			frappe.db.set_single_value(DOCTYPE, "branding_address", "P.O. Box 1\n\nNairobi")
+			frappe.db.set_single_value(DOCTYPE, "branding_footer", "PIN A001")
+			b = get_print_branding(company)
+			self.assertEqual((b.name, b.address_lines, b.footer), ("Westwood Dairies", ["P.O. Box 1", "Nairobi"], "PIN A001"))
+		finally:
+			for f, v in keep.items():
+				frappe.db.set_single_value(DOCTYPE, f, v or "")
+
+	def test_it_is_a_jinja_method_and_the_disposal_form_uses_it(self):
+		self.assertIn(
+			"upande_livestock.serverscripts.common.print_branding.get_print_branding",
+			frappe.get_hooks("jinja").get("methods", []),
+		)
+		self.assertIn("get_print_branding", frappe.db.get_value("Print Format", "Disposal Approval Form", "html"))
+
+	def test_the_preview_answers_with_a_url_or_a_sample(self):
+		from upande_livestock.serverscripts.settings.print_branding_preview import print_branding_preview
+
+		got = print_branding_preview()
+		self.assertTrue(got.get("ok"), got)
+		self.assertTrue(got.get("url") or got.get("html"))

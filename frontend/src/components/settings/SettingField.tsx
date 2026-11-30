@@ -5,6 +5,8 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
 import { Switch } from "@/components/ui/switch";
+import { useState } from "react";
+import { uploadFile } from "@/lib/frappe";
 import {
   NUMERIC_FIELDTYPES,
   isBlank,
@@ -89,6 +91,8 @@ export function SettingField({
           onChange={(next) => onChange(next)}
           disabled={locked}
         />
+      ) : field.fieldtype === "Attach Image" || field.fieldtype === "Attach" ? (
+        <AttachControl id={id} field={field} url={text} onChange={onChange} disabled={locked} />
       ) : field.fieldtype === "Select" ? (
         <Picker
           id={id}
@@ -161,6 +165,58 @@ export function SettingField({
             : "0 is not a setting on this field — it reads as “rule off”, and saving it will be refused."}
         </p>
       )}
+    </div>
+  );
+}
+
+/**
+ * A picture or file setting: shows what is attached, uploads a replacement
+ * PUBLIC (a print view loads it with no login), and can clear it.
+ */
+function AttachControl({
+  id, field, url, onChange, disabled,
+}: {
+  id: string;
+  field: SettingsField;
+  url: string;
+  onChange: (next: SettingsValue) => void;
+  disabled?: boolean;
+}) {
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+  async function pick(file: File | undefined) {
+    if (!file) return;
+    setBusy(true);
+    setError(null);
+    const r = await uploadFile(file, false);
+    setBusy(false);
+    if ("error" in r) setError(r.error);
+    else onChange(r.file_url);
+  }
+  return (
+    <div className="flex flex-col gap-2">
+      {url && field.fieldtype === "Attach Image" && (
+        <img src={url} alt={field.label} className="max-h-24 max-w-[14rem] self-start rounded border border-[var(--sd-line)] bg-white p-1" />
+      )}
+      {url && field.fieldtype !== "Attach Image" && <span className="text-[12px] text-[var(--sd-muted)]">{url}</span>}
+      {!disabled && (
+        <div className="flex items-center gap-2">
+          <Input
+            id={id}
+            type="file"
+            accept={field.fieldtype === "Attach Image" ? "image/*" : undefined}
+            disabled={busy}
+            onChange={(e) => void pick(e.target.files?.[0])}
+          />
+          {url && (
+            <button type="button" className="text-[12px] text-[var(--sd-muted)] underline" onClick={() => onChange("")}>
+              Remove
+            </button>
+          )}
+        </div>
+      )}
+      {busy && <p className="text-[11px] text-[var(--sd-quiet)]">Uploading…</p>}
+      {error && <p className="text-[11px] text-[var(--sd-sev-critical)]">{error}</p>}
     </div>
   );
 }

@@ -43,7 +43,6 @@ import {
   rejectCull,
   sellsLikeASale,
   sendForCeoApproval,
-  settleClaim,
   vetVerdict,
   VERDICTS,
   type CullBoard,
@@ -76,8 +75,6 @@ export function Culling() {
   const [failure, setFailure] = useState<string | null>(null);
   const [active, setActive] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
-  // When each open claim was paid, keyed by claim. Defaults to today per row.
-  const [paidOn, setPaidOn] = useState<Record<string, string>>({});
   const [tab, setTab] = useState("queue");
   // Opening a case is whoever may create one; the other tabs only read.
   const mayRaise = can.create("Livestock Disposal");
@@ -338,92 +335,6 @@ export function Culling() {
               />
             </CardContent>
           </Card>
-
-          {!!board?.open_claims.length && (
-            <Card>
-              <CardHeaderRow>
-                <CardHeading>
-                  <CardTitle>Insurance claims</CardTitle>
-                  <CardDescription>
-                    Raised and not yet settled. A drafted claim nobody sends is worth nothing.
-                  </CardDescription>
-                </CardHeading>
-              </CardHeaderRow>
-              <CardContent className="flex flex-col gap-2 pt-0">
-                {board.open_claims.map((cl) => (
-                  <div
-                    key={cl.name}
-                    className="flex flex-wrap items-center gap-3 rounded-[var(--sd-radius-lg)] bg-[var(--sd-bg-soft)] px-3.5 py-3 shadow-[var(--sd-shadow-inset)]"
-                  >
-                    <span className="flex min-w-0 flex-1 flex-col">
-                      <span className="truncate text-[13px] font-medium text-[var(--sd-ink)]">
-                        {cl.animal} · {fmt(cl.claimed_amount)}
-                      </span>
-                      <span className="text-[11.5px] text-[var(--sd-muted)]">
-                        {cl.policy} · {cl.cause || "no cause given"} · {cl.status}
-                      </span>
-                    </span>
-                    {cl.status === "Draft" && can.write("Livestock Insurance Claim") && (
-                      <Button
-                        variant="outline"
-                        size="sm"
-                        disabled={busy}
-                        onClick={() =>
-                          act(() => settleClaim(cl.name, "Submitted"), `${cl.name} is with the insurer.`)
-                        }
-                      >
-                        Sent to the insurer
-                      </Button>
-                    )}
-                    {cl.status === "Submitted" && can.write("Livestock Insurance Claim") && (
-                      <div className="flex items-end gap-2">
-                        {/* WHEN the insurer paid. The claim has always had a
-                            "Paid On" field and nothing ever sent one, so the
-                            server booked every settlement as today — a cheque
-                            banked last week was dated wrong. Defaults to today,
-                            which is right most of the time and wrong silently
-                            the rest of it. */}
-                        <div className="flex flex-col gap-1.5">
-                          <Label htmlFor={`paid-on-${cl.name}`} className="text-[11.5px]">
-                            Paid on
-                          </Label>
-                          <Input
-                            id={`paid-on-${cl.name}`}
-                            type="date"
-                            className="h-8 w-[9.5rem] text-[12.5px]"
-                            value={paidOn[cl.name] ?? todayISO()}
-                            onChange={(e) =>
-                              setPaidOn((p) => ({ ...p, [cl.name]: e.target.value }))
-                            }
-                          />
-                        </div>
-                        <Button
-                          variant="outline"
-                          size="sm"
-                          disabled={busy}
-                          onClick={() =>
-                            act(
-                              () =>
-                                settleClaim(
-                                  cl.name,
-                                  "Paid",
-                                  cl.claimed_amount,
-                                  undefined,
-                                  paidOn[cl.name] ?? todayISO(),
-                                ),
-                              `${cl.name} is settled in full.`,
-                            )
-                          }
-                        >
-                          Paid in full
-                        </Button>
-                      </div>
-                    )}
-                  </div>
-                ))}
-              </CardContent>
-            </Card>
-          )}
         </TabsContent>}
 
         <TabsContent value="claims" className="pt-5">

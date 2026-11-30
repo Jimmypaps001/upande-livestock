@@ -114,7 +114,7 @@ def _claim_for(doc):
 	the system is the moment it records the death. It is a DRAFT — the claimed
 	amount is the policy's arithmetic, not a demand anybody has made yet.
 	"""
-	from upande_livestock.serverscripts.culling.raise_insurance_claim import draft_claim
+	from upande_livestock.serverscripts.common.claim_draft import draft_claim
 
 	try:
 		return draft_claim(doc)

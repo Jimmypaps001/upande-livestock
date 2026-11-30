@@ -26,6 +26,7 @@ const FLAG_ROLES: Record<Flag, readonly string[] | null> = {
   insure: ["Livestock Accountant", ...ALL],
   cover: ["Livestock Accountant", ...ALL],
   accounts: null,
+  finances: null,
   appreciate: null,
   quality: ["Livestock Quality", "Livestock Manager", ...ALL],
   manage_sires: ["Livestock Manager", ...ALL],

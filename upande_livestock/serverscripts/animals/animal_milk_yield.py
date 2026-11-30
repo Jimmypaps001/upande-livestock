@@ -20,8 +20,9 @@ import frappe
 from frappe import _
 from frappe.utils import add_days, date_diff, flt
 
+from upande_livestock.serverscripts.common import animal_money as money
 from upande_livestock.serverscripts.common import colostrum, herd_movement
-from upande_livestock.serverscripts.common.envelope import guard_read, run
+from upande_livestock.serverscripts.common.envelope import run
 from upande_livestock.serverscripts.milking.milk_by_herd import window
 
 PER_COW_CHILD = "Milk Recording Animal"
@@ -67,8 +68,7 @@ def merge(days, derived, actual):
 @frappe.whitelist()
 def animal_milk_yield(animal=None, from_date=None, to_date=None):
 	def go():
-		guard_read("Animal")
-		guard_read("Milk Recording")
+		money.guard_finances("Milk Recording")
 		if not animal:
 			frappe.throw(_("Which animal?"))
 		row = frappe.db.get_value("Animal", animal, ["current_herd", "sex"], as_dict=True)

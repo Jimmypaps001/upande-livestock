@@ -18,7 +18,6 @@ const APPROVE = `${NS}.approve_cull.approve_cull`;
 const REJECT = `${NS}.reject_cull.reject_cull`;
 const POST = `${NS}.post_cull.post_cull`;
 const MORTALITY = `${NS}.record_mortality.record_mortality`;
-const SETTLE = `${NS}.settle_insurance_claim.settle_insurance_claim`;
 const CANDIDATES = `${NS}.cull_candidates.cull_candidates`;
 const DISPOSAL = "upande_livestock.serverscripts.disposal";
 const BUYER_SEARCH = `${DISPOSAL}.buyer_search.buyer_search`;
@@ -460,15 +459,6 @@ export function recordMortality(input: {
     MORTALITY,
     { payload: input },
   );
-}
-
-export function settleClaim(claim: string, status: "Submitted" | "Paid" | "Rejected", payout_amount?: number, remarks?: string,
-  /** When the insurer actually paid. Blank lets the server use today. */
-  payout_date?: string,
-) {
-  return call<{ name: string; status: string; payout_amount: number; shortfall: number }>(SETTLE, {
-    payload: { claim, status, payout_amount, remarks, payout_date },
-  });
 }
 
 /**

@@ -33,10 +33,10 @@ import frappe
 from upande_livestock.serverscripts.common.envelope import guard_read, run
 from upande_livestock.serverscripts.settings._shared import (
 	DOCTYPE,
-	layout,
 	tables,
+	visible_layout,
+	visible_values,
 	writable_fieldnames,
-	values,
 )
 
 
@@ -49,8 +49,8 @@ def livestock_settings():
 		return {
 			"ok": True,
 			"doctype": DOCTYPE,
-			"tabs": layout(),
-			"values": values(),
+			"tabs": visible_layout(),
+			"values": visible_values(),
 			"tables": tables(),
 			# Read permission is enough to open this page; write is not implied
 			# by it. The page shows the settings either way and only offers Save

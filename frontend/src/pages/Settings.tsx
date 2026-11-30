@@ -18,6 +18,7 @@ import {
   allFields,
   changePayload,
   isEditable,
+  printBrandingPreview,
   isMandatory,
   isVisible,
   livestockSettings,
@@ -386,7 +387,45 @@ function SectionCard({
         ))}
 
         {section.fieldname === "sb_appreciation" && can.flag("appreciate") && <AppreciationRun canRun />}
+        {section.fieldname === "sb_branding" && <BrandingPreview />}
       </CardContent>
     </Card>
+  );
+}
+
+/**
+ * Opens the Disposal Approval Form as it prints: the latest Delivery Note that
+ * carries one, or a sample when the farm has none yet. Shows the SAVED branding,
+ * so save before previewing.
+ */
+function BrandingPreview() {
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+  async function open() {
+    setBusy(true);
+    setError(null);
+    const r = await printBrandingPreview();
+    setBusy(false);
+    if ("error" in r) return setError(r.error ?? "The preview could not be made.");
+    if (r.url) {
+      window.open(r.url, "_blank", "noopener");
+    } else if (r.html) {
+      const w = window.open("", "_blank");
+      if (w) {
+        w.document.write(r.html);
+        w.document.close();
+      }
+    }
+  }
+  return (
+    <div className="flex flex-col gap-1.5">
+      <Button variant="outline" size="sm" className="self-start" disabled={busy} onClick={open}>
+        Preview disposal form
+      </Button>
+      <p className="text-[11px] text-[var(--sd-quiet)]">
+        Opens the latest disposal form, or a sample if there is none yet. It shows what is saved, so save first.
+      </p>
+      {error && <p className="text-[11px] text-[var(--sd-sev-critical)]">{error}</p>}
+    </div>
   );
 }

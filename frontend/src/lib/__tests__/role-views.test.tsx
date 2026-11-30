@@ -25,7 +25,7 @@ function caps(o: {
   const m = (names: string[] = []) => Object.fromEntries(names.map((n) => [n, true]));
   return {
     read: m([...(o.read ?? []), "Notification Log"]), create: m(o.create), write: m(o.write),
-    stock: false, post_draft: false, override_feed: false, insure: false, cover: false, accounts: false,
+    stock: false, post_draft: false, override_feed: false, insure: false, cover: false, accounts: false, finances: false,
     appreciate: false, cull_vet: false, cull_manager: false, cull_ceo: false, cull_claim: false, quality: false, manage_sires: false, operator: false,
     ...o.flags,
   } as Capabilities;
@@ -76,7 +76,7 @@ const ROLES: Record<string, { roles: string[]; can: Capabilities }> = {
   },
   accountant: {
     roles: ["Livestock Accountant"],
-    can: caps({ read: ["Animal", "Item", "Livestock Disposal"], flags: { insure: true, cover: true, cull_claim: true } }),
+    can: caps({ read: ["Animal", "Item", "Livestock Disposal"], flags: { insure: true, cover: true, cull_claim: true, finances: true } }),
   },
   vet: {
     roles: ["Livestock Vet"],
@@ -92,6 +92,13 @@ const ROLES: Record<string, { roles: string[]; can: Capabilities }> = {
 
 const open = (who: keyof typeof ROLES, view: string) =>
   viewOpen(view as never, ROLES[who].roles, [], ROLES[who].can);
+
+describe("an animal's Finances card", () => {
+  it("is mapped to the Livestock Accountant and not to an attendant", () => {
+    expect(ROLES.accountant.can.finances).toBe(true);
+    expect(ROLES.attendant.can.finances).toBe(false);
+  });
+});
 
 describe("which screens each role is shown", () => {
   it("a Livestock Manager is shown every screen but the CEO's Approvals", () => {

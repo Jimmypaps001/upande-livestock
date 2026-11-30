@@ -98,15 +98,30 @@ ACCOUNTS_ROLE = "Accounts Manager"
 ACCOUNTS_TAB = "tab_accounts"
 
 
+# The Print & branding tab: the farm's name, logo and address on printed forms.
+# The manager and the CEO keep it; nobody else is shown it (visible_layout).
+BRANDING_ROLES = ("Livestock CEO",)
+BRANDING_TAB = "tab_branding"
+
+
 def accounts_fieldnames() -> frozenset:
 	"""Every field (scalar or list) on the Accounts & Insurance tab.
 
 	Read off the layout, so a field somebody adds to that tab — the insurance
 	flow's, say — becomes the Accounts Manager's with nothing to change here.
 	"""
+	return _tab_fieldnames(ACCOUNTS_TAB)
+
+
+def branding_fieldnames() -> frozenset:
+	"""Every field on the Print & branding tab."""
+	return _tab_fieldnames(BRANDING_TAB)
+
+
+def _tab_fieldnames(tab_name) -> frozenset:
 	names = set()
 	for tab in layout():
-		if tab["fieldname"] != ACCOUNTS_TAB:
+		if tab["fieldname"] != tab_name:
 			continue
 		for section in tab["sections"]:
 			names.update(f["fieldname"] for f in section["fields"])
@@ -120,9 +135,33 @@ def writable_fieldnames() -> frozenset:
 		return frozenset(df.fieldname for df in frappe.get_meta(DOCTYPE).fields
 			if df.fieldtype not in LAYOUT_FIELDTYPES and df.fieldtype not in DISPLAY_FIELDTYPES
 			and not df.read_only)
-	if ACCOUNTS_ROLE in frappe.get_roles():
-		return accounts_fieldnames()
-	return frozenset()
+	roles = set(frappe.get_roles())
+	names = set()
+	if ACCOUNTS_ROLE in roles:
+		names |= accounts_fieldnames()
+	if roles & set(BRANDING_ROLES):
+		names |= branding_fieldnames()
+	return frozenset(names)
+
+
+def may_see_branding() -> bool:
+	"""Only whoever may change the Print & branding tab is shown it."""
+	return bool(branding_fieldnames() & writable_fieldnames())
+
+
+def visible_layout() -> list:
+	"""`layout()` without the tabs this user must not see."""
+	tabs = layout()
+	return tabs if may_see_branding() else [t for t in tabs if t["fieldname"] != BRANDING_TAB]
+
+
+def visible_values() -> dict:
+	"""`values()` without the fields of a tab this user must not see."""
+	out = values()
+	if not may_see_branding():
+		for name in branding_fieldnames():
+			out.pop(name, None)
+	return out
 
 
 def guard_write(names) -> None:

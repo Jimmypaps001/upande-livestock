@@ -218,7 +218,17 @@
   "calving_alert_lead_days",
   "tab_mobile",
   "sb_mobile",
-  "allow_offline_milking_grace"
+  "allow_offline_milking_grace",
+  "tab_branding",
+  "sb_branding",
+  "branding_name",
+  "branding_logo",
+  "branding_phone",
+  "branding_email",
+  "cb_branding",
+  "branding_address",
+  "branding_letter_head",
+  "branding_footer"
  ],
  "fields": [
   {
@@ -1474,6 +1484,63 @@
    "label": "Antibiotic Milk Warehouse",
    "options": "Warehouse",
    "description": "Milk from cows under antibiotic withdrawal is received here, tagged, and kept out of the saleable milk store."
+  },
+  {
+   "fieldname": "tab_branding",
+   "fieldtype": "Tab Break",
+   "label": "Print & branding"
+  },
+  {
+   "fieldname": "sb_branding",
+   "fieldtype": "Section Break",
+   "label": "Name, logo and address on printed forms",
+   "description": "Printed forms (the Disposal Approval Form, and any print format that calls get_print_branding) use these. Anything left blank falls back to the Company."
+  },
+  {
+   "fieldname": "branding_name",
+   "fieldtype": "Data",
+   "label": "Farm / company display name",
+   "description": "Shown as the form's header. Blank: the Company's name."
+  },
+  {
+   "fieldname": "branding_logo",
+   "fieldtype": "Attach Image",
+   "label": "Logo",
+   "description": "Printed top-right. Upload it public so the print view can load it. Blank: the Company's logo."
+  },
+  {
+   "fieldname": "branding_phone",
+   "fieldtype": "Data",
+   "label": "Phone"
+  },
+  {
+   "fieldname": "branding_email",
+   "fieldtype": "Data",
+   "label": "Email",
+   "options": "Email"
+  },
+  {
+   "fieldname": "cb_branding",
+   "fieldtype": "Column Break"
+  },
+  {
+   "fieldname": "branding_address",
+   "fieldtype": "Small Text",
+   "label": "Address lines",
+   "description": "One line per row, as it should print."
+  },
+  {
+   "fieldname": "branding_letter_head",
+   "fieldtype": "Link",
+   "label": "Letter Head (optional)",
+   "options": "Letter Head",
+   "description": "If set, its header is printed instead of the logo and name above."
+  },
+  {
+   "fieldname": "branding_footer",
+   "fieldtype": "Small Text",
+   "label": "Footer note",
+   "description": "A line at the foot of printed forms, e.g. a registration or PIN number."
   }
  ],
  "grid_page_length": 50,

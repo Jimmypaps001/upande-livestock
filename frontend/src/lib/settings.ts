@@ -131,6 +131,16 @@ export function saveLivestockSettings(
   return call(SAVE, args);
 }
 
+const PREVIEW =
+  "upande_livestock.serverscripts.settings.print_branding_preview.print_branding_preview";
+
+/** Where to see the Disposal Approval Form: a print URL, or a sample render when no form exists yet. */
+export function printBrandingPreview(): Promise<
+  Envelope<{ delivery_note: string | null; url: string | null; html: string | null }>
+> {
+  return call(PREVIEW);
+}
+
 /* ── The rules the screen must not break ───────────────────────────────── */
 
 /** Fieldtypes whose value is a number, not a word. */

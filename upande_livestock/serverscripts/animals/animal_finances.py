@@ -13,7 +13,9 @@ herd's head count, the events that touch her or her herd, their stock entries an
 rates in one read each, and the herd's milk recordings. Open her page and it is
 one call; nothing here loops per animal.
 
-Guards Animal for reading, and Stock Entry as well: costs are the stores' figures.
+Guards Animal for reading, and the stores' figures: Stock Entry read, or the
+Livestock Accountant / Accounts Manager by role (money.guard_finances). The
+figures are computed with get_all, so the role gate is the whole permission.
 """
 
 import frappe
@@ -23,7 +25,7 @@ from frappe.utils import add_days, date_diff, flt, getdate
 from upande_livestock.serverscripts.common import animal_money as money
 from upande_livestock.serverscripts.common import colostrum, herd_movement
 from upande_livestock.serverscripts.common.choices import RETIRED_STATUSES
-from upande_livestock.serverscripts.common.envelope import guard_read, run
+from upande_livestock.serverscripts.common.envelope import run
 from upande_livestock.serverscripts.milking.milk_by_herd import window
 
 MAX_LINES = 200
@@ -163,8 +165,7 @@ def build(g, start, end):
 @frappe.whitelist()
 def animal_finances(animal=None, from_date=None, to_date=None):
 	def go():
-		guard_read("Animal")
-		guard_read("Stock Entry")
+		money.guard_finances()
 		if not animal:
 			frappe.throw(_("Which animal?"))
 		start, end = window(from_date, to_date)

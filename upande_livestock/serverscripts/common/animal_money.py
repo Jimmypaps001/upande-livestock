@@ -14,9 +14,27 @@ THE RULES, because the farm has no per-cow yield and no per-cow feed yet:
   milk she was given) are hers alone. Tagged Actual.
 """
 
+import frappe
+from frappe import _
 from frappe.utils import flt
 
 ACTUAL, DERIVED = "Actual", "Derived"
+
+#: Besides anyone who can read Stock Entry: these see an animal's finances and milk
+#: chart. Named, not granted Stock Entry: the endpoints compute with get_all after
+#: this role gate, so the Accountant gains no ERPNext stock access.
+FINANCE_ROLES = ("Livestock Accountant", "Accounts Manager", "System Manager")
+
+
+def guard_finances(also="Stock Entry"):
+	"""Raise unless the user may read the Animal AND (`also`, or a finance role)."""
+	if not frappe.has_permission("Animal", "read"):
+		frappe.throw(_("You are not permitted to read {0}.").format("Animal"), frappe.PermissionError)
+	if frappe.session.user == "Administrator" or frappe.has_permission(also, "read"):
+		return
+	if set(frappe.get_roles()) & set(FINANCE_ROLES):
+		return
+	frappe.throw(_("You are not permitted to read {0}.").format(also), frappe.PermissionError)
 
 
 def share(amount, parts):

@@ -132,7 +132,7 @@ def _open_policy(animal):
 	By its dates, the way the claim itself is judged: nothing ever marks a
 	policy Expired, so `status = Active` alone showed lapsed cover as live.
 	"""
-	from upande_livestock.serverscripts.culling.raise_insurance_claim import covering_policy
+	from upande_livestock.serverscripts.common.claim_draft import covering_policy
 
 	return covering_policy(animal, None)
 

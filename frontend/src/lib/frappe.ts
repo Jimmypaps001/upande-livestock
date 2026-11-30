@@ -40,6 +40,8 @@ export interface Capabilities {
   insure: boolean;
   cover: boolean;
   accounts: boolean;
+  /** An animal's Finances card and milk chart (stores, accounts, the Livestock Accountant). */
+  finances: boolean;
   appreciate: boolean;
   cull_vet: boolean;
   cull_manager: boolean;

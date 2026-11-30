@@ -50,6 +50,7 @@ from upande_livestock.serverscripts.settings._shared import (
 	table_docfield,
 	table_rows,
 	values,
+	visible_values,
 	write_table,
 )
 from upande_livestock.upande_livestock.doctype.livestock_settings.livestock_settings import (
@@ -114,7 +115,7 @@ def save_livestock_settings(payload=None, tables=None):
 			},
 			# The page redraws from this rather than from its own optimistic
 			# copy, so what it shows after a save is what is stored.
-			"values": values(),
+			"values": visible_values(),
 		}
 
 	return run(go, "livestock save_livestock_settings failed")

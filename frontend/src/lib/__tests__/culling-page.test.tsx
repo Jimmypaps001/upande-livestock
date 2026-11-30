@@ -94,19 +94,14 @@ describe("the culling page", () => {
     sent.length = 0;
   });
 
-  it("records WHEN an insurer paid, not just that they did", async () => {
-    // `settle_insurance_claim` writes `claim.payout_date` ("Paid On") and
-    // defaulted it to today() because nothing ever sent one — so a cheque
-    // banked last week was booked as today. Found by the endpoint sweep.
+  it("has no old insurance-claim card: the Claims tab replaces it", async () => {
     draw();
     const tab = await waitFor(() => screen.getByRole("tab", { name: /Open a case/ }));
     fireEvent.focus(tab);
-    const paidOn = await waitFor(() => screen.getByLabelText("Paid on"));
-    fireEvent.change(paidOn, { target: { value: "2026-09-24" } });
-    fireEvent.click(screen.getByRole("button", { name: /Paid in full/ }));
-    await waitFor(() => expect(sent.some((c) => c.method.includes("settle_insurance_claim"))).toBe(true));
-    const settle = sent.find((c) => c.method.includes("settle_insurance_claim"))!;
-    expect((settle.args.payload as Record<string, unknown>).payout_date).toBe("2026-09-24");
+    await waitFor(() => expect(screen.getByRole("tab", { name: /Claims/ })).toBeTruthy());
+    expect(screen.queryByLabelText("Paid on")).toBeNull();
+    expect(screen.queryByRole("button", { name: /Paid in full/ })).toBeNull();
+    expect(sent.some((c) => c.method.includes("settle_insurance_claim"))).toBe(false);
   });
 
   it("draws the queue with the case on it", async () => {

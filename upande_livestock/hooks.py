@@ -114,6 +114,12 @@ doctype_js = {
 # 	"filters": "upande_livestock.utils.jinja_filters"
 # }
 
+# Print formats call get_print_branding(company) for the name, logo and address set
+# in Livestock Settings > Print & branding (serverscripts/common/print_branding.py).
+jinja = {
+	"methods": ["upande_livestock.serverscripts.common.print_branding.get_print_branding"],
+}
+
 # Fixtures
 # --------
 # What ships as data. Deliberately short: a fixture only restores what was last

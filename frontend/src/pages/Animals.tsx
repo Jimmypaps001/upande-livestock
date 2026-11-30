@@ -296,8 +296,8 @@ export function Animals() {
                   </CardContent>
                 </Card>
 
-                {!bull && can.read("Milk Recording") && <AnimalMilkChart key={`milk-${selected.id}`} animal={selected.id} />}
-                {(can.flag("stock") || can.flag("accounts")) && <AnimalFinances key={`fin-${selected.id}`} animal={selected.id} />}
+                {!bull && (can.read("Milk Recording") || can.flag("finances")) && <AnimalMilkChart key={`milk-${selected.id}`} animal={selected.id} />}
+                {(can.flag("stock") || can.flag("accounts") || can.flag("finances")) && <AnimalFinances key={`fin-${selected.id}`} animal={selected.id} />}
 
                 <Card>
                   <CardHeaderRow>
