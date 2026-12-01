@@ -39,5 +39,8 @@ def execute():
 			if not any(r.role == ROLE for r in doc.get("roles") or []):
 				doc.append("roles", {"role": ROLE})
 				doc.flags.ignore_permissions = True
+				# A site whose icon/workspace still lists roles since deleted (Mutara: the
+				# old dairy roles) must not stop the migrate; adding a row is all this does.
+				doc.flags.ignore_links = True
 				doc.save()
 	frappe.clear_cache()
