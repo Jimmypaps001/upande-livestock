@@ -28,7 +28,7 @@ import os
 import frappe
 
 from upande_livestock.serverscripts.common.capabilities import capabilities
-from upande_livestock.serverscripts.common.event_types import disabled_events
+from upande_livestock.serverscripts.common.event_types import hidden_events
 from upande_livestock.serverscripts.feeding._concentrate import any_herd_premanufactures
 from upande_livestock.serverscripts.feeding._head_count import feed_by_head_count_on
 
@@ -96,7 +96,7 @@ def get_context(context):
 			"feed_by_head_count": feed_by_head_count_on(),
 			# Event types the farm switched off (Settings → Events): their
 			# pages leave the menu and their routes send you elsewhere.
-			"disabled_events": disabled_events(),
+			"disabled_events": hidden_events(),
 			# What this user may do (common/capabilities): the page leaves out
 			# whatever its roles cannot use, rather than offering it and being refused.
 			"can": capabilities(),

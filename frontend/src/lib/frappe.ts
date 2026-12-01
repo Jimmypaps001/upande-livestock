@@ -62,10 +62,13 @@ export interface Capabilities {
   quality: boolean;
   manage_sires: boolean;
   operator: boolean;
-  /** FARM-TYPE: placeholder module switch for the beef-only screens (Bull
-   *  Performance, Forecast) until onboarding sets the farm type. The server does
-   *  not send it yet; absent means on, so nothing disappears. See can.module. */
+  /** FARM-TYPE: farm module switches until onboarding sets the farm type
+   *  (serverscripts/common/farm_modules). `beef`: Bull Performance, Forecast,
+   *  paddocks, shoats, costs, labour, feedlot bands. `dairy`: milking, milk
+   *  quality, feed milk, drying off, the lactation cards. Absent means on, so a
+   *  stale page hides nothing. See can.module. */
   beef?: boolean;
+  dairy?: boolean;
 }
 
 declare global {

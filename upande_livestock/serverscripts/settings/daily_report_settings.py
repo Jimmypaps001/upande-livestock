@@ -5,6 +5,8 @@
 re-exports it, so the old dotted path resolves."""
 
 import frappe
+
+from upande_livestock.serverscripts.common.farm_modules import off_roles
 from upande_livestock.serverscripts.common.envelope import guard_read, run
 
 
@@ -30,7 +32,11 @@ def daily_report_settings():
 					fields=["name", "full_name"],
 					order_by="full_name asc",
 				),
-				"roles": frappe.get_all("Role", filters={"disabled": 0}, pluck="name", order_by="name asc"),
+				# FARM-TYPE: the other farm type's roles (the Milker, the milk lab) are not offered.
+				"roles": [
+					r for r in frappe.get_all("Role", filters={"disabled": 0}, pluck="name", order_by="name asc")
+					if r not in off_roles()
+				],
 				"role_profiles": frappe.get_all("Role Profile", pluck="name", order_by="name asc"),
 			},
 		}

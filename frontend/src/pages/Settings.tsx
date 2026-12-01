@@ -207,7 +207,8 @@ export function Settings() {
               </TabsTrigger>
             ))}
             {doc.can_write && <TabsTrigger value={EVENTS_TAB}>Events</TabsTrigger>}
-            {doc.can_write && <TabsTrigger value={REPORT_TAB}>Daily report</TabsTrigger>}
+            {/* FARM-TYPE: the daily report is the beef farm's. */}
+            {doc.can_write && can.module("beef") && <TabsTrigger value={REPORT_TAB}>Daily report</TabsTrigger>}
           </TabsList>
 
           {/* Which events the farm records, and each one's stock and timing.
@@ -225,7 +226,7 @@ export function Settings() {
           </TabsContent>}
 
           {/* The end-of-day livestock report email: who gets it, and when. */}
-          {doc.can_write && <TabsContent value={REPORT_TAB}>
+          {doc.can_write && can.module("beef") && <TabsContent value={REPORT_TAB}>
             <DailyReportCard canWrite={!!doc.can_write} />
           </TabsContent>}
 

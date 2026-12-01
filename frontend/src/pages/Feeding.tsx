@@ -521,7 +521,8 @@ export function Feeding() {
       {/* Feed milk sits beside the herd feeding: a top-level switch, because it
           picks calves, not a herd, and so needs no herd or ration to be chosen. */}
       <Tabs defaultValue="herd" className="flex flex-col gap-5">
-        {can.flag("stock") && (
+        {/* FARM-TYPE: feeding milk (colostrum) to calves is the dairy module's. */}
+        {can.flag("stock") && can.module("dairy") && (
           <TabsList className="self-start">
             <TabsTrigger value="herd">Herd feeding</TabsTrigger>
             <TabsTrigger value="milk" className="data-[state=active]:bg-sky-600 data-[state=active]:text-white">
@@ -529,7 +530,7 @@ export function Feeding() {
             </TabsTrigger>
           </TabsList>
         )}
-        <TabsContent value="milk" className="mt-0">
+        {can.module("dairy") && <TabsContent value="milk" className="mt-0">
           <Card>
             <CardHeader>
               <CardTitle>Feed milk</CardTitle>
@@ -542,7 +543,7 @@ export function Feeding() {
               <FeedMilk employee={who.value} blocked={blocked} date={effectiveDate} />
             </CardContent>
           </Card>
-        </TabsContent>
+        </TabsContent>}
         <TabsContent value="herd" className="mt-0 flex flex-col gap-5">
       <Card>
         <CardHeader>

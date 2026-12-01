@@ -38,6 +38,7 @@ from upande_livestock.serverscripts.common.event_items import (
 )
 from upande_livestock.serverscripts.husbandry._shared import husbandry_drug_items
 from upande_livestock.serverscripts.feeding import _feed_types
+from upande_livestock.serverscripts.common import farm_modules
 from upande_livestock.serverscripts.mobile._shared import digest, unchanged
 
 # The doctypes whose state this payload reflects. A change to any of them must
@@ -108,7 +109,7 @@ def get_bootstrap_bundle(version=None):
 
 		why_bulls = bull_purpose()
 		current = hashlib.sha1(
-			(digest(_SOURCES) + frappe.as_json([settings, feed_types]) + why_bulls).encode()
+			(digest(_SOURCES) + frappe.as_json([settings, feed_types, farm_modules.modules()]) + why_bulls).encode()
 		).hexdigest()[:16]
 		if unchanged(version, current):
 			return {"ok": True, "unchanged": True, "version": current}
@@ -170,17 +171,23 @@ def get_bootstrap_bundle(version=None):
 				}
 				for h in herds
 			],
-			"event_types": frappe.get_all(
-				"Livestock Event Type",
-				filters={"is_active": 1},
-				fields=["name", "creates_animal", "detail_doctype"],
-				order_by="name asc",
-			),
+			# FARM-TYPE: which farm modules run here ({dairy, beef}); the phone
+			# leaves out the other farm's screens as the desk does.
+			"modules": farm_modules.modules(),
+			"event_types": [
+				t for t in frappe.get_all(
+					"Livestock Event Type",
+					filters={"is_active": 1},
+					fields=["name", "creates_animal", "detail_doctype"],
+					order_by="name asc",
+				)
+				if t.name not in farm_modules.off_event_types()
+			],
 			# The event types the farm switched off (Settings → Events): the
 			# phone hides their menu entries, quick actions and due prompts,
 			# offline too. Named, not merely absent from `event_types`, so a
 			# phone can tell "off" from "this server predates the switch".
-			"disabled_events": event_types.disabled_events(),
+			"disabled_events": event_types.hidden_events(),
 			# The N+1 this bundle exists to remove: every issuable item with its
 			# on-hand quantity, for the store the issue will actually draw from.
 			# Each from its event types' rules (Settings → Stock).
@@ -191,7 +198,7 @@ def get_bootstrap_bundle(version=None):
 				t: {"groups": groups_for_event(t), "default_store": default_store(t),
 				    "must_name_item": must_name_item(t)}
 				for t in frappe.get_all("Livestock Event Type", filters={"is_active": 1}, pluck="name")
-				if consumes_items(t)
+				if consumes_items(t) and t not in farm_modules.off_event_types()
 			},
 			# The Beef herd settings (calf separation, default service type, kinship).
 			"settings": settings,

@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useState } from "react";
+import { can } from "@/lib/can";
 import { AlertTriangle, Stethoscope } from "lucide-react";
 import { Figure, FigureRow } from "@/components/Figure";
 import { Notice } from "@/components/feeding/Notice";
@@ -78,13 +79,14 @@ export function HealthDashboard({ onOpenCase }: { onOpenCase?: (name: string) =>
               : "the checks are switched off"
           }
         />
-        <Figure
+        {/* FARM-TYPE: milk lost to sickness is the dairy module's. */}
+        {can.module("dairy") && <Figure
           loading={!data}
           label="Milk lost"
           value={cost?.lost_kg ? fmt(cost.lost_kg) : "—"}
           unit={cost?.lost_kg ? "kg" : undefined}
           hint="recorded against cases"
-        />
+        />}
         <Figure
           loading={!data}
           label="Treatment cost"

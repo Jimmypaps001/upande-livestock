@@ -28,7 +28,11 @@ def execute():
 		frappe.db.set_single_value("Livestock Settings", "calf_asset_naming_series", "ACC-ASS-.YYYY.-")
 	# create_calf_asset defaults to on; an untouched site has no stored value yet.
 	# A Check that was never stored reads back as 0, so look for the stored row.
+	# FARM-TYPE: on for a dairy (its herd register); a beef farm never put calves on
+	# the asset register, and its Settings page does not show the switch, so off.
 	if not frappe.db.exists(
 		"Singles", {"doctype": "Livestock Settings", "field": "create_calf_asset"}
 	):
-		frappe.db.set_single_value("Livestock Settings", "create_calf_asset", 1)
+		from upande_livestock.patches._farm_type import is_dairy_site
+
+		frappe.db.set_single_value("Livestock Settings", "create_calf_asset", 1 if is_dairy_site() else 0)

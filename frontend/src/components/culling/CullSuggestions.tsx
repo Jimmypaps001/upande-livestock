@@ -1,4 +1,5 @@
 import { useEffect, useMemo, useState } from "react";
+import { can } from "@/lib/can";
 import { AlertTriangle, ChevronRight, Flag } from "lucide-react";
 import { RowsSkeleton } from "@/components/Loading";
 import { Button } from "@/components/ui/button";
@@ -132,7 +133,7 @@ export function CullSuggestions({
           </ul>
         )}
 
-        {data && !data.per_animal_milk && (
+        {data && !data.per_animal_milk && can.module("dairy") && (
           <p className="border-t border-[var(--sd-line)] pt-3 text-[11.5px] leading-relaxed text-[var(--sd-quiet)]">
             Milk is recorded per herd per session on this farm, not per cow, so
             no ranking here is based on litres. What stands in for it is the

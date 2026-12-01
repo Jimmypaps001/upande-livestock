@@ -338,14 +338,16 @@ function FactRow({ file }: { file: Case }) {
       label: "Drugs issued",
       value: file.drugs.length ? `${file.drugs.length} kind${file.drugs.length === 1 ? "" : "s"}` : "none",
     },
-    {
-      label: "Milk withheld to",
-      value: c.milk_safe_date || "—",
-    },
-    {
-      label: "Milk lost",
-      value: c.production_loss_kg ? `${fmt(c.production_loss_kg)} kg` : "not recorded",
-    },
+    // FARM-TYPE: milk withdrawal and milk lost are the dairy module's.
+    ...(can.module("dairy")
+      ? [
+          { label: "Milk withheld to", value: c.milk_safe_date || "—" },
+          {
+            label: "Milk lost",
+            value: c.production_loss_kg ? `${fmt(c.production_loss_kg)} kg` : "not recorded",
+          },
+        ]
+      : []),
     // FARM-TYPE: meat withdrawal (beef). Shown only when the server sends it.
     ...(c.slaughter_safe_date !== undefined
       ? [{ label: "Safe to sell/slaughter from", value: c.slaughter_safe_date || "—" }]

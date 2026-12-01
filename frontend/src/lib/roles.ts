@@ -97,7 +97,8 @@ export const VIEW_NEEDS: Partial<Record<View, Need>> = {
   dashboard: { read: ["Animal"] },
   animals: { read: ["Animal"] },
   events: { read: ["Animal"] },
-  production: { read: ["Animal"] },
+  // FARM-TYPE: dairy screens (milk), on the `dairy` module, off on a beef farm.
+  production: { read: ["Animal"], module: "dairy" },
   reports: { read: ["Animal"] },
   health: { read: ["Livestock Health Case"] },
   transactions: { flag: "post_draft" },
@@ -109,11 +110,11 @@ export const VIEW_NEEDS: Partial<Record<View, Need>> = {
   rations: { read: ["BOM"] },
   "ration-editor": { read: ["BOM"], create: ["BOM"] },
   procurement: { read: ["Item"], flag: "stock" },
-  milking: { read: ["Milk Recording"], create: ["Milk Recording"] },
-  quality: { read: ["Milk Quality Test"], flag: "quality" },
-  "feed-quality": { read: ["Milk Recording"], flag: "quality" },
+  milking: { read: ["Milk Recording"], create: ["Milk Recording"], module: "dairy" },
+  quality: { read: ["Milk Quality Test"], flag: "quality", module: "dairy" },
+  "feed-quality": { read: ["Milk Recording"], flag: "quality", module: "dairy" },
   movement: EVENT,
-  "drying-off": EVENT,
+  "drying-off": { ...EVENT, module: "dairy" },
   calving: EVENT,
   heat: EVENT,
   service: EVENT,
@@ -121,8 +122,8 @@ export const VIEW_NEEDS: Partial<Record<View, Need>> = {
   husbandry: EVENT,
   abortion: EVENT,
   weight: { read: ["Livestock Weight Record"], create: ["Livestock Weight Record"] },
-  // FARM-TYPE: beef screens. Gated on the placeholder `beef` module, which is on
-  // unless the server sends `can.beef = false`.
+  // FARM-TYPE: beef screens, on the `beef` module (off on a dairy farm; on when
+  // the server does not say).
   performance: { read: ["Animal"], module: "beef" },
   forecast: { read: ["Animal"], module: "beef" },
   // FARM-TYPE: beef screens from mutara-beef, on the same placeholder module.

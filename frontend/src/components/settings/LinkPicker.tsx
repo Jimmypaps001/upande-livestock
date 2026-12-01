@@ -2,6 +2,7 @@ import { useEffect, useRef, useState } from "react";
 import { Check, ChevronDown, Loader2, X } from "lucide-react";
 import { Input } from "@/components/ui/input";
 import { searchLink } from "@/lib/frappe";
+import { offRoles } from "@/lib/can";
 import { cn } from "@/lib/utils";
 
 /**
@@ -59,7 +60,9 @@ export function LinkPicker({
       if (!live) return;
       setBusy(false);
       setFailed(found === null);
-      setRows(found || []);
+      // FARM-TYPE: a role the farm type does not have (the Milker on a beef farm) is not offered.
+      const off = doctype === "Role" ? offRoles() : [];
+      setRows((found || []).filter((r) => !off.includes(r.value)));
     }, 200);
     return () => {
       live = false;

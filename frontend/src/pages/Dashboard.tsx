@@ -63,6 +63,33 @@ const WINDOWS = [
  * the beef figures per herd and what an animal costs a day.
  */
 export function Dashboard() {
+  // FARM-TYPE: a farm without the dairy module has no milk to chart; it gets the
+  // beef dashboard (herds and gain, costs, feed projection) as one page, untabbed.
+  return can.module("dairy") ? <DairyDashboard /> : <BeefDashboard />;
+}
+
+function BeefDashboard() {
+  return (
+    <Page>
+      <PageHeading eyebrow="Upande Livestock · Dashboard" title="Dashboard">
+        How the herds stand, and what it will take to keep them fed.
+      </PageHeading>
+
+      {/* History the farm still owes: animals in a herd their records do not support. */}
+      <BackdateNeededBanner />
+
+      <GallagherDrop />
+
+      <BeefTiles />
+
+      <CostPanel />
+
+      <ProjectionBody />
+    </Page>
+  );
+}
+
+function DairyDashboard() {
   const [data, setData] = useState<ProductionPayload | null>(null);
   const [failure, setFailure] = useState<string | null>(null);
   const [loading, setLoading] = useState(true);

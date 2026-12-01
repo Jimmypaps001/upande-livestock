@@ -63,6 +63,15 @@ def disabled_events():
 	return sorted(_disabled())
 
 
+def hidden_events():
+	"""The event types menus leave out, sorted: those switched off, and (FARM-TYPE)
+	the other farm type's (a beef farm's menus offer no Milking or Drying Off).
+	Only what is offered; the server still records a dairy type a caller sends."""
+	from upande_livestock.serverscripts.common.farm_modules import off_event_types
+
+	return sorted(_disabled() | off_event_types())
+
+
 def is_enabled(event_type):
 	"""Is `event_type` recorded on this farm? An unknown or blank type is not
 	ours to refuse here — the Link validation says what is wrong with it."""

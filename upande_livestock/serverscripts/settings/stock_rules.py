@@ -33,11 +33,18 @@ def _timings(event_type):
 
 
 def rule_rows():
-	types = frappe.get_all(
-		EVENT_TYPE,
-		fields=["name", "is_active", "posts_stock_entry", "default_store", "must_name_item"],
-		order_by="name asc",
-	)
+	from upande_livestock.serverscripts.common.farm_modules import off_event_types
+
+	# FARM-TYPE: the other farm type's event types are not this farm's to switch.
+	off = off_event_types()
+	types = [
+		t for t in frappe.get_all(
+			EVENT_TYPE,
+			fields=["name", "is_active", "posts_stock_entry", "default_store", "must_name_item"],
+			order_by="name asc",
+		)
+		if t.name not in off
+	]
 	groups = {}
 	for g in frappe.get_all(
 		"Livestock Event Type Item Group",

@@ -16,10 +16,18 @@ import { bootstrap, type Capabilities } from "@/lib/frappe";
 
 type Flag = Exclude<keyof Capabilities, "read" | "create" | "write" | Module>;
 
-/** FARM-TYPE: farm modules a screen can belong to (placeholder; see Capabilities.beef). */
-export type Module = "beef";
+/** FARM-TYPE: farm modules a screen can belong to (see Capabilities.beef / .dairy). */
+export type Module = "beef" | "dairy";
 
 const ALL = ["System Manager", "Administrator"];
+
+/** FARM-TYPE: roles only a dairy farm has (serverscripts/common/farm_modules DAIRY_ROLES). */
+export const DAIRY_ROLES: readonly string[] = ["Livestock Milker", "Livestock Quality"];
+
+/** The roles a role picker leaves out on this farm: the dairy's on a farm without the dairy module. */
+export function offRoles(from: Capabilities | null = map()): readonly string[] {
+  return can.module("dairy", from) ? [] : DAIRY_ROLES;
+}
 
 /** Role lists mirrored from the server, for the stale-page fallback only; null = open (the server still refuses). */
 const FLAG_ROLES: Record<Flag, readonly string[] | null> = {

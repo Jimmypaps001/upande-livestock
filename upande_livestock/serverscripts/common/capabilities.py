@@ -57,12 +57,15 @@ def capabilities() -> dict:
 		return admin or bool(roles & set(wanted))
 
 	stock = holds(*STOCK_ROLES, "System Manager")
-	from upande_livestock.patches._farm_type import is_dairy_site
+	from upande_livestock.serverscripts.common.farm_modules import beef_on, dairy_on
 
 	return {
-		# FARM-TYPE: beef-only screens (feedlot bands, costs, labour, paddocks, shoats, Manufacture
-		# all, forecast, bull performance) stay off on a dairy site until onboarding sets a farm type.
-		"beef": not is_dairy_site(),
+		# FARM-TYPE: the farm modules (common/farm_modules). Beef-only screens (feedlot bands,
+		# costs, labour, paddocks, shoats, Manufacture all, forecast, bull performance) stay off
+		# on a dairy site; dairy-only ones (milking, milk quality, feed milk, drying off, the
+		# lactation cards) stay off on a beef site, until onboarding sets a farm type.
+		"beef": beef_on(),
+		"dairy": dairy_on(),
 		"read": {dt: bool(frappe.has_permission(dt, "read")) for dt in READ},
 		"create": {dt: bool(frappe.has_permission(dt, "create")) for dt in CREATE},
 		"write": {dt: bool(frappe.has_permission(dt, "write")) for dt in WRITE},

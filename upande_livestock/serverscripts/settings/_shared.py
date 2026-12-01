@@ -30,6 +30,8 @@ Three things this module exists to get right:
 """
 
 import frappe
+
+from upande_livestock.serverscripts.common.farm_modules import setting_shown
 from frappe import _
 from frappe.utils import cint, flt
 
@@ -348,6 +350,9 @@ def layout() -> list:
 			continue
 		if df.fieldtype in LAYOUT_FIELDTYPES or df.fieldtype in DISPLAY_FIELDTYPES:
 			continue
+		if not setting_shown(df.fieldname):
+			# FARM-TYPE: the other farm type's settings (common/farm_modules).
+			continue
 		if section is None:
 			open_section(None, None, "_section")
 		if df.fieldtype in TABLE_FIELDTYPES:
@@ -355,7 +360,10 @@ def layout() -> list:
 			continue
 		section["fields"].append(describe(df))
 
-	return tabs
+	# A tab or section whose every field belongs to the other farm type goes too.
+	for t in tabs:
+		t["sections"] = [s for s in t["sections"] if s["fields"] or s["tables"]]
+	return [t for t in tabs if t["sections"]]
 
 
 def describe(df) -> dict:

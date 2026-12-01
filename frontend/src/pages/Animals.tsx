@@ -99,6 +99,7 @@ export function Animals() {
   const male = kind === "growth" || kind === "bull" || kind === "retired" && profile?.sex === "Male";
   const growth = profile?.cycle.growth ?? null;
   const showBeef = can.module("beef");
+  const showDairy = can.module("dairy");
 
   const fetchProfile = useCallback((id: string) => {
     setProfiles((have) => {
@@ -297,7 +298,8 @@ export function Animals() {
                     unit={profile?.kpis.conceptionRate == null ? undefined : "%"}
                     hint={`${profile?.kpis.services ?? 0} ${profile?.kpis.services === 1 ? "service" : "services"}`}
                   />
-                  <Figure
+                  {/* FARM-TYPE: days in milk and the lactation yield are the dairy module's. */}
+                  {showDairy && <Figure
                     loading={!profile}
                     label="Days in milk"
                     value={profile?.cycle.daysInMilk == null ? "—" : String(profile.cycle.daysInMilk)}
@@ -306,7 +308,7 @@ export function Animals() {
                         ? `${profile.kpis.lactationYield.toLocaleString()} kg this lactation`
                         : undefined
                     }
-                  />
+                  />}
                 </FigureRow>
                 </button>}
 
@@ -352,8 +354,9 @@ export function Animals() {
                   </CardContent>
                 </Card>
 
-                {!bull && (can.read("Milk Recording") || can.flag("finances")) && <AnimalMilkChart key={`milk-${selected.id}`} animal={selected.id} />}
-                {(can.flag("stock") || can.flag("accounts") || can.flag("finances")) && <AnimalFinances key={`fin-${selected.id}`} animal={selected.id} />}
+                {/* FARM-TYPE: her milk and the milk-income finances card are the dairy module's. */}
+                {showDairy && !bull && (can.read("Milk Recording") || can.flag("finances")) && <AnimalMilkChart key={`milk-${selected.id}`} animal={selected.id} />}
+                {showDairy && (can.flag("stock") || can.flag("accounts") || can.flag("finances")) && <AnimalFinances key={`fin-${selected.id}`} animal={selected.id} />}
 
                 <Card>
                   <CardHeaderRow>

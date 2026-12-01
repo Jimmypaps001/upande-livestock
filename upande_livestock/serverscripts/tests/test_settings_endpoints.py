@@ -23,6 +23,7 @@ implementation before the real one was written.
 import frappe
 from frappe.tests import IntegrationTestCase
 
+from upande_livestock.serverscripts.common.farm_modules import setting_shown
 from upande_livestock.serverscripts.settings.livestock_settings import livestock_settings
 from upande_livestock.serverscripts.settings.save_livestock_settings import save_livestock_settings
 
@@ -179,7 +180,11 @@ def _user_with_role(email, role):
 
 class TestLivestockSettingsTabsAndPermissions(IntegrationTestCase):
 	def test_every_area_has_its_own_tab(self):
-		labels = [tab["label"] for tab in livestock_settings()["tabs"]]
+		# The dairy layout: a beef site shows fewer tabs (test_farm_modules).
+		from upande_livestock.serverscripts.tests.test_farm_modules import farm
+
+		with farm(True):
+			labels = [tab["label"] for tab in livestock_settings()["tabs"]]
 		for wanted in (
 			"Breeding",
 			"Health",
@@ -204,6 +209,8 @@ class TestLivestockSettingsTabsAndPermissions(IntegrationTestCase):
 			if df.fieldtype not in LAYOUT and df.fieldtype not in DISPLAY
 			# The Daily Report fields have their own card (settings/daily_report.py).
 			and not df.fieldname.startswith("daily_report_")
+			# FARM-TYPE: the other farm type's fields are left out (common/farm_modules).
+			and setting_shown(df.fieldname)
 		}
 		self.assertEqual(meta - in_layout, set())
 
@@ -255,6 +262,16 @@ class TestLivestockSettingsTabsAndPermissions(IntegrationTestCase):
 
 class TestPrintBranding(IntegrationTestCase):
 	"""The Print & branding tab: who sees and changes it, and what a print format gets."""
+
+	# FARM-TYPE: the tab is the dairy layout's (a beef site does not show it).
+	def setUp(self):
+		from upande_livestock.serverscripts.tests.test_farm_modules import farm
+
+		self._farm = farm(True)
+		self._farm.__enter__()
+
+	def tearDown(self):
+		self._farm.__exit__(None, None, None)
 
 	def test_the_tab_is_there_for_a_manager_and_hidden_from_others(self):
 		self.assertIn("Print & branding", [t["label"] for t in livestock_settings()["tabs"]])
