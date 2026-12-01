@@ -394,7 +394,9 @@ export function Animals() {
                 ) : (
                   profile && <PhotoStrip key={profile.id} animal={profile.id} upload={{ context: "profile", label: "New profile photo" }} />
                 )}
-                {profile && <FamilyCard key={profile.id} animal={profile.id} onOpen={(id) => setSelected((cur) => herd.find((h) => h.id === id) ?? cur)} />}
+                {/* FARM-TYPE: the family card (dam, sire, every calf) came with the dairy; the beef
+                    page did not show one. */}
+                {profile && showDairy && <FamilyCard key={profile.id} animal={profile.id} onOpen={(id) => setSelected((cur) => herd.find((h) => h.id === id) ?? cur)} />}
                 {profile && <CullTrailCard key={`cull-${profile.id}`} animal={profile.id} />}
                 {!bull && <Card>
                   <CardHeaderRow className="pb-0">
