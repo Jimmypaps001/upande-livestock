@@ -32,7 +32,10 @@ DAIRY_ROLES = ("Livestock Milker", "Livestock Quality")
 #: only, never breaks: the layout keeps every tab and section in place and
 #: drops the ones left empty, so a shared field under a dairy tab (the calving
 #: alert lead under Notifications) stays where it is. Insurance (cover, claims,
-#: the insured-sale gate) is not here: either farm may insure.
+#: the insured-sale gate) is not here: either farm may insure. Nor is what the
+#: CEO culling chain both farms run needs configured: the insured-sale gate and
+#: invoice alert roles, the sale tax template its sale invoice takes, and the print
+#: branding on its Disposal Approval Form.
 DAIRY_SETTINGS = frozenset({
 	# Lactation cycle and the dry herd
 	"milking_herds", "high_yield_herd", "post_calving_herd",
@@ -56,8 +59,6 @@ DAIRY_SETTINGS = frozenset({
 	"appreciation_enabled", "appreciation_account", "appreciation_min_change",
 	"appreciation_allow_decrease", "appreciation_frequency", "appreciation_hour",
 	"appreciation_matrix",
-	# The dairy's sale tax template
-	"custom_sale_taxes_template",
 	# Bull calves: cull after birth, purpose, price
 	"cull_bulls_after_birth", "bull_cull_max_days",
 	"bull_cull_warn_percent", "bull_purpose", "bull_price_per_kg",
@@ -66,10 +67,8 @@ DAIRY_SETTINGS = frozenset({
 	"custom_target_prod_group3", "custom_target_prod_average", "custom_target_mafc_group1",
 	"custom_target_mafc_group2", "custom_target_mafc_group3", "custom_target_dim",
 	"custom_target_preg_100dim", "custom_target_not_preg_200dim",
-	# Phone (offline milking) and print branding
-	"allow_offline_milking_grace", "branding_name",
-	"branding_logo", "branding_phone", "branding_email", "branding_address",
-	"branding_letter_head", "branding_footer",
+	# Phone: offline milkings
+	"allow_offline_milking_grace",
 	# Switches the merge added for the dairy's sake: a beef farm runs both on, as it
 	# always did (settle_beef_settings_by_farm_type stores the window on; carry-over
 	# defaults on), so only the dairy, which may choose, sees them.

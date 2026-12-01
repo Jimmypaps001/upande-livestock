@@ -72,6 +72,8 @@ class TestFarmModules(IntegrationTestCase):
 			"custom_default_payout_percent", "sale_waits_for", "sale_invoice_alert_roles",
 			"gestation_period_days", "custom_backdating_open", "calving_alert_lead_days",
 			"custom_colostrum_warehouse", "feed_source_warehouses",
+			# the CEO culling chain both farms run
+			"custom_sale_taxes_template", "branding_name", "branding_logo", "branding_letter_head",
 		}
 		for dairy in (True, False):
 			with farm(dairy):
