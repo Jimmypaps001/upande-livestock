@@ -8,6 +8,7 @@ from frappe import _
 from frappe.utils import flt, today
 
 from upande_livestock.serverscripts.common import culling, sale_invoice
+from upande_livestock.serverscripts.common.gain import latest_weight
 from upande_livestock.serverscripts.common.envelope import as_dict, guard_write, run
 
 
@@ -59,6 +60,23 @@ def approve_cull(payload):
 			if not given:
 				given = sale_invoice.from_disposal(doc)
 			given = {k: v for k, v in given.items() if v}
+			# Mutara's per-kg names (price_per_kg / exit_weight_kg) are the same idea as
+			# Kaitet's basis and fold into it: a price per kg makes the basis "Per kg"
+			# at that rate. FARM-TYPE: nothing here REQUIRES a price per kg — a dairy
+			# sale stays "Per head" unless the form says otherwise; a beef farm's
+			# per-kg default belongs to the farm-type setting, not to this endpoint.
+			per_kg = flt(d.get("price_per_kg"))
+			if per_kg > 0:
+				given["price_basis"], given["rate"] = "Per kg", per_kg
+			if given.get("price_basis") == "Per kg":
+				given["rate"] = flt(given.get("rate")) or flt(doc.get("price_per_kg")) or None
+				given["weight_kg"] = (
+					flt(d.get("exit_weight_kg")) or flt(given.get("weight_kg")) or flt(doc.get("exit_weight_kg"))
+					or latest_weight(doc.animal, doc.disposal_date) or None
+				)
+				given = {k: v for k, v in given.items() if v}
+				if "rate" not in given:
+					frappe.throw(_("Set the price per kg before approving the sale."))
 			terms = sale_invoice.resolve_terms(
 				doc.animal, customer, price if price > 0 else None, doc.disposal_date, **given
 			)
@@ -67,6 +85,10 @@ def approve_cull(payload):
 			price = terms["amount"]
 			sale_invoice.assert_ready(terms)
 			changes.update(sale_invoice.to_disposal(terms))
+			if terms.get("price_basis") == "Per kg":
+				# Keep Mutara's names in step: the forecast and the beef screens read them.
+				changes["price_per_kg"] = flt(terms.get("rate"))
+				changes["exit_weight_kg"] = flt(terms.get("weight_kg"))
 			changes["sale_price"] = price
 			changes["customer"] = customer
 			changes["buyer_name"] = d.get("buyer_name") or frappe.db.get_value("Customer", customer, "customer_name")

@@ -18,7 +18,7 @@ def post_cull(payload):
 	Order matters, and it is: MOVE HER FIRST, THEN SUBMIT. The move is a
 	Livestock Event whose processor refuses a herd change on an animal that is
 	no longer active, and submitting the Disposal is what retires her. Posting
-	first would leave her disabled inside Lactating 1, which is exactly the
+	first would leave her disabled inside her old herd, which is exactly the
 	state the holding herd exists to prevent.
 
 	The Disposal's own on_submit does the asset posting and the retirement; none
@@ -69,6 +69,9 @@ def post_case(doc, operator=None, signed=False):
 
 	doc.flags.cull_posting = True
 	doc.submit()  # posts the asset and retires the animal
+	# Withdrawal warnings are raised by the disposal's validate; a sale posted
+	# from the cull flow must say them too, not only record_disposal.
+	warnings = list(doc.flags.get("warnings") or [])
 	doc.db_set("custom_review_status", culling.POSTED, update_modified=False)
 
 	claim = _claim_for(doc, cover) if flow == culling.MORTALITY else None
@@ -85,6 +88,7 @@ def post_case(doc, operator=None, signed=False):
 		"sales_invoice": doc.get("sales_invoice"),
 		"journal_entry": doc.get("writeoff_journal_entry"),
 		"claim": claim,
+		"warnings": warnings,
 	}
 
 

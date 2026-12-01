@@ -39,6 +39,7 @@
   "disease_standard_protocol",
   "cb_disease_ref",
   "disease_milk_withdrawal_days",
+  "disease_meat_withdrawal_days",
   "disease_is_zoonotic",
   "disease_is_notifiable",
   "cb_dx",
@@ -261,6 +262,13 @@
    "read_only": 1
   },
   {
+   "fetch_from": "suggested_disease.expected_meat_withdrawal_days",
+   "fieldname": "disease_meat_withdrawal_days",
+   "fieldtype": "Int",
+   "label": "Typical Meat Withdrawal (days)",
+   "read_only": 1
+  },
+  {
    "default": "0",
    "fetch_from": "suggested_disease.is_zoonotic",
    "fieldname": "disease_is_zoonotic",
@@ -374,7 +382,7 @@
  "index_web_pages_for_search": 1,
  "is_submittable": 1,
  "links": [],
- "modified": "2026-11-27 09:00:00.000000",
+ "modified": "2026-12-01 12:00:00.000000",
  "modified_by": "Administrator",
  "module": "Upande Livestock",
  "name": "Livestock Diagnosis",

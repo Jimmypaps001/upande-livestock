@@ -288,7 +288,9 @@ class LivestockEvent(Document):
 
 		if not self.animal:
 			return
-		destination = herd_movement.post_calving_herd()
+		# FARM-TYPE: a dairy farm sends a fresh cow to its post-calving / high-yield
+		# herd; a beef farm (no such herd set) to Livestock Settings' cow herd.
+		destination = herd_movement.post_calving_herd() or herd_movement.cow_herd()
 		if not destination:
 			return
 		current = frappe.db.get_value("Animal", self.animal, "current_herd")
@@ -1423,6 +1425,13 @@ class LivestockEvent(Document):
 		)
 
 	def on_submit(self):
+		if self.event_type == "Movement" and self.animal:
+			# A band-move alert asks for exactly this move: settle it now rather
+			# than at the nightly sweep.
+			from upande_livestock.serverscripts.alerts.raise_alerts import refresh_weight_alerts
+
+			refresh_weight_alerts(self.animal)
+
 		# --------------------------------------------
 		# RULE: Cow must calve before next pregnancy
 		# --------------------------------------------

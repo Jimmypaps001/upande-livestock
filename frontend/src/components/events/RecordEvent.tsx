@@ -138,7 +138,7 @@ export interface RecordEventProps<O> {
    *  Applied when `nonce` changes, after the form's own defaults are seeded. */
   preset?: { nonce: number; values: Record<string, string> };
   /** Offer the vet picker. For events a vet does: check-ups, pregnancy
-   *  diagnosis, drying off. The server applies the same default. */
+   *  diagnosis, drying off, treatments. The server applies the same default. */
   withVet?: boolean;
   /** The Livestock Event type a "needs backdating" link may open this screen
    *  for (lib/needs-backdating). With `?animal=…&on=…&fix=1` on the hash and

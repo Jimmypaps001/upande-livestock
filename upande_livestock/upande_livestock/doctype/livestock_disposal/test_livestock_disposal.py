@@ -125,7 +125,7 @@ class TestLivestockDisposal(IntegrationTestCase):
 		has zero Customer records and all 10 existing Sold disposals carry only a
 		free-text buyer_name. A mandatory_depends_on wouldn't even help — Frappe
 		16 only enforces it in the browser — and a validate() check would break
-		those 10 rows on amend.
+		those 10 rows on amend. Only a "Per kg" sale is refused without a rate.
 		"""
 		meta = frappe.get_meta("Livestock Disposal")
 		customer_field = meta.get_field("customer")
@@ -140,6 +140,7 @@ class TestLivestockDisposal(IntegrationTestCase):
 	)
 	@patch("frappe.msgprint")
 	def test_sold_without_customer_or_price_warns_and_still_retires(self, mock_msgprint, mock_sell):
+		# FARM-TYPE: Kaitet (per head) behaviour, the default.
 		doc = self._disposal("Sold")
 
 		mock_sell.assert_not_called()
@@ -149,10 +150,28 @@ class TestLivestockDisposal(IntegrationTestCase):
 		self.assertEqual(self.animal.status, "Sold")
 		self.assertTrue(self.animal.disabled)
 
+	def test_per_kg_sale_without_a_rate_is_refused_and_animal_not_retired(self):
+		doc = frappe.get_doc(
+			{
+				"doctype": "Livestock Disposal",
+				"animal": self.animal.name,
+				"disposal_date": "2026-09-01",
+				"disposal_type": "Sold",
+				"sale_price_basis": "Per kg",
+				"exit_weight_kg": 400,
+			}
+		)
+		with self.assertRaisesRegex(frappe.ValidationError, "Enter the price per kg"):
+			doc.insert()
+		self.animal.reload()
+		self.assertEqual(self.animal.status, "Active")
+		self.assertFalse(self.animal.disabled)
+
 	@patch(
 		"upande_livestock.upande_livestock.doctype.livestock_disposal.livestock_disposal._scrap_livestock_asset"
 	)
 	def test_died_routes_to_scrap(self, mock_scrap):
+		frappe.db.set_value("Animal", self.animal.name, "asset_link", "ZZ-ASSET")
 		self._disposal("Died — Disease")
 		mock_scrap.assert_called_once()
 
@@ -164,8 +183,9 @@ class TestLivestockDisposal(IntegrationTestCase):
 		if not customer:
 			customer = frappe.get_doc({"doctype": "Customer", "customer_name": "TEST-BUYER"}).insert().name
 			self.addCleanup(_purge_customer, customer)
-		self._disposal("Sold", customer=customer, sale_price=50000)
+		doc = self._disposal("Sold", customer=customer, exit_weight_kg=400, price_per_kg=125)
 		mock_sell.assert_called_once()
+		self.assertEqual(doc.sale_price, 50000)
 
 	@patch(
 		"upande_livestock.upande_livestock.doctype.livestock_disposal.livestock_disposal._scrap_livestock_asset"

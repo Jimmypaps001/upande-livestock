@@ -18,6 +18,7 @@
   "sb_valuation",
   "book_value",
   "sale_price",
+  "final_adg_kg",
   "cb_valuation",
   "customer",
   "buyer_name",
@@ -27,6 +28,8 @@
   "sale_price_basis",
   "sale_weight_kg",
   "sale_rate",
+  "exit_weight_kg",
+  "price_per_kg",
   "sale_payment_terms",
   "sale_due_date",
   "cb_sale_terms",
@@ -682,13 +685,39 @@
    "read_only": 1,
    "no_copy": 1,
    "description": "Signed where no delivery note exists: an insurance disposal with no sale delivers nothing."
+  },
+  {
+   "fieldname": "exit_weight_kg",
+   "fieldtype": "Float",
+   "label": "Exit Weight (kg)",
+   "precision": "1",
+   "depends_on": "eval:['Sold','Slaughtered'].includes(doc.disposal_type)",
+   "description": "Live weight when the animal left (Mutara's name; kept in step with Sale Weight (kg) by the controller). Blank takes the latest weighing.",
+   "hidden": 1
+  },
+  {
+   "fieldname": "price_per_kg",
+   "fieldtype": "Currency",
+   "label": "Price per kg",
+   "depends_on": "eval:doc.disposal_type=='Sold'",
+   "description": "Mutara's name for Sale Rate: a value here sets Price Basis to Per kg and the Sale Rate to it (see the controller).",
+   "hidden": 1
+  },
+  {
+   "fieldname": "final_adg_kg",
+   "fieldtype": "Float",
+   "label": "Final ADG (kg/day)",
+   "precision": "3",
+   "read_only": 1,
+   "depends_on": "eval:doc.disposal_type=='Sold'",
+   "description": "Average daily gain over its whole life on the farm."
   }
  ],
  "grid_page_length": 50,
  "index_web_pages_for_search": 1,
  "is_submittable": 1,
  "links": [],
- "modified": "2026-11-27 09:00:00.000000",
+ "modified": "2026-12-01 12:00:00.000000",
  "modified_by": "Administrator",
  "module": "Upande Livestock",
  "name": "Livestock Disposal",

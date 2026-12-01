@@ -358,3 +358,61 @@ class TestADeathIsRecordedNotApproved(IntegrationTestCase):
 			"death_date": add_days(today(), 3), "operator": _employee(),
 		})
 		self.assertTrue(got.get("error"))
+
+
+class TestACullCaseArguesFromGain(IntegrationTestCase):
+	"""The evidence frozen on a case is the animal's gain against its herd's
+	target and its health history (Mutara), beside a cow's breeding figures."""
+
+	def setUp(self):
+		from upande_livestock.serverscripts.tests.beef_fixtures import isolate, make_animal, make_herd, submit_weight
+
+		isolate(self)
+		herd = make_herd("ZZ Culling Herd", "Fattening", min_kg=0, max_kg=900, target_adg_kg=1.0).name
+		self.animal = make_animal(herd).name
+		submit_weight(self.animal, 200, days_ago=60)
+		submit_weight(self.animal, 218, days_ago=0)
+
+	def test_the_frozen_evidence_names_the_gain_against_the_target(self):
+		got = raise_cull({"animal": self.animal, "flow": culling.DISPOSAL})
+		self.assertTrue(got.get("ok"), got.get("error"))
+		self.assertIn("0.30", got["evidence"])
+		self.assertIn("1.00", got["evidence"])
+
+
+class TestTheDeathCausesAreOneList(IntegrationTestCase):
+	def test_the_server_accepts_every_cause_the_form_offers(self):
+		"""The page's DEATH_CAUSES and the server's CAUSES are one list written twice;
+		a cause only the page knew was refused when recorded."""
+		import os
+		import re
+
+		from upande_livestock.serverscripts.culling.record_mortality import CAUSES
+
+		path = os.path.join(frappe.get_app_path("upande_livestock"), "..", "frontend", "src", "lib", "culling.ts")
+		with open(path) as f:
+			block = re.search(r"DEATH_CAUSES = \[(.*?)\] as const", f.read(), re.S).group(1)
+		offered = re.findall(r'"([^"]+)"', block)
+		self.assertTrue(offered)
+		self.assertEqual(sorted(offered), sorted(CAUSES))
+
+	def test_the_doctype_options_are_the_same_list(self):
+		from upande_livestock.serverscripts.culling.record_mortality import CAUSES
+
+		options = frappe.get_meta("Livestock Disposal").get_field("custom_death_cause").options.split("\n")
+		self.assertEqual(sorted(o for o in options if o), sorted(CAUSES))
+
+	def test_a_metabolic_death_can_be_recorded(self):
+		from upande_livestock.serverscripts.culling.record_mortality import record_mortality
+		from upande_livestock.serverscripts.tests.beef_fixtures import isolate, make_animal, make_herd
+		from upande_livestock.serverscripts.tests.test_employee_gate import link_employee
+
+		isolate(self)
+		link_employee("zz-metabolic@example.com")
+		herd = make_herd("ZZ Metabolic Herd", "Fattening", min_kg=0, max_kg=900).name
+		animal = make_animal(herd).name
+		operator = frappe.db.get_value("Employee", {"user_id": "zz-metabolic@example.com"}, "name")
+		got = record_mortality({"animal": animal, "death_cause": "Metabolic (milk fever, ketosis, bloat)", "operator": operator})
+		self.assertTrue(got.get("ok"), got)
+		case = frappe.get_all("Livestock Disposal", filters={"animal": animal}, fields=["custom_death_cause"])
+		self.assertEqual(case[0].custom_death_cause, "Metabolic (milk fever, ketosis, bloat)")

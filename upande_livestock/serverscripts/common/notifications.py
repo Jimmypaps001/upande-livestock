@@ -63,8 +63,8 @@ LIVESTOCK_ROLES = (
 	"Livestock Milker",
 )
 
-#: Who hears about what. Deliberately narrower than LIVESTOCK_ROLES: a milker
-#: has no say in whether a bull is past its selling window, and a store keeper
+#: Who hears about what. Deliberately narrower than LIVESTOCK_ROLES: an attendant
+#: has no say in whether a cow has been open too long, and a store keeper
 #: does not decide when a cow is served. Notifying all six would be the fastest
 #: way to teach the farm to ignore the bell.
 ROLES_FOR_KIND = {
@@ -91,6 +91,12 @@ ROLES_FOR_KIND = {
 	# A herd fed half a day: whoever feeds it (the attendant, or whoever is
 	# restricted to the herd) owes the second session; the manager is told too.
 	"Feed Session Due": ("Livestock Manager", "Livestock Attendant"),
+	# The weight ladder. The attendant is who runs animals over the scale, so
+	# an overdue weighing reaches him; moving an animal up a band or sending it
+	# to market is the manager's call.
+	"Weighing Overdue": ("Livestock Manager", "Livestock Attendant"),
+	"Weight Band Move Due": ("Livestock Manager",),
+	"Ready for Exit": ("Livestock Manager",),
 }
 
 #: A kind nobody thought to map still reaches the person accountable for the
@@ -147,7 +153,7 @@ def users_for_herd(herd):
 
 	No user is restricted to a herd on kaitet today, so in practice this returns
 	nothing and `audience_for_alert` falls back to the role audience — which is
-	the point. The day somebody IS restricted to Steamers, Steamers' alerts stop
+	the point. The day somebody IS restricted to one herd, that herd's alerts stop
 	going to the people who cannot see that herd anyway.
 	"""
 	if not herd:

@@ -113,6 +113,8 @@ def health_case_file(payload=None):
 			# Kept for a handset built before vets were records.
 			"vet_called": bool(doc.vet),
 			"milk_safe_date": str(doc.milk_safe_date) if doc.milk_safe_date else None,
+			# Meat withdrawal (Mutara), beside the milk one: both are kept.
+			"slaughter_safe_date": str(doc.slaughter_safe_date) if doc.get("slaughter_safe_date") else None,
 			"production_loss_kg": flt(doc.production_loss_kg),
 			"treatment_cost": flt(doc.total_treatment_cost),
 			"outcome_notes": doc.outcome_notes,

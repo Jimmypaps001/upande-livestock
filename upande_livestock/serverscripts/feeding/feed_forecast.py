@@ -133,7 +133,9 @@ def _pregnancy_moves(horizon_end):
 	editing anything.
 	"""
 	s = hm.settings()
-	steamers, post_calving = s.get("steamer_herd"), hm.post_calving_herd()
+	# FARM-TYPE: a dairy dam moves to the post-calving herd; a beef dam to the
+	# cow herd when Settings names one, or stays with her calf.
+	steamers, post_calving = s.get("steamer_herd"), hm.post_calving_herd() or hm.cow_herd()
 	high, low = s.get("high_yield_herd"), s.get("low_yield_herd")
 	step_down = int(s.get("high_yield_days_from_conception") or 0)
 	moves, births = [], []
@@ -170,8 +172,8 @@ def _pregnancy_moves(horizon_end):
 				moves.append((str(when), herd, steamers, 1.0))
 				herd = steamers
 
-		if str(calving) <= str(horizon_end) and post_calving:
-			if herd and herd != post_calving:
+		if str(calving) <= str(horizon_end):
+			if post_calving and herd and herd != post_calving:
 				moves.append((str(calving), herd, post_calving, 1.0))
 			# A calf's sex is not known until she is born, and the two sexes go
 			# to different pens. Half a calf in each is the expected value, not

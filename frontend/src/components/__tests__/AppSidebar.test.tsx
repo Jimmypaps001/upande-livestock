@@ -21,7 +21,7 @@ vi.mock("@/hooks/use-notifications", () => ({
   }),
 }));
 
-import { AppSidebar } from "@/components/AppSidebar";
+import { AppSidebar, SUBTITLE } from "@/components/AppSidebar";
 import { SidebarProvider } from "@/components/ui/sidebar";
 
 beforeAll(() => {
@@ -203,10 +203,12 @@ describe("sidebar event order", () => {
 });
 
 describe("sidebar brand and fit", () => {
-  it("shows Dairy under the product name", () => {
+  it("shows the farm subtitle under the product name", () => {
+    // FARM-TYPE: "Livestock" until the farm type comes from settings.
     const { container } = mount();
     expect(container.textContent).toContain("Upande Livestock");
-    expect(container.textContent).toContain("Dairy");
+    expect(SUBTITLE).toBe("Livestock");
+    expect(container.textContent).toMatch(/Upande Livestock\s*Livestock/);
     expect(container.textContent).not.toMatch(/Herd & Dairy Operations/i);
   });
 

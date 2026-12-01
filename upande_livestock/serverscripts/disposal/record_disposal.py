@@ -35,7 +35,16 @@ def record_disposal(payload):
 		doc.disposal_date = disposal_date
 		backdate.stamp(doc, is_backdated)
 		doc.disposal_type = d.get("disposal_type")
-		doc.sale_price = flt(d.get("sale_price")) or None
+		# Live cattle sell by the kilogram (Mutara): a price per kg makes the
+		# disposal's sale basis "Per kg", and the amount is worked out from the exit
+		# weight (the latest weighing when none is given) and the price.
+		# FARM-TYPE: a price per kg is not required — without one the sale stays
+		# "Per head" at the typed price, as Kaitet records it.
+		if doc.disposal_type == "Sold" and flt(d.get("price_per_kg")) > 0:
+			doc.price_per_kg = flt(d.get("price_per_kg"))
+		else:
+			doc.sale_price = flt(d.get("sale_price")) or None
+		doc.exit_weight_kg = flt(d.get("exit_weight_kg")) or None
 		doc.customer = d.get("customer") or None
 		doc.buyer_name = d.get("buyer_name")
 		doc.buyer_contact = d.get("buyer_contact")
@@ -46,6 +55,7 @@ def record_disposal(payload):
 		doc.vet = resolve_vet(d)
 		doc.insert()
 		doc.submit()
+		warnings = list(doc.flags.get("warnings") or [])
 		doc.reload()
 		status, disabled = frappe.db.get_value("Animal", doc.animal, ["status", "disabled"])
 		return {
@@ -53,6 +63,11 @@ def record_disposal(payload):
 			"name": doc.name,
 			"animal_status": status,
 			"animal_disabled": int(disabled or 0),
+			"exit_weight_kg": doc.exit_weight_kg,
+			"sale_price": doc.sale_price,
+			"final_adg_kg": doc.final_adg_kg,
+			# Warned, not blocked: the farm decides, but it is told.
+			"warnings": warnings,
 		}
 
 	return run(go, "livestock record_disposal failed")

@@ -33,12 +33,15 @@ yield-per-kg, nothing that would assert a causal link this data cannot carry.
 Two facts side by side, each labelled with what it is.
 """
 
+from itertools import groupby
+
 import frappe
 from frappe import _
 from frappe.utils import add_days, flt, getdate
 
 from upande_livestock.serverscripts.common.choices import herd_label_map
 from upande_livestock.serverscripts.common.envelope import guard_read, run
+from upande_livestock.serverscripts.common.gain import herd_period_gain
 from upande_livestock.serverscripts.feeding import _recipe_lines
 
 # Which days' milk to read for a ration fed on day D, and what to call the
@@ -197,6 +200,54 @@ def _feed_modes(herds, first, last):
 	return {key: ", ".join(sorted(found)) for key, found in modes.items()}
 
 
+def _ration_periods(herds):
+	"""{(herd, day, bom_no): (start, end)} — the period each fed row belongs to.
+
+	A period is a run of the herd's consecutive feed days on which that recipe
+	was fed; it ends on the first feed day of the herd where the recipe is
+	absent. "Consecutive" means consecutive feed days, not calendar days: a
+	skipped day with no feeding at all does not end a run, a day fed on another
+	recipe does. A herd fed two recipes every day therefore has two long
+	overlapping periods, one per recipe.
+
+	Read from every submitted Work Order of those herds, not from the page's
+	rows, so a page cut by a date filter or the row limit still reports the
+	whole period's gain.
+	"""
+	if not herds:
+		return {}
+	rows = frappe.db.sql(
+		"""SELECT DISTINCT custom_herd AS herd, DATE(planned_start_date) AS day, bom_no
+		   FROM `tabWork Order`
+		   WHERE docstatus = 1 AND custom_herd IN %(herds)s
+		   ORDER BY custom_herd, day, bom_no""",
+		{"herds": tuple(herds)},
+		as_dict=True,
+	)
+	periods = {}
+	for herd, herd_rows in groupby(rows, key=lambda r: r.herd):
+		by_day = {}
+		for r in herd_rows:
+			by_day.setdefault(getdate(r.day), set()).add(r.bom_no)
+		open_run = {}  # bom_no -> [start, end]
+		for day in sorted(by_day):
+			for bom in list(open_run):
+				if bom not in by_day[day]:
+					start, end = open_run.pop(bom)
+					_close_run(periods, herd, bom, start, end, by_day)
+			for bom in by_day[day]:
+				open_run.setdefault(bom, [day, day])[1] = day
+		for bom, (start, end) in open_run.items():
+			_close_run(periods, herd, bom, start, end, by_day)
+	return periods
+
+
+def _close_run(periods, herd, bom, start, end, by_day):
+	for day, boms in by_day.items():
+		if start <= day <= end and bom in boms:
+			periods[(herd, day, bom)] = (start, end)
+
+
 def _herds_with_history():
 	"""Every herd that appears anywhere in the ration history, for the filter.
 
@@ -273,10 +324,18 @@ def ration_history(herd=None, from_date=None, to_date=None, milk_window=None, li
 		# cite it — see the module docstring.
 		lines_by_bom = _recipe_lines.lines_for([r["bom_no"] for r in rows])
 		averaged = len(offsets) > 1
+		# Mutara: the herd's average daily gain over the whole stretch fed on
+		# this recipe, beside the milk.
+		periods = _ration_periods(herds)
+		gains = {}
 
 		out = []
 		for r in rows:
 			kg, milk_days = _milk_for(by_day, r["herd"], r["fed_on"], offsets, averaged)
+			span = periods.get((r["herd"], r["fed_on"], r["bom_no"]), (r["fed_on"], r["fed_on"]))
+			if (r["herd"], span) not in gains:
+				gains[(r["herd"], span)] = herd_period_gain(r["herd"], *span)
+			avg_adg, weighed_head = gains[(r["herd"], span)]
 			out.append(
 				{
 					"fed_on": str(r["fed_on"]),
@@ -298,6 +357,14 @@ def ration_history(herd=None, from_date=None, to_date=None, milk_window=None, li
 					"feed_mode": modes.get((r["herd"], r["fed_on"]), ""),
 					"milk_kg": kg,
 					"milk_days": milk_days,
+					# Gain of the herd's animals over the whole stretch on this
+					# recipe; None (not 0) when too few were weighed to say.
+					"avg_adg_kg": round(avg_adg, 3) if avg_adg is not None else None,
+					"weighed_head": weighed_head,
+					# The period those two figures belong to, so a reader can count
+					# each period once rather than once per day row.
+					"period_start": str(span[0]),
+					"period_end": str(span[1]),
 				}
 			)
 

@@ -21,6 +21,8 @@ from frappe.utils import add_days, today
 from upande_livestock.serverscripts.breeding.calving_destinations import calving_destinations
 from upande_livestock.serverscripts.breeding.create_service_event import create_service_event
 from upande_livestock.serverscripts.common import herd_movement as hm
+from upande_livestock.serverscripts.tests.beef_fixtures import make_herd
+from upande_livestock.serverscripts.tests.timings_utils import set_setting
 from upande_livestock.serverscripts.tests.test_operations import (
 	_make_cow,
 	_open_backdating_window,
@@ -177,6 +179,114 @@ class TestTheDamActuallyMoves(IntegrationTestCase):
 		self.assertEqual(
 			frappe.db.get_value("Animal", self.dam.name, "current_herd"), "INCALF HEIFERS",
 			"a later move outranks a backdated calving")
+
+
+def _forget_fixtures():
+	"""Take back the Employee and herds the helpers above made, if they did."""
+	frappe.db.delete("Employee", {"user_id": "zz-calving@example.com"})
+	for name in frappe.get_all("Herds", filters={"herd_name": ["like", "ZZ Calving Herd %"]}, pluck="name"):
+		frappe.db.delete("Herds", {"name": name})
+	frappe.db.commit()
+
+
+def _two_herds():
+	"""Two herds, made inside the test when the site has fewer than two."""
+	herds = frappe.get_all("Herds", pluck="name", limit_page_length=2, order_by="name")
+	for n in range(2 - len(herds)):
+		herds.append(make_herd(f"ZZ Calving Herd {n}").name)
+	return herds
+
+
+class TestABeefDamAfterCalving(IntegrationTestCase):
+	"""Mutara: a farm with no post-calving / high-yield herd (no milking) sends
+	the dam to its cow herd when Settings names one, else leaves her with her
+	calf. FARM-TYPE: Kaitet's post-calving herd wins when it is set, so it is
+	cleared here."""
+
+	def setUp(self):
+		_open_backdating_window(self)
+		self.addCleanup(_forget_fixtures)
+		self.employee = _employee()
+		if not self.employee:
+			raise unittest.SkipTest("no active Employee on this site")
+		self.herd, self.cows = _two_herds()
+		set_setting(self, "post_calving_herd", None)
+		set_setting(self, "high_yield_herd", None)
+
+		self.dam = _make_cow("ZZ ROUTING DAM", months_old=48, herd=self.herd)
+		self.addCleanup(_purge_events_for, self.dam.name)
+		self.addCleanup(_purge, "Animal", self.dam.name)
+
+		served = add_days(today(), -285)
+		r = create_service_event({
+			"animal": self.dam.name, "service_type": "A.I.",
+			"service_date": served, "operator": self.employee,
+		})
+		if r.get("error"):
+			raise unittest.SkipTest("could not record a service: {}".format(r["error"][:120]))
+		dx = frappe.new_doc("Livestock Event")
+		dx.event_type = "Pregnancy Diagnosis"
+		dx.animal = self.dam.name
+		dx.event_date = add_days(served, 60)
+		dx.operator = self.employee
+		dx.diagnosis_result = "Confirmed"
+		dx.related_service = r["name"]
+		dx.insert(ignore_permissions=True)
+		dx.submit()
+
+	def _calve(self, when=None):
+		doc = frappe.new_doc("Livestock Event")
+		doc.event_type = "Calving"
+		doc.animal = self.dam.name
+		doc.event_date = when or today()
+		doc.operator = self.employee
+		doc.custom_no_of_calves = 1
+		doc.custom_calving_outcome = "Live Birth"
+		doc.insert(ignore_permissions=True)
+		doc.submit()
+		return doc
+
+	def _herd_of_dam(self):
+		return frappe.db.get_value("Animal", self.dam.name, "current_herd")
+
+	def test_with_no_cow_herd_she_stays_put(self):
+		set_setting(self, "cow_herd", None)
+		self._calve()
+		self.assertEqual(self._herd_of_dam(), self.herd)
+		self.assertFalse(frappe.db.exists("Livestock Event", {
+			"animal": self.dam.name, "event_type": "Movement", "docstatus": 1}))
+
+	def test_with_a_cow_herd_she_moves_there_and_can_be_served_again(self):
+		set_setting(self, "cow_herd", self.cows)
+		self._calve()
+		self.assertEqual(self._herd_of_dam(), self.cows)
+		self.assertIn(self.cows, hm.service_herds())
+		wait = hm.service_wait_days()
+		frappe.db.set_value("Animal", self.dam.name, "last_calving_date",
+		                    add_days(today(), -(wait + 1)), update_modified=False)
+		frappe.clear_document_cache("Animal", self.dam.name)
+		self.assertTrue(hm.is_servable(self.dam.name))
+
+	def test_a_cow_who_moved_since_is_left_where_she_stands(self):
+		set_setting(self, "cow_herd", self.cows)
+		move = frappe.new_doc("Livestock Event")
+		move.event_type = "Movement"
+		move.animal = self.dam.name
+		move.event_date = today()
+		move.new_herd = self.cows
+		move.operator = self.employee
+		move.insert(ignore_permissions=True)
+		move.submit()
+		self._calve(when=add_days(today(), -30))
+		self.assertEqual(self._herd_of_dam(), self.cows)
+		self.assertEqual(frappe.db.count("Livestock Event", {
+			"animal": self.dam.name, "event_type": "Movement", "docstatus": 1}), 1)
+
+	def test_the_destination_is_answered_as_she_stays_with_no_cow_herd(self):
+		set_setting(self, "cow_herd", None)
+		got = calving_destinations(dam=self.dam.name)
+		self.assertFalse(got["dam"]["will_move"])
+		self.assertEqual(got["dam"]["from_herd"], got["dam"]["to_herd"])
 
 
 class TestAnAnimalWithNoHerdCanBeMovedIntoOne(IntegrationTestCase):

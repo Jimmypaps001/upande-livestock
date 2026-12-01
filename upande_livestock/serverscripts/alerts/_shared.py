@@ -28,14 +28,19 @@ BREEDING_KINDS = ("Cow Open Too Long", "Calving Due", "Pregnancy Check Overdue",
 #: session is owed (feeding/_sessions.py raises and settles it, not the sweep).
 FEED_KINDS = ("Concentrate Low", "Concentrate Out", "Feed Session Due")
 
-KINDS = MOVEMENT_KINDS + BREEDING_KINDS + FEED_KINDS
+#: Weighing and the weight ladder — an animal is overdue for the scale, has
+#: outgrown its band, or is heavy enough to leave the farm.
+WEIGHT_KINDS = ("Weighing Overdue", "Weight Band Move Due", "Ready for Exit")
 
-CATEGORIES = ("movement", "breeding", "feed")
+KINDS = MOVEMENT_KINDS + BREEDING_KINDS + FEED_KINDS + WEIGHT_KINDS
+
+CATEGORIES = ("movement", "breeding", "feed", "weight")
 
 CATEGORY_OF_KIND = {
 	**{k: "movement" for k in MOVEMENT_KINDS},
 	**{k: "breeding" for k in BREEDING_KINDS},
 	**{k: "feed" for k in FEED_KINDS},
+	**{k: "weight" for k in WEIGHT_KINDS},
 }
 
 

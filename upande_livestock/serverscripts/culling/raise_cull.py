@@ -22,10 +22,10 @@ def raise_cull(payload):
 	she was bottom of the herd should not quietly stop being a candidate
 	because two worse ones were bought in since.
 
-	A PRODUCTIVE ANIMAL IS NOT REFUSED. She may be lame, or bad-tempered, or
-	the farm may need her space. The record says in as many words that she was
-	performing, which is what somebody reviewing it needs to see — a block here
-	would only teach people to raise the case under a different flow.
+	A PRODUCTIVE ANIMAL OR A GOOD GAINER IS NOT REFUSED. She may be lame, or
+	bad-tempered, or the farm may need her space. The record says in as many
+	words that she was performing, which is what somebody reviewing it needs to see — a block here would only teach
+	people to raise the case under a different flow.
 	"""
 
 	def go():
@@ -76,16 +76,26 @@ def raise_cull(payload):
 		doc.custom_cull_flow = flow
 		doc.custom_review_status = culling.FIRST_GATE[flow]
 		doc.custom_evidence = evidence["case"]
-		doc.custom_was_productive = 1 if evidence["was_productive"] else 0
 		doc.custom_death_cause = d.get("death_cause") or None
 		doc.book_value = flt(evidence.get("book_value"))
 		doc.reason_details = d.get("reason") or None
 		doc.vet = resolve_vet(d)
+		doc.custom_was_productive = 1 if evidence.get("was_productive") else 0
 		if cover:
 			doc.custom_sum_insured = flt(cover.get("sumInsured"))
-		# A sale takes NO buyer or price here: the old first screen with a typed buyer is
-		# gone. The buyer is a Customer picked, and the price settled, on the invoice
-		# screen after the CEO and the vet (approve_cull).
+		# Kaitet: a sale takes NO buyer or price here — the buyer is a Customer picked,
+		# and the price settled, on the invoice screen after the CEO and the vet
+		# (approve_cull). Mutara's screen may already know them: a buyer and a price
+		# per kg (the exit weight optional; blank takes the latest weighing) are kept
+		# when sent, and the disposal folds the per-kg price into its sale basis.
+		# FARM-TYPE: never required here, so a dairy sale is raised without them.
+		if flow == culling.SALE:
+			doc.customer = d.get("customer") or None
+			doc.buyer_name = d.get("buyer_name") or None
+			doc.buyer_contact = d.get("buyer_contact") or None
+			doc.price_per_kg = flt(d.get("price_per_kg")) or None
+			doc.exit_weight_kg = flt(d.get("exit_weight_kg")) or None
+			doc.sale_price = flt(d.get("sale_price")) or None
 		if flow == culling.GIFT:
 			doc.gifted_to = d.get("gifted_to") or None
 			doc.gift_destination = d.get("gift_destination") or None
@@ -97,8 +107,8 @@ def raise_cull(payload):
 			"flow": flow,
 			"status": doc.custom_review_status,
 			"evidence": evidence["case"],
-			"was_productive": bool(doc.custom_was_productive),
 			"policy": evidence.get("policy"),
+			"was_productive": bool(doc.custom_was_productive),
 		}
 
 	return run(go, "livestock raise_cull failed")

@@ -139,6 +139,12 @@ class TestTheAudienceIsTheRightPeople(IntegrationTestCase):
 		self.assertIn(self.vet, audience)
 		self.assertNotIn(self.attendant, audience)
 
+	def test_an_overdue_weighing_reaches_the_attendant_but_a_band_move_does_not(self):
+		"""The attendant runs animals over the scale; where they move to is the manager's call."""
+		self.assertIn(self.attendant, notif.audience_for_alert("Weighing Overdue"))
+		for kind in ("Weight Band Move Due", "Ready for Exit"):
+			self.assertNotIn(self.attendant, notif.audience_for_alert(kind), kind)
+
 	def test_system_accounts_are_never_notified(self):
 		for kind in KINDS:
 			audience = notif.audience_for_alert(kind)

@@ -51,6 +51,10 @@ export interface Capabilities {
   quality: boolean;
   manage_sires: boolean;
   operator: boolean;
+  /** FARM-TYPE: placeholder module switch for the beef-only screens (Bull
+   *  Performance, Forecast) until onboarding sets the farm type. The server does
+   *  not send it yet; absent means on, so nothing disappears. See can.module. */
+  beef?: boolean;
 }
 
 declare global {

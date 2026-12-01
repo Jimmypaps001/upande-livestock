@@ -34,6 +34,8 @@ export const VIEWS = [
   "abortion",
   "heat",
   "weight",
+  "performance",
+  "forecast",
   "check-up",
   "treatment",
   "health-case",

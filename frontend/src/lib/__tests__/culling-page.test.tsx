@@ -53,6 +53,7 @@ const board = {
   counts: { awaiting_vet: 1, awaiting_approval: 0, ready_to_post: 0, flagged: 1 },
 };
 
+let postReply: Record<string, unknown> | null = null;
 const sent: Array<{ method: string; args: Record<string, unknown> }> = [];
 
 vi.mock("@/lib/frappe", async () => {
@@ -61,6 +62,9 @@ vi.mock("@/lib/frappe", async () => {
     ...actual,
     call: vi.fn(async (method?: string, args?: Record<string, unknown>) => {
       sent.push({ method: method ?? "", args: args ?? {} });
+      if (postReply && (method ?? "").includes("post_cull")) return postReply;
+      // The signed-in user is linked to an Employee, so posting is not blocked on the operator.
+      if (postReply && (method ?? "").includes("employee_options")) return { ok: true, mine: "EMP-0001", employees: [] };
       return board;
     }),
   };
@@ -92,6 +96,23 @@ describe("the culling page", () => {
     expect(screen.queryByLabelText("Paid on")).toBeNull();
     expect(screen.queryByRole("button", { name: /Paid in full/ })).toBeNull();
     expect(sent.some((c) => c.method.includes("settle_insurance_claim"))).toBe(false);
+  });
+
+  it("tells the farm about the withdrawal warning when a sale is posted", async () => {
+    const approved = { ...board.cases[0], name: "ANI-DISP-2026-00100", animal_name: "TOTO",
+      status: "Approved", waiting_on: "posting" } as unknown as (typeof board.cases)[number];
+    board.cases.unshift(approved);
+    postReply = { ok: true, name: approved.name, warnings: ["Inside the withdrawal period until 2026-11-02."] };
+    try {
+      draw();
+      const post = await screen.findByRole("button", { name: "Post it" });
+      await waitFor(() => expect((post as HTMLButtonElement).disabled).toBe(false));
+      fireEvent.click(post);
+      expect(await screen.findByText(/Inside the withdrawal period until/)).toBeTruthy();
+    } finally {
+      board.cases.shift();
+      postReply = null;
+    }
   });
 
   it("draws the queue with the case on it", async () => {

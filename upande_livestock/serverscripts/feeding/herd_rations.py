@@ -7,7 +7,7 @@ The read half of `set_herd_ration`. One call rather than one per herd, because
 the editor's first question is "which herd" and a screen that fetched a ration
 only after the answer would blank and refill on every click.
 
-LINES ARE IN THE UNITS THE RECIPE IS WRITTEN IN. Hay is 1.5 kg on a lactating
+LINES ARE IN THE UNITS THE RECIPE IS WRITTEN IN. Hay is 1.5 kg on a cow
 ration and stocked in BALE at 0.07 — handing an operator "0.105 BALE" where the
 recipe says "1.5 Kilogram" is not the same fact in another unit, it is a
 fourteenth of the hay in a number they cannot check against the mixer. See
@@ -39,7 +39,9 @@ def herd_rations(payload=None):
 	def go():
 		guard_read("BOM")
 		herds = frappe.get_all(
-			"Herds", fields=["name", "bom", "number_of_animals"], order_by="name asc")
+			"Herds", fields=["name", "bom", "number_of_animals", "herd_class", "min_weight_kg",
+			        "max_weight_kg", "target_adg_kg", "weigh_monthly"],
+			order_by="name asc")
 		lines = lines_for([h.bom for h in herds if h.bom])
 		boms = {
 			b.name: b
@@ -58,6 +60,11 @@ def herd_rations(payload=None):
 				"herd": h.name,
 				"heads": heads,
 				"bom": h.bom,
+				"herd_class": h.herd_class or "Other",
+				"min_weight_kg": flt(h.min_weight_kg),
+				"max_weight_kg": flt(h.max_weight_kg),
+				"target_adg_kg": flt(h.target_adg_kg),
+				"weigh_monthly": int(h.weigh_monthly or 0),
 				"ration_item": bom.item if bom else None,
 				"ration_name": (bom.item_name or bom.item) if bom else None,
 				"per_head_kg": per_head,

@@ -98,6 +98,8 @@ export interface CaseFile {
     opened_by: string | null;
     body_systems: string | null;
     milk_safe_date: string | null;
+    /** Meat withdrawal end (beef). Absent on servers that only track milk withdrawal. */
+    slaughter_safe_date?: string | null;
     treatment_cost: number;
     outcome_notes: string | null;
   };

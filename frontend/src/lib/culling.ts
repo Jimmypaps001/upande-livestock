@@ -127,6 +127,11 @@ export interface CullCase {
   vet_verdict: Verdict | null;
   vet_on: string | null;
   sale_price: number;
+  /** FARM-TYPE: the latest weighing (beef per-kg sales), when the server sends it. */
+  latest_weight_kg?: number | null;
+  /** Beef per-kg fields, when the server sends them (the sale itself is priced on price_basis). */
+  price_per_kg?: number;
+  exit_weight_kg?: number;
   buyer_name: string | null;
   /** The Customer the sale is invoiced to, once the approval has chosen one. */
   customer?: string | null;
@@ -254,6 +259,8 @@ export interface Evidence {
   below: number;
   measured: number;
   was_productive: boolean;
+  /** The latest weighing, when the server sends it (per-kg sales). */
+  latest_weight_kg?: number | null;
   case: string;
   book_value: number;
   is_capitalised: boolean;
@@ -429,6 +436,8 @@ export function postCull(caseName: string, operator?: string) {
     herd_before: string | null;
     herd_now: string | null;
     claim: { name: string; insurer: string; claimed_amount: number } | null;
+    /** Withdrawal warnings from the disposal: the exit stood, the farm is told. */
+    warnings?: string[];
   }>(POST, { payload: { case: caseName, operator } });
 }
 
@@ -444,6 +453,18 @@ export function recordMortality(input: {
     MORTALITY,
     { payload: input },
   );
+}
+
+/**
+ * What a live sale comes to: exit weight x price per kg, to the cent.
+ *
+ * A preview only — the server computes the amount that is booked. `null` while
+ * either figure is missing, so the page shows a prompt instead of a zero.
+ * Used by the one-step Exit dialog (components/disposal/ExitDialog).
+ */
+export function saleAmount(weightKg: number | null | undefined, perKg: number | null | undefined): number | null {
+  if (!weightKg || !perKg || weightKg <= 0 || perKg <= 0) return null;
+  return Math.round(weightKg * perKg * 100) / 100;
 }
 
 /**

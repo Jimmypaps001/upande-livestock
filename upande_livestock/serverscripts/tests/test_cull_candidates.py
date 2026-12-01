@@ -16,6 +16,8 @@ from frappe.tests import IntegrationTestCase
 from frappe.utils import add_days, today
 
 from upande_livestock.serverscripts.culling.cull_candidates import cull_candidates
+from upande_livestock.serverscripts.culling.cull_evidence import cull_evidence
+from upande_livestock.serverscripts.tests.beef_fixtures import isolate, make_animal, make_herd, submit_weight
 from upande_livestock.serverscripts.tests.test_operations import (
 	_make_cow,
 	_purge,
@@ -239,3 +241,65 @@ class TestTheRankingCanBeReadRatherThanTrusted(IntegrationTestCase):
 		be able to say so rather than implying a comparison it never made.
 		"""
 		self.assertFalse(cull_candidates()["per_animal_milk"])
+
+
+def _gainer(herd, start_kg, end_kg, days=60):
+	animal = make_animal(herd)
+	submit_weight(animal.name, start_kg, days_ago=days)
+	submit_weight(animal.name, end_kg, days_ago=0)
+	return animal
+
+
+class GainCullTestCase(IntegrationTestCase):
+	"""Mutara's measure: average daily gain against the herd's target. The
+	animals are steers, so none of the breeding reasons apply to them."""
+
+	def setUp(self):
+		isolate(self)
+		self.herd = make_herd("ZZ Cull Herd", "Fattening", min_kg=0, max_kg=900, target_adg_kg=1.0).name
+
+
+class TestOnlyUnderTargetGainersAreSuggested(GainCullTestCase):
+	def test_an_animal_gaining_on_target_is_not_on_the_list(self):
+		good = _gainer(self.herd, 200, 270)  # 1.17 kg/day
+		got = cull_candidates({"limit": 100000})
+		self.assertTrue(got.get("ok"), got.get("error"))
+		self.assertIsNone(_find(got, good.name))
+
+	def test_an_animal_with_no_weighings_is_not_on_the_list(self):
+		bare = make_animal(self.herd)
+		self.assertIsNone(_find(cull_candidates({"limit": 100000}), bare.name))
+
+
+class TestPoorGainPutsAnimalForward(GainCullTestCase):
+	def test_poor_gainer_is_candidate(self):
+		slow = _gainer(self.herd, 200, 218)  # 0.3 kg/day against a target of 1.0
+		row = _find(cull_candidates({"limit": 100000}), slow.name)
+		self.assertIsNotNone(row, "an animal gaining 0.3 against 1.0 is not on the list")
+		self.assertIn("poor_gain", _reasons(row))
+		self.assertEqual(row["period_adg"], 0.3)
+		self.assertEqual(row["target_adg"], 1.0)
+
+	def test_the_reason_says_the_gain_and_the_target(self):
+		slow = _gainer(self.herd, 200, 218)
+		reason = next(r for r in _find(cull_candidates({"limit": 100000}), slow.name)["reasons"] if r["key"] == "poor_gain")
+		self.assertIn("0.30", reason["label"])
+		self.assertIn("1.00", reason["label"])
+
+	def test_a_herd_with_no_target_puts_nobody_forward_on_gain(self):
+		herd = make_herd("ZZ Cull Untargeted").name
+		frappe.db.set_single_value("Livestock Settings", "custom_target_growth_gday", 0)
+		slow = _gainer(herd, 200, 218)
+		self.assertIsNone(_find(cull_candidates({"limit": 100000}), slow.name))
+
+	def test_a_weight_loser_outranks_a_slow_gainer(self):
+		losing = _gainer(self.herd, 250, 220)
+		slow = _gainer(self.herd, 200, 230)  # 0.5
+		got = cull_candidates({"limit": 100000})
+		self.assertGreater(_find(got, losing.name)["score"], _find(got, slow.name)["score"])
+
+	def test_the_evidence_sentence_names_the_gain(self):
+		slow = _gainer(self.herd, 200, 218)
+		evidence = cull_evidence(animal=slow.name)
+		self.assertIn("0.30", evidence["case"])
+		self.assertEqual(evidence["below"], 1)

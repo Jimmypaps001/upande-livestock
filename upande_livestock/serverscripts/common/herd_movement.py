@@ -93,17 +93,34 @@ def post_calving_herd():
 	return high if high and frappe.db.exists("Herds", high) else None
 
 
+def cow_herd():
+	"""Where a cow goes when she calves: Livestock Settings' cow herd, if it names a herd.
+
+	The beef farm's answer to `post_calving_herd` — a suckler cow is not a
+	milking cow, so it has no high-yield herd to go to.
+	"""
+	herd = settings().get("cow_herd")
+	return herd if herd and frappe.db.exists("Herds", herd) else None
+
+
 def calving_destinations(dam):
 	"""Where the dam and each kind of calf stand once this calving is recorded.
 
 	Answered before anything is written, so the person at the pen can see it and
 	stop if it is wrong. Sex decides the calves and nothing else does; the dam
 	goes wherever a fresh cow goes.
+
+	# FARM-TYPE: a dairy farm sends a fresh cow to its post-calving/high-yield
+	# herd; a beef farm (no milking herd set) sends her to the cow herd, or
+	# leaves her with her calf where she is.
 	"""
 	row = frappe.db.get_value("Animal", dam, ["current_herd", "burn_name", "sex"], as_dict=True) \
 		if dam else None
 	from_herd = row.current_herd if row else None
 	to_herd = post_calving_herd()
+	beef = (cow_herd() or from_herd) if not to_herd else None
+	if beef:
+		to_herd = beef
 
 	return {
 		"dam": {
@@ -112,7 +129,9 @@ def calving_destinations(dam):
 			"from_herd": from_herd,
 			"to_herd": to_herd,
 			"will_move": bool(to_herd and from_herd != to_herd),
-			"reason": _dam_reason(from_herd, to_herd),
+			"reason": _dam_reason(from_herd, to_herd) if not beef else (
+				"she moves to the cow herd" if from_herd != to_herd
+				else "a cow stays in her herd with her calf"),
 		},
 		"female_calf": {
 			"to_herd": calf_herd("Female"),
@@ -298,14 +317,23 @@ def dry_herds():
 	return [h for h in dict.fromkeys((s.get("drying_off_herd"), s.get("steamer_herd"))) if h]
 
 
+def cow_herds():
+	"""Herds of cows that are not milked: the beef cow herd and every herd whose
+	class is Cow."""
+	cows = [cow_herd()] + frappe.get_all("Herds", filters={"herd_class": "Cow"}, pluck="name")
+	return [h for h in dict.fromkeys(cows) if h]
+
+
 def service_herds():
-	"""The last rung of the ladder, plus cows already in milk.
+	"""The last rung of the ladder, plus cows already in milk, plus the beef cow
+	herds.
 
 	A heifer becomes servable at the top of the ladder; a cow becomes servable
 	again once she is far enough past calving, which `service_wait_days` covers.
 	"""
 	herds = [r["herd"] for r in growth_ladder() if r["exits_on_service"]]
-	return herds + milking_herds()
+	herds += [h for h in milking_herds() if h not in herds]
+	return herds + [h for h in cow_herds() if h not in herds]
 
 
 def service_wait_days():
@@ -494,7 +522,8 @@ def _label(a):
 def growth_suggestions():
 	"""Heifers whose time on their rung is up.
 
-	Only the growth ladder — everything past it moves on breeding events, which
+	Males are skipped: bulls and steers do not climb the heifer ladder — their
+	moves are driven by weight (see weight_bands). Only the growth ladder — everything past it moves on breeding events, which
 	a day count cannot predict.
 	"""
 	out = []
@@ -505,6 +534,8 @@ def growth_suggestions():
 		if not nxt:
 			continue
 		for a in _animals_in(rung["herd"]):
+			if (a.get("sex") or "").strip().lower().startswith("m"):
+				continue
 			state = growth_move_due(a["name"])
 			if not state or not (state["due"] or state["overdue"]):
 				continue
@@ -558,7 +589,7 @@ def open_cow_warnings():
 	if not limit:
 		return []
 	out = []
-	for herd in milking_herds():
+	for herd in dict.fromkeys(milking_herds() + cow_herds()):
 		for a in _animals_in(herd):
 			st = open_too_long(a["name"])
 			if not st:
@@ -859,6 +890,10 @@ def calving_candidates():
 	one state on this list that needs somebody to look at her today.
 	"""
 	lead = get_timing("calving_alert_lead_days")
+	# FARM-TYPE: only a farm that milks dries its cows off before calving. A
+	# beef farm (no milking herd) has no drying off, so her date alone makes
+	# her ready.
+	needs_dry_off = bool(milking_herds())
 	out = []
 	for animal, row in _carrying_rows().items():
 		conceived = conception_date(animal) or row.get("served")
@@ -877,7 +912,7 @@ def calving_candidates():
 			# Ready to calve, by the farm's own lead time. Never a refusal —
 			# calves arrive early, and a screen that refused to record one would
 			# send the herdsman to the desk to do it anyway.
-			"ready": bool(dry_on) and days_to_calving <= max(lead, 0),
+			"ready": (bool(dry_on) or not needs_dry_off) and days_to_calving <= max(lead, 0),
 		})
 	out.sort(key=lambda r: r["days_to_calving"])
 	return out

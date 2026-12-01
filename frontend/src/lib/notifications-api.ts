@@ -13,7 +13,7 @@
 
 import { call, isError } from "./frappe";
 
-export type LivestockCategory = "movement" | "breeding" | "feed";
+export type LivestockCategory = "movement" | "breeding" | "feed" | "weight";
 
 export type AlertKind =
   | "Bull Cull Due"
@@ -31,7 +31,12 @@ export type AlertKind =
   | "Concentrate Low"
   | "Concentrate Out"
   // A herd fed half a day: the second session is owed.
-  | "Feed Session Due";
+  | "Feed Session Due"
+  // Beef: the monthly weighing is late, an animal has outgrown (or grown into)
+  // its weight band, or the top band is full.
+  | "Weighing Overdue"
+  | "Weight Band Move Due"
+  | "Ready for Exit";
 
 export interface LivestockNotification {
   name: string;
@@ -56,6 +61,7 @@ export const CATEGORY_LABEL: Record<LivestockCategory, string> = {
   movement: "Movement",
   breeding: "Breeding",
   feed: "Feed",
+  weight: "Weight",
 };
 
 export async function fetchNotifications(

@@ -47,6 +47,7 @@
   "calf_herds",
   "high_yield_herd",
   "post_calving_herd",
+  "cow_herd",
   "high_yield_days_from_conception",
   "max_open_days",
   "cb_lactation",
@@ -67,10 +68,15 @@
   "max_dehorning_age_months",
   "weight_section",
   "min_weight_recording_interval_days",
+  "weighing_interval_days",
+  "weighing_grace_days",
   "default_weight_method",
   "weighbridge_available",
   "hoof_section",
   "min_hoof_trimming_interval_days",
+  "forecast_section",
+  "target_exit_weight_kg",
+  "forecast_horizon_weeks",
   "tab_health",
   "sb_health_cases",
   "health_case_concern_days",
@@ -1541,13 +1547,54 @@
    "fieldtype": "Small Text",
    "label": "Footer note",
    "description": "A line at the foot of printed forms, e.g. a registration or PIN number."
+  },
+  {
+   "description": "Beef: where a suckler cow goes the moment she calves, and where she is served again from. Used only when Post-Calving Herd and High Yield Herd are both blank (a dairy farm's fresh cow goes there). Leave blank to keep her in the herd she is in.",
+   "fieldname": "cow_herd",
+   "fieldtype": "Link",
+   "label": "Cow herd (after calving)",
+   "options": "Herds"
+  },
+  {
+   "default": "30",
+   "description": "A herd that is weighed monthly is flagged when an animal has gone longer than this plus the grace days without a weighing.",
+   "fieldname": "weighing_interval_days",
+   "fieldtype": "Int",
+   "label": "Weighing Interval (Days)"
+  },
+  {
+   "default": "5",
+   "description": "Days of slack after the weighing interval before an animal counts as overdue. 0 means no slack.",
+   "fieldname": "weighing_grace_days",
+   "fieldtype": "Int",
+   "label": "Weighing Grace (Days)"
+  },
+  {
+   "fieldname": "forecast_section",
+   "fieldtype": "Section Break",
+   "label": "Production forecast",
+   "description": "Beef / feedlot: the bull output forecast and its weekly snapshot."
+  },
+  {
+   "default": "450",
+   "description": "Weight at which a bull is counted as ready for sale in the production forecast. A herd that is the top weight band with an upper limit uses that limit instead.",
+   "fieldname": "target_exit_weight_kg",
+   "fieldtype": "Float",
+   "label": "Target Exit Weight (kg)"
+  },
+  {
+   "default": "12",
+   "description": "How many weeks ahead the production forecast looks.",
+   "fieldname": "forecast_horizon_weeks",
+   "fieldtype": "Int",
+   "label": "Forecast Horizon (Weeks)"
   }
  ],
  "grid_page_length": 50,
  "index_web_pages_for_search": 1,
  "issingle": 1,
  "links": [],
- "modified": "2026-11-27 09:00:00.000000",
+ "modified": "2026-12-01 12:00:00.000000",
  "modified_by": "Administrator",
  "module": "Upande Livestock",
  "name": "Livestock Settings",

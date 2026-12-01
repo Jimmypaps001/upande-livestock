@@ -7,6 +7,7 @@ import frappe
 from frappe.utils import flt
 
 from upande_livestock.serverscripts.common import claims, cull_trail, culling, disposal_form
+from upande_livestock.serverscripts.common.gain import weights_for_many
 from upande_livestock.serverscripts.common.envelope import as_dict, guard_read, run
 
 #: Who has to act next, said in the words the farm uses rather than a status
@@ -54,6 +55,7 @@ def cull_board(payload=None):
 			          d.customer, d.sale_price_basis AS price_basis, d.sale_weight_kg AS weight_kg,
 			          d.sale_rate AS rate, d.sale_payment_terms AS payment_terms,
 			          d.sale_mode_of_payment AS mode_of_payment,
+			          d.price_per_kg, d.exit_weight_kg,
 			          d.buyer_contact, d.gift_destination, d.gifted_to,
 			          d.sales_invoice, d.custom_delivery_note AS delivery_note,
 			          d.custom_approved_value AS approved_value,
@@ -67,10 +69,11 @@ def cull_board(payload=None):
 			   LIMIT %(limit)s""",
 			{"open": OPEN, "limit": limit}, as_dict=True,
 		)
+		latest = weights_for_many([c["animal"] for c in cases], birth=False) if cases else {}
 		for c in cases:
 			c["waiting_on"] = WAITING_ON.get(c["status"], "nobody")
-			c["was_productive"] = bool(c["was_productive"])
 			c["sale_price"] = flt(c["sale_price"])
+			c["was_productive"] = bool(c["was_productive"])
 			c["invoice"] = disposal_form.invoice_state(c["sales_invoice"]) if c["sales_invoice"] else None
 			c["trail"] = cull_trail.trail(c["name"])
 			c["salvage"] = bool(c["salvage"])
@@ -83,6 +86,13 @@ def cull_board(payload=None):
 					custom_salvage=c["salvage"], custom_approved_value=c["approved_value"],
 					sales_invoice=c["sales_invoice"], sale_price=c["sale_price"]))
 				c["claim_amount"] = amount
+			# Kaitet's sale basis is the source of truth; Mutara's per-kg names mirror it.
+			per_kg = c["price_basis"] == "Per kg"
+			c["price_per_kg"] = flt(c["rate"]) if per_kg and flt(c["rate"]) else flt(c["price_per_kg"])
+			c["exit_weight_kg"] = flt(c["weight_kg"]) or flt(c["exit_weight_kg"])
+			# The weighing a sale falls back on when no exit weight is set.
+			points = latest.get(c["animal"]) or []
+			c["latest_weight_kg"] = points[-1][1] if points else None
 
 		flagged = frappe.db.sql(
 			"""SELECT a.name, a.burn_name, a.current_herd AS herd,

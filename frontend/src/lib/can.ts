@@ -14,7 +14,10 @@ import { bootstrap, type Capabilities } from "@/lib/frappe";
  * everything else open — the server still refuses, as it always did.
  */
 
-type Flag = Exclude<keyof Capabilities, "read" | "create" | "write">;
+type Flag = Exclude<keyof Capabilities, "read" | "create" | "write" | Module>;
+
+/** FARM-TYPE: farm modules a screen can belong to (placeholder; see Capabilities.beef). */
+export type Module = "beef";
 
 const ALL = ["System Manager", "Administrator"];
 
@@ -59,5 +62,10 @@ export const can = {
     if (from) return !!from[name];
     const wanted = FLAG_ROLES[name];
     return wanted === null || roles.some((r) => wanted.includes(r));
+  },
+  /** FARM-TYPE: is this farm module switched on? On unless the server says
+   *  `false` explicitly — the switch is a placeholder for the farm-type step. */
+  module(name: Module, from: Capabilities | null = map()): boolean {
+    return from?.[name] !== false;
   },
 };

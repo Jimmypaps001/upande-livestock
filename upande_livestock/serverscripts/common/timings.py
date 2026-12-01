@@ -110,6 +110,14 @@ TIMING_DEFAULTS = {
 	"steamer_days_from_heifers": 90,
 	"steamer_days_from_lactation": 60,
 	"max_open_days": 200,
+	# Weighing cadence for herds ticked "weigh monthly". An animal is overdue
+	# once it has gone more than interval + grace days without a weighing. The
+	# interval cannot be 0; the grace can (no slack) — see ZERO_MEANS_DISABLED.
+	"weighing_interval_days": 30,
+	"weighing_grace_days": 5,
+	# Production forecast horizon (serverscripts/forecast). Zero weeks is not a
+	# forecast, so it stays out of ZERO_MEANS_DISABLED.
+	"forecast_horizon_weeks": 12,
 	# Health files. Both are lines the farm draws about its own record-keeping
 	# rather than about an animal's biology, and 0 on either legitimately means
 	# "do not tell me" — so both are in ZERO_MEANS_DISABLED, which is what keeps
@@ -161,6 +169,8 @@ FLOAT_TIMING_DEFAULTS = {
 	# than in TIMING_DEFAULTS because get_timing() cint()s and ZERO_IS_INVALID
 	# would refuse the 0 that legitimately means "do not check".
 	"custom_quality_scc_ceiling": 400.0,
+	# Weight at which a bull counts as ready for sale in the production forecast.
+	"target_exit_weight_kg": 450.0,
 	# Days of concentrate cover below which the farm wants to be told. Seven,
 	# because this farm mixes weekly: less than a week of cover means the next
 	# mix cannot wait for the next mixing day, which is the moment worth a

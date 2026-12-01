@@ -332,6 +332,15 @@ scheduler_events = {
 		"*/15 * * * *": [
 			"upande_livestock.serverscripts.feeding._sessions.send_reminders_job",
 		],
+		# Records what the production forecast says, so its accuracy can be read
+		# back once the weeks it was about have passed. Monday 01:00, not "weekly"
+		# (Sunday 00:00): accuracy uses snapshots dated before the week's Monday, so
+		# this one leads the week it first covers by a full 7 days, not one.
+		# FARM-TYPE: beef/feedlot only. It forecasts bull output; on a dairy farm
+		# it should be a no-op (gate on the beef farm-type flag once onboarding has one).
+		"0 1 * * 1": [
+			"upande_livestock.serverscripts.forecast.snapshot.take_weekly_snapshot",
+		],
 	},
 	# Ex "CHECK OVERDUE PREGNANCY DIAGNOSES" Server Script (Daily).
 	"daily": [

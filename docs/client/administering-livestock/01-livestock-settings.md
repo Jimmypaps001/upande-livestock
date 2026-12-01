@@ -66,7 +66,20 @@ Minimum intervals, all enforced as guards on the matching **Livestock Event**:
 | Minimum weight recording interval (days) | 7 |
 | Dehorning age window (months) | 1 – 6 |
 
-> **The weight interval does not currently fire from the Operations screen.**
+### Weighing
+
+A beef herd is weighed on a cycle, not only when someone remembers.
+
+| Setting | Default | Meaning |
+|---|---|---|
+| Weighing interval (days) | 30 | How often each animal in a monthly-weighed herd is due a weighing |
+| Weighing grace (days) | 5 | How long past due before a **Weighing Overdue** alert is raised |
+
+Which herds are on the cycle is set on the herd itself (*Monthly weighing*, ticked
+by default for Fattening and Breeding herds). See
+[Herds, weight bands and breeds](03-herds-growth-and-breeds.md#weight-bands-and-the-fattening-ladder).
+
+> **The minimum weight recording interval does not currently fire from the Operations screen.**
 > The guard is attached to a Livestock Event of type *Weight Recording*, but the
 > Weight tab creates a `Livestock Weight Record`, which does not raise an event.
 > So the setting is honoured only for a Weight Recording event created by hand.
@@ -74,24 +87,15 @@ Minimum intervals, all enforced as guards on the matching **Livestock Event**:
 
 ---
 
-## Tab 3 — Dairy and accounts
+## Tab 3 — Feed and accounts
 
 This is the tab that stops flows working when it is wrong.
 
-### Feed and milk stock
+### Feed stock
 
 | Setting | Purpose | Karen Roses |
 |---|---|---|
 | Feed WIP warehouse | Where the TMR is produced and held. Used as **both** WIP and finished-goods store | Livestock Feed Store - KR |
-| Milk item | The stock item for raw milk | WDL-RAW-MILK |
-| Milking stock entry type | Type stamped on the milk receipt | *unset — falls back to "Milking"* |
-| Milk target warehouse | Where net sellable milk is posted | Dairy 1 - KR |
-| Milk discard warehouse | Where discarded milk is posted | Dairy 1 - KR |
-
-> Target and discard are the **same warehouse** here. That still separates the
-> two quantities onto their own lines of the stock entry, but it does not
-> separate them in stock. If the farm wants discarded milk visibly quarantined,
-> point the discard warehouse somewhere else.
 
 ### Feed source warehouses
 
@@ -148,11 +152,11 @@ The same tab keeps two defaults:
 | Setting | Karen Roses |
 |---|---|
 | Default company | Karen Roses |
-| Default credit account | Livestock Milk Unbilled - KR |
+| Default credit account | Livestock Unbilled - KR |
 
 The company falls back to the user's default, then Global Defaults, so a site
 that never filled this in still works. The credit account has no fallback — with
-it unset, the milk revenue journal entry is silently skipped.
+it unset, the revenue journal entry is silently skipped.
 
 ---
 
@@ -169,18 +173,16 @@ daily movement alerts and where a newborn calf is placed.
 | Male calf herd | `BULLS` |
 
 Sex decides placement before anything else. A heifer calf joins the growth
-ladder; a bull calf goes to the bull herd, where the culling window below runs
-against it.
+ladder; a bull calf goes to the bull herd and is later moved up the fattening
+bands by weight.
 
-### Bull culling
+### Bulls are not culled by age
 
-| Setting | Karen Roses |
-|---|---|
-| Cull bulls after birth | Yes |
-| Bull cull max days | 14 |
-| Warn at percent | 75 |
-
-At 75% of 14 days the warning fires on day 10.5.
+Bull calves are reared, not culled at birth. There is no age-based bull cull
+setting any more (the old *Cull bulls after birth*, *Bull cull max days* and
+*Warn at percent* values were removed). A bull leaves the farm by sale or
+slaughter, decided from its weight and gain; see
+[Insurance, disposal and exits](05-insurance-and-disposal.md).
 
 ### B · Growth ladder
 
@@ -194,31 +196,16 @@ how many days an animal stays in it, an optional maximum, and whether the animal
 |---|---|
 | In-calf heifer herd | `INCALF HEIFERS` |
 | In-calf general days | 180 |
-| Heifer dry-off before calving (days) | 90 |
 
 A heifer enters the in-calf herd on a **confirmed pregnancy**, never on the
 service alone.
 
-### D · Lactation cycle
+### D · Breeding herds
 
 | Setting | Karen Roses |
 |---|---|
-| High yield herd | `Lactating group 1` |
-| High yield days from conception | 120 |
-| Low yield herd | `LACTATION GROUP 2` |
-| Low yield days | 60 |
 | Max open days | 200 |
-| Steamer (dry) herd | `STEAMERS` |
-| Steamer days from heifers / from lactation | 90 / 60 |
 
-A cow that has not conceived within max open days has expired for that cycle and
-is flagged.
+A cow that has not conceived within max open days is flagged as open too long.
 
 ---
-
-## Which herds the milking form offers
-
-The Milking tab does not offer every herd — it offers the lactation groups
-resolved from this tab. That is deliberate: offering everything let a milking be
-recorded against calves and dry cows. If a herd is missing from the milking
-form, it is because it is not part of the lactation chain here.

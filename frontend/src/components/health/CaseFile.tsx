@@ -346,6 +346,10 @@ function FactRow({ file }: { file: Case }) {
       label: "Milk lost",
       value: c.production_loss_kg ? `${fmt(c.production_loss_kg)} kg` : "not recorded",
     },
+    // FARM-TYPE: meat withdrawal (beef). Shown only when the server sends it.
+    ...(c.slaughter_safe_date !== undefined
+      ? [{ label: "Safe to sell/slaughter from", value: c.slaughter_safe_date || "—" }]
+      : []),
   ];
   return (
     <div className="flex flex-wrap gap-x-8 gap-y-2">

@@ -19,9 +19,12 @@ uncapitalised animal is still recordable as dead or sold.
 import frappe
 from frappe import _
 from frappe.model.document import Document
+from frappe.utils import flt, getdate
 
 from upande_livestock.serverscripts.common import backdate, culling, loss, sale_invoice
 from upande_livestock.serverscripts.common.animal import recompute_herd_count, retire_animal
+from upande_livestock.serverscripts.common.gain import adg_between, latest_weight, weights_for
+from upande_livestock.serverscripts.common.withdrawal import withdrawal_warning
 from upande_livestock.serverscripts.disposal.scrap_livestock_asset import (
 	_scrap_livestock_asset,
 	restore_scrapped_asset,
@@ -29,6 +32,8 @@ from upande_livestock.serverscripts.disposal.scrap_livestock_asset import (
 from upande_livestock.serverscripts.disposal.sell_livestock_asset import _sell_livestock_asset
 
 SALE_TYPES = ("Sold",)
+#: Exits whose gain over the animal's whole life is worth keeping.
+EXIT_TYPES = ("Sold", "Slaughtered")
 
 
 class LivestockDisposal(Document):
@@ -39,6 +44,61 @@ class LivestockDisposal(Document):
 		# the flag stays stored, never derived, so this only ever unsets a false one.
 		backdate.assert_not_future(self.disposal_date, "Disposal Date")
 		backdate.sanitise(self, "disposal_date")
+		if self.disposal_type in SALE_TYPES:
+			self.price_the_sale()
+		if self.disposal_type in EXIT_TYPES:
+			self.set_final_adg()
+			self.flags.warnings = self.withdrawal_warnings()
+
+	def price_the_sale(self):
+		"""Price a sale on Kaitet's basis (sale_price_basis / sale_weight_kg / sale_rate).
+
+		Mutara's per-kg fields (price_per_kg, exit_weight_kg) are the same idea and
+		fold into it: a price per kg given by a beef endpoint makes the basis
+		"Per kg" with that rate. On "Per kg" the amount is weight x rate, the
+		weight defaulting to the latest weighing, and a missing rate is refused.
+
+		FARM-TYPE: on "Per head" (the Kaitet default) a sale needs no price per kg
+		and may still be saved without a price: post_asset_disposal warns and
+		retires the animal as before. Beef farms default to "Per kg" via the
+		Livestock Settings / onboarding farm type, not here.
+		"""
+		if flt(self.price_per_kg) > 0 and (
+			(self.is_new() and not flt(self.sale_rate)) or self.has_value_changed("price_per_kg")
+		):
+			self.sale_price_basis = "Per kg"
+			self.sale_rate = flt(self.price_per_kg)
+		if flt(self.exit_weight_kg) > 0 and (
+			not flt(self.sale_weight_kg) or self.has_value_changed("exit_weight_kg")
+		):
+			self.sale_weight_kg = flt(self.exit_weight_kg)
+		if self.sale_price_basis != "Per kg":
+			return
+		if flt(self.sale_rate) <= 0:
+			frappe.throw(_("Enter the price per kg the animal was sold at."))
+		if flt(self.sale_weight_kg) <= 0:
+			latest = latest_weight(self.animal, self.disposal_date)
+			if not latest:
+				frappe.throw(_("{0} has no weighing to take an exit weight from. Enter the exit weight.").format(self.animal))
+			self.sale_weight_kg = latest
+		# Keep Mutara's names in step: the forecast, the cull board and the beef
+		# endpoints read price_per_kg / exit_weight_kg.
+		self.price_per_kg = flt(self.sale_rate)
+		if flt(self.exit_weight_kg) <= 0:
+			self.exit_weight_kg = flt(self.sale_weight_kg)
+		self.sale_price = round(flt(self.sale_weight_kg) * flt(self.sale_rate), 2)
+
+	def set_final_adg(self):
+		"""Lifetime ADG up to the exit, counting the exit weight as the last point."""
+		on = getdate(self.disposal_date)
+		points = [p for p in weights_for(self.animal) if p[0] <= on]
+		if flt(self.exit_weight_kg) > 0 and (not points or points[-1][0] < on):
+			points.append((on, flt(self.exit_weight_kg)))
+		self.final_adg_kg = adg_between(points)
+
+	def withdrawal_warnings(self):
+		warning = withdrawal_warning(self.animal, self.disposal_date)
+		return [warning] if warning else []
 
 	def before_submit(self):
 		# A cull case is submitted by post_cull once it is Approved. Submitting
@@ -139,9 +199,11 @@ class LivestockDisposal(Document):
 
 		A Sold disposal with no customer or no sale_price skips the sale posting
 		with a warning rather than throwing: sell_livestock_asset() requires both,
-		this site has no Customer records yet, and the disposal itself must still
-		record and retire the animal. customer/sale_price stay optional fields —
-		see livestock_disposal.json — with no mandatory_depends_on.
+		and the disposal itself must still record and retire the animal.
+		customer/sale_price stay optional fields — see livestock_disposal.json —
+		with no mandatory_depends_on. (A "Per kg" sale always has a price:
+		validate refuses one without a rate.) A failed posting is rolled back to
+		its savepoint and downgraded to a warning.
 		"""
 		# A backdated disposal records that the animal left and retires it, but posts
 		# no money. _sell_livestock_asset raises a Sales Invoice and
@@ -186,6 +248,7 @@ class LivestockDisposal(Document):
 			)
 			return
 
+		frappe.db.savepoint("asset_posting")
 		try:
 			if self.disposal_type in SALE_TYPES:
 				result = _sell_livestock_asset(
@@ -200,6 +263,10 @@ class LivestockDisposal(Document):
 				# this name, which is why it sat empty on every disposal ever made.
 				if (result or {}).get("sales_invoice"):
 					self.db_set("sales_invoice", result["sales_invoice"], update_modified=False)
+			elif not frappe.db.get_value("Animal", self.animal, "asset_link"):
+				# Nothing on the books to write off: a bull that was never
+				# capitalised leaves with no posting, and no alert about one.
+				return
 			else:
 				result = _scrap_livestock_asset(
 					animal=self.animal,
@@ -209,6 +276,8 @@ class LivestockDisposal(Document):
 				if (result or {}).get("journal_entry"):
 					self.db_set("writeoff_journal_entry", result["journal_entry"], update_modified=False)
 		except Exception as e:
+			# Leave no half-posted ledger rows behind a failed invoice or journal.
+			frappe.db.rollback(save_point="asset_posting")
 			frappe.log_error(message=frappe.get_traceback(), title="Livestock disposal asset error")
 			frappe.msgprint(
 				_("Asset postings failed and were skipped: {0}").format(str(e)),

@@ -58,8 +58,10 @@ import { routeHash, type View } from "@/lib/router";
 import { cn } from "@/lib/utils";
 import upandeLogo from "@/assets/upande_logo.png";
 
-/** The line under the product name. */
-export const SUBTITLE = "Dairy";
+/** The line under the product name.
+ *  FARM-TYPE: one app serves dairy and beef farms; this becomes the farm type
+ *  (from Livestock Settings / onboarding) once that exists. */
+export const SUBTITLE = "Livestock";
 
 type IconType = React.ComponentType<{ className?: string }>;
 
@@ -96,9 +98,15 @@ const NAV: NavSection[] = [
         view: "dashboard",
         label: "Dashboard",
         icon: LayoutDashboard,
-        hint: "Milk production over time",
+        hint: "Milk, head count, weight and gain per herd",
       },
       { view: "animals", label: "Animals", icon: ClipboardList },
+      {
+        view: "performance",
+        label: "Bull Performance",
+        icon: TrendingUp,
+        hint: "Who is putting on weight fastest",
+      },
       { view: "events", label: "Events", icon: Activity },
       { view: "health", label: "Health", icon: HeartPulse },
       { view: "production", label: "Production", icon: Milk },
@@ -108,6 +116,17 @@ const NAV: NavSection[] = [
         label: "Transactions",
         icon: CalendarClock,
         hint: "Stock entries still in draft",
+      },
+    ],
+  },
+  {
+    label: "Production",
+    items: [
+      {
+        view: "forecast",
+        label: "Forecast",
+        icon: TrendingUp,
+        hint: "When bulls will be ready, against buyer commitments",
       },
     ],
   },
@@ -268,6 +287,8 @@ export const BUILT_VIEWS: ReadonlySet<View> = new Set<View>([
   "vets",
   "sires",
   "insurance",
+  "performance",
+  "forecast",
 ]);
 
 export function AppSidebar({

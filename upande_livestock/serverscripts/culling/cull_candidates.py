@@ -1,13 +1,20 @@
 # Copyright (c) 2026, Upande and contributors
 # For license information, please see license.txt
 
-"""Which cows the figures argue against keeping, and the figures themselves."""
+"""Which animals the figures argue against keeping, and the figures themselves.
+
+Two sets of measures, each shown only where there are records for it: the
+breeding and health record of a cow (Kaitet), and average daily gain against
+the herd's target (Mutara). A dairy cow with no weighings is judged on her
+breeding; a steer with no calvings on his gain."""
 
 import frappe
 from frappe.utils import add_days, date_diff, flt, getdate, today
 
 from upande_livestock.serverscripts.common.animal import RETIRED_STATUSES
 from upande_livestock.serverscripts.common.envelope import as_dict, guard_read, run
+from upande_livestock.serverscripts.common.gain import adg_between, herd_target_adg, weights_for_many
+from upande_livestock.serverscripts.common.gain import period_days as _period
 
 #: How far back the yearly bars go. Five is a cow's working life on this farm;
 #: further back is a different animal in the same skin.
@@ -24,6 +31,12 @@ REPEAT_SERVICES = 3
 
 #: Days ill in the last year before it is worth saying out loud.
 SICK_DAYS_CONCERN = 21
+
+#: Most a shortfall in gain can weigh. A shortfall of the whole target (no gain
+#: at all) weighs this much; a smaller one weighs in proportion, never below
+#: the floor, so any animal under target is visibly on the list.
+GAIN_WEIGHT_MAX = 50
+GAIN_WEIGHT_MIN = 10
 
 
 @frappe.whitelist()
@@ -47,35 +60,42 @@ def cull_candidates(payload=None):
 	can actually support: the milk a health case cost her where somebody wrote
 	it down, and the interval between her calvings, which is the farm's real
 	measure of how much lactation it got out of her.
+
+	Where an animal is weighed (beef), its average daily gain over the period
+	(90 days by default) is measured against its herd's target too.
 	"""
 
 	def go():
 		guard_read("Animal")
 		d = as_dict(payload) if payload else {}
 		want = int(d.get("limit") or 25)
+		days = _period(d.get("period_days"))
 
+		# Every sex: a cow is judged on her breeding, and any weighed animal —
+		# a steer as much as a heifer — on its gain.
 		animals = frappe.get_all(
 			"Animal",
 			filters=[
 				["status", "not in", list(RETIRED_STATUSES)],
 				["disabled", "=", 0],
-				["sex", "=", "Female"],
 			],
 			fields=["name", "burn_name", "tag_number", "current_herd", "date_of_birth",
 			        "status", "last_calving_date", "repro_status"],
 			limit_page_length=0,
 		)
 		if not animals:
-			return {"ok": True, "candidates": [], "considered": 0, "herd": {}}
+			return {"ok": True, "candidates": [], "considered": 0, "herd": {}, "period_days": days}
 
-		facts = _facts([a.name for a in animals])
+		facts = _facts([a.name for a in animals], days)
+		targets = {h: herd_target_adg(h) for h in {a.current_herd for a in animals}}
 		herd = _medians(animals, facts)
 
 		out = []
 		for a in animals:
 			f = facts.get(a.name, _blank())
 			open_days = _open_days(a, f)
-			reasons = _reasons(a, f, open_days)
+			target = targets.get(a.current_herd)
+			reasons = _reasons(a, f, open_days, target, days)
 			if not reasons:
 				continue
 			out.append({
@@ -84,9 +104,11 @@ def cull_candidates(payload=None):
 				"herd": a.current_herd,
 				"status": a.status,
 				"age_days": date_diff(today(), getdate(a.date_of_birth)) if a.date_of_birth else None,
+				"period_adg": _round(f["period_adg"]),
+				"target_adg": _round(target),
 				"score": sum(r["weight"] for r in reasons),
 				"reasons": reasons,
-				"bars": _bars(f, herd, open_days),
+				"bars": _bars(f, herd, open_days, target),
 				"years": _years(f),
 			})
 
@@ -97,6 +119,7 @@ def cull_candidates(payload=None):
 			"considered": len(animals),
 			"flagged_count": len(out),
 			"herd": herd,
+			"period_days": days,
 			# Said in the payload so the screen does not have to know the farm's
 			# recording habits to caption its own chart honestly.
 			"per_animal_milk": False,
@@ -105,15 +128,20 @@ def cull_candidates(payload=None):
 	return run(go, "livestock cull_candidates failed")
 
 
+def _round(value, places=3):
+	return None if value is None else round(flt(value), places)
+
+
 def _blank():
 	return {
+		"period_adg": None,
 		"calvings": [], "abortions": [], "services": [], "conceptions": [],
 		"sick_days": 0.0, "sick_days_year": 0.0, "sick_by_year": {}, "cases": 0, "lost_kg": 0.0,
 		"last_conception": None,
 	}
 
 
-def _facts(names):
+def _facts(names, period_days=None):
 	"""Everything the ranking needs, in four passes over the whole herd.
 
 	Per animal it would be four hundred round trips for a page nobody waits
@@ -121,6 +149,10 @@ def _facts(names):
 	"""
 	facts = {n: _blank() for n in names}
 	year_ago = add_days(today(), -365)
+	start = add_days(today(), -_period(period_days))
+
+	for name, points in weights_for_many(names, birth=False).items():
+		facts[name]["period_adg"] = adg_between(points, start, today())
 
 	for row in frappe.db.sql(
 		"""SELECT animal, event_type, event_date, pregnancy_confirmation_status
@@ -235,20 +267,22 @@ def _medians(animals, facts):
 	half the herd reads as below it, which is precisely the comparison this
 	exists to make honest.
 	"""
-	intervals, opens, sick = [], [], []
+	intervals, opens, sick, gains = [], [], [], []
 	for a in animals:
 		f = facts.get(a.name, _blank())
 		intervals.append(_interval(f["calvings"]))
 		opens.append(_open_days(a, f))
 		sick.append(f["sick_days_year"])
+		gains.append(f["period_adg"])
 	return {
 		"calving_interval": _median(intervals),
 		"open_days": _median(opens),
 		"sick_days": _median(sick),
+		"period_adg": _round(_median(gains)),
 	}
 
 
-def _reasons(animal, facts, open_days):
+def _reasons(animal, facts, open_days, target=None, period_days=None):
 	"""The case against her, in as many sentences as there are facts for.
 
 	Each carries its own weight so the ranking can be read off the reasons
@@ -258,6 +292,17 @@ def _reasons(animal, facts, open_days):
 	interval = _interval(facts["calvings"])
 	repeats = _services_since(facts)
 	losses = len(facts["abortions"])
+	adg = facts["period_adg"]
+
+	if adg is not None and target and adg < target:
+		shortfall = (target - adg) / target
+		weight = max(GAIN_WEIGHT_MIN, min(GAIN_WEIGHT_MAX, int(shortfall * GAIN_WEIGHT_MAX)))
+		out.append({
+			"key": "poor_gain",
+			"label": f"Gaining {adg:.2f} kg/day against a target of {target:.2f}",
+			"detail": f"Over the last {_period(period_days)} days." + (" It is losing weight." if adg < 0 else ""),
+			"weight": weight,
+		})
 
 	if losses >= 2:
 		out.append({
@@ -319,9 +364,15 @@ def _reasons(animal, facts, open_days):
 	return out
 
 
-def _bars(facts, herd, open_days):
-	"""Her figures beside the herd's, for the chart. Higher is worse on all three."""
+def _bars(facts, herd, open_days, target=None):
+	"""Her figures beside the herd's, for the chart. Higher is worse on all but
+	daily gain, which is set against the herd's target."""
 	out = []
+	if facts["period_adg"] is not None and target:
+		out.append({
+			"label": "Daily gain", "hers": _round(facts["period_adg"]), "herd": _round(target),
+			"unit": "kg/d", "worse": facts["period_adg"] < target,
+		})
 	for key, label, hers, unit in (
 		("calving_interval", "Calving interval", _interval(facts["calvings"]), "d"),
 		("open_days", "Days open", open_days, "d"),

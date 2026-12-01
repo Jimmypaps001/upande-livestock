@@ -68,6 +68,8 @@ type Need = {
   flag?: Flag;
   /** Enough that ANY one of these holds (a page with two kinds of work on it). */
   any?: Array<{ create?: string; flag?: Flag }>;
+  /** FARM-TYPE: the farm module the screen belongs to (can.module; on by default). */
+  module?: Parameters<typeof can.module>[0];
 };
 const EVENT = { read: ["Livestock Event"], create: ["Livestock Event"] };
 export const VIEW_NEEDS: Partial<Record<View, Need>> = {
@@ -98,6 +100,10 @@ export const VIEW_NEEDS: Partial<Record<View, Need>> = {
   husbandry: EVENT,
   abortion: EVENT,
   weight: { read: ["Livestock Weight Record"], create: ["Livestock Weight Record"] },
+  // FARM-TYPE: beef screens. Gated on the placeholder `beef` module, which is on
+  // unless the server sends `can.beef = false`.
+  performance: { read: ["Animal"], module: "beef" },
+  forecast: { read: ["Animal"], module: "beef" },
   "check-up": { read: ["Livestock Health Case"], create: ["Livestock Diagnosis"] },
   treatment: { read: ["Livestock Health Case"], create: ["Livestock Health Case"] },
   "health-case": { read: ["Livestock Health Case"] },
@@ -121,6 +127,7 @@ export function viewPermitted(view: View, from: Capabilities | null = bootstrap(
     (need.read ?? []).every((d) => can.read(d, from)) &&
     (need.create ?? []).every((d) => can.create(d, from)) &&
     (!need.flag || can.flag(need.flag, from)) &&
+    (!need.module || can.module(need.module, from)) &&
     (!need.any ||
       need.any.some((a) => (a.create ? can.create(a.create, from) : false) || (a.flag ? can.flag(a.flag, from) : false)))
   );

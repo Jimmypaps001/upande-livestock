@@ -79,6 +79,12 @@ class TestDuplicateEventGuard(IntegrationTestCase):
 		with self.assertRaises(frappe.DuplicateEntryError):
 			_event(self.cow.name, "Drying Off", today())
 
+	def test_a_second_same_day_pregnancy_diagnosis_is_rejected(self):
+		first = _event(self.cow.name, "Pregnancy Diagnosis", today())
+		first.submit()
+		with self.assertRaises(frappe.DuplicateEntryError):
+			_event(self.cow.name, "Pregnancy Diagnosis", today())
+
 	def test_a_different_day_is_fine(self):
 		first = _event(self.cow.name, "Drying Off", add_days(today(), -10))
 		first.submit()

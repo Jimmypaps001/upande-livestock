@@ -84,6 +84,11 @@ class LivestockHealthCase(Document):
 			if t.get("treatment_date") and t.get("withdrawal_period_days")
 		]
 		self.milk_safe_date = max(ends) if ends else None
+		# Mutara's slaughter-safe date (common/withdrawal.py warns on a sale or
+		# slaughter before it) comes from the same per-drug withdrawal days.
+		# FARM-TYPE: one number per drug serves both; a farm that needs separate
+		# milk and meat withdrawal per drug needs a second column on the treatment.
+		self.slaughter_safe_date = max(ends) if ends else None
 
 	def on_update_after_submit(self):
 		# A case is treated over days, not once. Treatments are allow_on_submit so

@@ -22,6 +22,8 @@ import { isError } from "@/lib/frappe";
 import {
   ALL_HERDS,
   DEFAULT_MILK_WINDOW,
+  averageGain,
+  gainLabel,
   groupByHerd,
   milkColumnLabel,
   milkCoverage,
@@ -89,10 +91,16 @@ function RationTable({
   rows,
   milkHeading,
   showHerd,
+  showMilk = true,
+  showGain = false,
 }: {
   rows: RationRow[];
   milkHeading: string;
   showHerd: boolean;
+  /** FARM-TYPE: the milk column is dairy; the gain column is beef. Each shows
+   *  when the server sends its figures. */
+  showMilk?: boolean;
+  showGain?: boolean;
 }) {
   // Which rows are expanded to show their ingredients, kept local to this
   // table: a herd's card unmounting (the herd filter changed) should not
@@ -106,7 +114,7 @@ function RationTable({
       return next;
     });
   }
-  const dataCols = showHerd ? 7 : 6;
+  const dataCols = 5 + (showHerd ? 1 : 0) + (showMilk ? 1 : 0) + (showGain ? 1 : 0);
 
   return (
     <div className="overflow-x-auto rounded-[var(--sd-radius-lg)] border border-[var(--sd-line)]">
@@ -122,7 +130,12 @@ function RationTable({
             <th className="px-3 py-2.5 font-medium">Mode</th>
             {/* Headed with the window that produced the number, never just
                 "Milk" — the whole point of the control above. */}
-            <th className="px-3 py-2.5 text-right font-medium">{milkHeading}</th>
+            {showMilk && (
+              <th className="px-3 py-2.5 text-right font-medium">{milkHeading}</th>
+            )}
+            {showGain && (
+              <th className="px-3 py-2.5 text-right font-medium">Avg gain kg/day</th>
+            )}
           </tr>
         </thead>
         <tbody>
@@ -173,9 +186,16 @@ function RationTable({
                   <td className="px-3 py-2.5 text-[var(--sd-muted)]">
                     {row.feed_mode || <span className="text-[var(--sd-quiet)]">—</span>}
                   </td>
-                  <td className="px-3 py-2.5 text-right tabular-nums">
-                    <Milk row={row} />
-                  </td>
+                  {showMilk && (
+                    <td className="px-3 py-2.5 text-right tabular-nums">
+                      <Milk row={row} />
+                    </td>
+                  )}
+                  {showGain && (
+                    <td className="px-3 py-2.5 text-right tabular-nums text-[var(--sd-muted)]">
+                      {gainLabel(row) ?? <span className="text-[var(--sd-quiet)]">—</span>}
+                    </td>
+                  )}
                 </tr>
                 {isOpen && (
                   <tr className="border-b border-[var(--sd-line-soft)] bg-[var(--sd-bg-soft)] last:border-0">
@@ -227,6 +247,11 @@ export function Rations() {
   const grouped = useMemo(() => groupByHerd(rows), [rows]);
   const recipes = useMemo(() => recipesUsed(rows), [rows]);
   const coverage = useMemo(() => milkCoverage(rows), [rows]);
+  const gain = useMemo(() => averageGain(rows), [rows]);
+  // FARM-TYPE: milk beside the ration is dairy, gain beside it is beef. Each
+  // part shows when the server sends it, so a farm sees only what it records.
+  const showMilk = !data || data.milk_window !== undefined;
+  const showGain = rows.some((r) => r.avg_adg_kg !== undefined);
   const herdOptions = data?.herds || [];
 
   return (
@@ -269,28 +294,30 @@ export function Rations() {
                   ))}
                 </SelectContent>
               </Select>
-              <Select
-                value={milkWindow}
-                onValueChange={(v) => setMilkWindow(v as MilkWindow)}
-              >
-                <SelectTrigger
-                  id="rations-window"
-                  aria-label="Milk window"
-                  className={cn(HEADER_PILL, "max-w-[15rem]")}
+              {showMilk && (
+                <Select
+                  value={milkWindow}
+                  onValueChange={(v) => setMilkWindow(v as MilkWindow)}
                 >
-                  <SelectValue />
-                </SelectTrigger>
-                <SelectContent>
-                  {(data?.windows || []).map((w) => (
-                    <SelectItem key={w.value} value={w.value}>
-                      {w.label}
-                    </SelectItem>
-                  ))}
-                  {!data?.windows?.length && (
-                    <SelectItem value={DEFAULT_MILK_WINDOW}>milk same day</SelectItem>
-                  )}
-                </SelectContent>
-              </Select>
+                  <SelectTrigger
+                    id="rations-window"
+                    aria-label="Milk window"
+                    className={cn(HEADER_PILL, "max-w-[15rem]")}
+                  >
+                    <SelectValue />
+                  </SelectTrigger>
+                  <SelectContent>
+                    {(data?.windows || []).map((w) => (
+                      <SelectItem key={w.value} value={w.value}>
+                        {w.label}
+                      </SelectItem>
+                    ))}
+                    {!data?.windows?.length && (
+                      <SelectItem value={DEFAULT_MILK_WINDOW}>milk same day</SelectItem>
+                    )}
+                  </SelectContent>
+                </Select>
+              )}
               <DatePicker
                 id="rations-from"
                 value={fromDate}
@@ -308,24 +335,36 @@ export function Rations() {
               <RefreshButton onClick={load} loading={loading} label="the mix runs" />
             </CardTools>
           </div>
-          <p className="text-[12px] text-[var(--sd-quiet)]">
-            {WINDOW_HINTS[data?.milk_window || milkWindow]}
-          </p>
+          {showMilk && (
+            <p className="text-[12px] text-[var(--sd-quiet)]">
+              {WINDOW_HINTS[data?.milk_window || milkWindow]}
+            </p>
+          )}
         </CardHeaderRow>
         <CardContent className="flex flex-col gap-3">
           <FigureRow>
             <Figure label="Ration days" value={String(rows.length)} hint="herd × day × recipe" />
             <Figure label="Recipes used" value={String(recipes.length)} hint="distinct BOMs" />
             <Figure label="Herds fed" value={String(grouped.length)} />
-            <Figure
-              label="Days with milk"
-              value={`${coverage.withMilk}/${coverage.total}`}
-              hint="in this window"
-            />
+            {showMilk && (
+              <Figure
+                label="Days with milk"
+                value={`${coverage.withMilk}/${coverage.total}`}
+                hint="in this window"
+              />
+            )}
+            {showGain && (
+              <Figure
+                label="Avg gain"
+                value={gain === null ? "—" : gain.toFixed(2)}
+                unit="kg/day"
+                hint="weighted by head weighed"
+              />
+            )}
           </FigureRow>
           {/* An empty milk column is a recording gap, not a bad month, and the
               page has to say which. */}
-          {coverage.total > 0 && coverage.withMilk < coverage.total && (
+          {showMilk && coverage.total > 0 && coverage.withMilk < coverage.total && (
             <Notice tone="info">
               {coverage.total - coverage.withMilk} of {coverage.total} ration days have no
               milk recording in this window, so their milk column is blank rather than
@@ -410,7 +449,7 @@ export function Rations() {
             <CardDescription>Newest day first.</CardDescription>
           </CardHeader>
           <CardContent>
-            <RationTable rows={grouped[0]?.rows || []} milkHeading={milkHeading} showHerd={false} />
+            <RationTable rows={grouped[0]?.rows || []} milkHeading={milkHeading} showHerd={false} showMilk={showMilk} showGain={showGain} />
           </CardContent>
         </Card>
       ) : (
@@ -426,7 +465,7 @@ export function Rations() {
               </CardDescription>
             </CardHeader>
             <CardContent>
-              <RationTable rows={group.rows} milkHeading={milkHeading} showHerd={false} />
+              <RationTable rows={group.rows} milkHeading={milkHeading} showHerd={false} showMilk={showMilk} showGain={showGain} />
             </CardContent>
           </Card>
         ))
