@@ -169,8 +169,13 @@ class TestBeefExits(IntegrationTestCase):
 	def test_a_cull_flow_sale_returns_the_withdrawal_warning(self):
 		from upande_livestock.serverscripts.culling.post_cull import post_case
 
+		from upande_livestock.serverscripts.common import culling
+
 		a = make_animal(self.herd, 412)
 		name, _approved = self._approved_sale(a.name)
+		# Kaitet's chain puts the CEO's value, the payment and the delivery note
+		# between approval and the signature; the case is taken to the signature.
+		frappe.db.set_value("Livestock Disposal", name, "custom_review_status", culling.AWAITING_SIGNATURE)
 		with patch("upande_livestock.serverscripts.common.withdrawal.slaughter_safe_date",
 		           return_value=date.fromisoformat(add_days(today(), 5))):
 			# A sale is posted by the CEO's signature (sign_disposal_form -> post_case).
@@ -224,6 +229,9 @@ class TestBeefExits(IntegrationTestCase):
 		"""Kaitet sells a capitalised animal through its Asset (ERPNext's builder):
 		one fixed-asset line at weight x price; submitting it (Accounts) disposes
 		the Asset and books the gain against the disposal account."""
+		if not frappe.db.exists("Company", COMPANY):
+			# The asset category is built on Mutara's chart of accounts (- MUT).
+			self.skipTest("needs the Mutara company and its asset accounts")
 		a = make_animal(self.herd, 412)
 		asset = _capitalise(a.name)
 		got = self._sell(a.name)

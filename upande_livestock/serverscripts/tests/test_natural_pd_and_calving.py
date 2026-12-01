@@ -3,6 +3,8 @@
 
 """Natural service is recorded when it is perceived: from a diagnosis or from a calving."""
 
+from unittest import mock
+
 import frappe
 from frappe.tests import IntegrationTestCase
 from frappe.utils import add_days, today
@@ -30,6 +32,12 @@ class TestNaturalPdAndCalving(IntegrationTestCase):
 		# dams are a beef site's settings (Mutara); this dairy site has none of them.
 		beef_settings(self, default_service_type="Natural", birth_window_enforced=1,
 		              calf_separation_age_days=210)
+		# A beef site has no post-calving (high-yield) herd: the cow and her calf
+		# stay in the mating group. This dairy site sends a fresh cow to milking.
+		for fn in ("post_calving_herd", "cow_herd"):
+			patcher = mock.patch(f"upande_livestock.serverscripts.common.herd_movement.{fn}", return_value=None)
+			patcher.start()
+			self.addCleanup(patcher.stop)
 		self.group = make_herd("ZZ NP Lactation", "Breeding").name
 		self.cow = make_animal(self.group, sex="Female", date_of_birth=ago(3000))
 		self.bull = make_animal(self.group, sex="Male", date_of_birth=ago(2500))

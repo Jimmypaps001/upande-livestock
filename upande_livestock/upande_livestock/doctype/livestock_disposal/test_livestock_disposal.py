@@ -41,6 +41,8 @@ IGNORE_TEST_RECORD_DEPENDENCIES = [
 	# Beef per-kg sales link the Delivery Note; its test records walk into
 	# ERPNext master data this site lacks.
 	"Delivery Note",
+	# The insurer's claim links Company, the same walk into ERPNext fixtures.
+	"Insurance Claim",
 	"Sales Invoice",
 	"Asset",
 	"Item Group",

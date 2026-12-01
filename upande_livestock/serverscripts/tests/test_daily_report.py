@@ -133,6 +133,11 @@ class TestDailyReport(IntegrationTestCase):
 	# -- content ------------------------------------------------------------
 
 	def test_counts_on_fixture_data(self):
+		# A site in use (or the suite's own committed fixtures) may already have
+		# moved animals today: count against what was there before.
+		before = dr.build_context(today())
+		moved_before = before["movements"]["count"]
+		kinds_before = {r.event_type: r.n for r in before["activities"]["rows"]}
 		a, b = make_herd("ZZ Rep A"), make_herd("ZZ Rep B")
 		cow1, cow2 = make_animal(a.name), make_animal(a.name)
 		submit_weight(cow1.name, 300)
@@ -140,12 +145,13 @@ class TestDailyReport(IntegrationTestCase):
 		move_animal(cow1.name, b.name)
 
 		ctx = dr.build_context(today())
-		self.assertEqual(ctx["weighings"]["animals"], 2)
-		self.assertEqual(ctx["weighings"]["average_kg"], 350)
-		self.assertEqual(ctx["movements"]["count"], 1)
-		self.assertEqual(ctx["movements"]["rows"][0]["to_herd"], b.name)
+		self.assertEqual(ctx["weighings"]["animals"], before["weighings"]["animals"] + 2)
+		if not before["weighings"]["animals"]:
+			self.assertEqual(ctx["weighings"]["average_kg"], 350)
+		self.assertEqual(ctx["movements"]["count"], moved_before + 1)
+		self.assertIn(b.name, [r["to_herd"] for r in ctx["movements"]["rows"]])
 		kinds = {r.event_type: r.n for r in ctx["activities"]["rows"]}
-		self.assertEqual(kinds.get("Movement"), 1)
+		self.assertEqual(kinds.get("Movement"), (kinds_before.get("Movement") or 0) + 1)
 
 		# nothing happened yesterday
 		quiet = dr.build_context(add_days(today(), -30))

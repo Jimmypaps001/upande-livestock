@@ -30,6 +30,9 @@ IGNORE_TEST_RECORD_DEPENDENCIES = [
 	"Livestock In-calf Herd", "Livestock Calf Herd",
 	# Beef settings link Asset Category / Location / tax template / letter head.
 	"Asset Category", "Location", "Sales Taxes and Charges Template", "Letter Head",
+	# The daily report's recipients (User, Role, Role Profile) walk into the
+	# Department fixture this site lacks.
+	"User", "Role", "Role Profile", "Livestock Report Role", "Livestock Report Role Profile",
 ]
 
 

@@ -21,6 +21,7 @@ from frappe import _
 from frappe.model.document import Document
 from frappe.utils import flt, getdate
 
+from upande_livestock.patches._farm_type import is_dairy_site
 from upande_livestock.serverscripts.common import backdate, culling, loss, sale_invoice
 from upande_livestock.serverscripts.common.animal import recompute_herd_count, retire_animal
 from upande_livestock.serverscripts.common.gain import adg_between, latest_weight, weights_for
@@ -263,9 +264,11 @@ class LivestockDisposal(Document):
 				# this name, which is why it sat empty on every disposal ever made.
 				if (result or {}).get("sales_invoice"):
 					self.db_set("sales_invoice", result["sales_invoice"], update_modified=False)
-			elif not frappe.db.get_value("Animal", self.animal, "asset_link"):
+			elif not frappe.db.get_value("Animal", self.animal, "asset_link") and not is_dairy_site():
 				# Nothing on the books to write off: a bull that was never
 				# capitalised leaves with no posting, and no alert about one.
+				# FARM-TYPE: beef only. On a dairy farm (Kaitet) every cow is an
+				# Asset, so one that is not is a gap the write-off attempt reports.
 				return
 			else:
 				result = _scrap_livestock_asset(

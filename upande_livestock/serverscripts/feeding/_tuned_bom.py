@@ -40,8 +40,17 @@ def _key(row):
 	from upande_livestock.serverscripts.feeding._units import is_kg
 
 	key = (row["item_code"], round(flt(row["qty"]), 4))
-	unit = dose_uom_of(row) or row.get("uom")
-	return key + (unit,) if unit and not is_kg(unit) else key
+	dose = dose_uom_of(row)
+	if dose:
+		return key + (dose,)
+	unit = row.get("uom")
+	# A line in the item's stock unit is the unitless line: that is the unit a
+	# line naming none is written in (`row_units`), so hay stocked in bales and
+	# saved with no unit reads back as itself. Without this every Kaitet ration
+	# with a bale-stocked line stopped matching itself and minted a new BOM.
+	if not unit or is_kg(unit) or unit == frappe.get_cached_value("Item", row["item_code"], "stock_uom"):
+		return key
+	return key + (unit,)
 
 
 def _rows_of(bom_rows):

@@ -260,3 +260,7 @@ upande_livestock.patches.backfill_animal_eid
 # enforced (what Mutara ran on).
 upande_livestock.patches.settle_beef_settings_by_farm_type
 upande_livestock.patches.store_feed_day_carry_over
+
+# The Nutritionist's schema rights (Herds read, Livestock Feed write ...) on a site whose
+# Custom DocPerms (Kaitet's Accountant patch) were copied before the merge added the role.
+upande_livestock.patches.nutritionist_rights_under_custom_perms

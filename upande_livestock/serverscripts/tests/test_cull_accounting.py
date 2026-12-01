@@ -47,9 +47,6 @@ class TestWhichPostingEachFlowReaches(IntegrationTestCase):
 		_tidy(ANIMAL)
 		_make_cow(ANIMAL, herd=cow_herd())
 		self.addCleanup(_tidy, ANIMAL)
-		# She is on the books (merged design skips the write-off when no Asset is
-		# linked); the postings are mocked, so the name only has to be there.
-		frappe.db.set_value("Animal", ANIMAL, "asset_link", "ZZ-ASSET")
 		self.sold = mock.MagicMock(return_value={})
 		self.scrapped = mock.MagicMock(return_value={})
 

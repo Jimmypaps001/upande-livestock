@@ -37,6 +37,7 @@ class TestServiceTakesTheSiresStraw(unittest.TestCase):
 		     patch.object(CS, "new_livestock_event", return_value=doc), \
 		     patch.object(CS, "require_active", return_value=sire_link), \
 		     patch.object(CS, "consumes_items", return_value=True), \
+		     patch.object(CS.natural_service, "sire_report", return_value={}), \
 		     patch.object(CS.frappe.db, "get_value", return_value=straw), \
 		     patch.object(CS, "append_items", side_effect=fake_append):
 			out = CS.create_service_event({"animal": "A1", "sire_link": sire_link})

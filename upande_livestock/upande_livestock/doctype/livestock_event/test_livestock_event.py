@@ -486,6 +486,11 @@ class TestLivestockEventMultipleBirths(IntegrationTestCase):
 	"""
 
 	def setUp(self):
+		# These calvings are dated July 2026; a calving dated before today is
+		# refused while Backdating Open is off (eed3a63), so open it for the test.
+		was_open = frappe.db.get_single_value("Livestock Settings", "custom_backdating_open")
+		frappe.db.set_single_value("Livestock Settings", "custom_backdating_open", 1)
+		self.addCleanup(frappe.db.set_single_value, "Livestock Settings", "custom_backdating_open", was_open)
 		_suspend_sex_routing(self)
 		ensure_livestock_event_types()
 		herd_created = not frappe.db.exists("Herds", "TEST-BIRTH-CALVES")

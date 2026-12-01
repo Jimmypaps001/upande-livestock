@@ -212,7 +212,9 @@ class TestEachRoundPostsOnItsOwnDay(unittest.TestCase):
 
 		calls = self._calls([self._row("2026-01-10"), self._row(today())], backdated=1, short_then=True)
 		self.assertEqual([str(c["posting_date"]) for c in calls], ["2026-01-10", today()])
-		self.assertTrue(calls[0]["draft_if_short"])
+		# Kaitet's design: the old round goes to stock.placeholder_if_short, which
+		# itself drafts it when the store is short (beef passed draft_if_short).
+		self.assertTrue(calls[0].get("placeholder"))
 
 
 class TestTheMilkSafeDate(unittest.TestCase):
