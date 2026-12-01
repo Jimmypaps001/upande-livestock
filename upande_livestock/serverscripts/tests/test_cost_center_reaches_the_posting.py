@@ -175,27 +175,31 @@ class TestMilkRecordingChargesTheHerd(unittest.TestCase):
 		self.assertIn("herd", passed)
 
 
+#: "the site's own cow herd" (cow_herd()), as opposed to herd=None, which is the no-herd case.
+_DEFAULT_HERD = object()
+
+
 class TestAnEventsStrawAndDrugsChargeTheAnimalsHerd(unittest.TestCase):
 	"""18 Nov, live: recording an insemination with a straw died on "Cost Center
 	is mandatory for Item SEMEN ...". `Livestock Event.post_stock_issue` called
 	`issue_items` with no herd, so the herd's own cost centre was never tried
 	and, with no settings row and no company default, nothing was found."""
 
-	def _event(self, herd=None):
+	def _event(self, herd=_DEFAULT_HERD):
 		from upande_livestock.upande_livestock.doctype.livestock_event import livestock_event as LE
 
 		ev = frappe.new_doc("Livestock Event")
 		ev.event_type = "Service"
 		ev.animal = "ZZ-ANIMAL"
-		ev.current_herd = herd or cow_herd()
+		ev.current_herd = cow_herd() if herd is _DEFAULT_HERD else herd
 		ev.event_date = "2026-11-18"
 		ev.append("drug_issues", {"item_code": "SEMEN X", "qty": 1, "source_warehouse": "Store - KR"})
 		return LE, ev
 
-	def _capture(self, which, herd=None):
+	def _capture(self, which, herd=_DEFAULT_HERD):
 		from upande_livestock.serverscripts.common import event_items
 
-		LE, ev = self._event(herd or cow_herd())
+		LE, ev = self._event(herd)
 		seen = {}
 
 		def fake(rows, **kw):
