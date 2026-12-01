@@ -295,19 +295,67 @@ class LivestockEvent(Document):
 		if current == destination:
 			return
 
-		moved_since = frappe.db.exists("Livestock Event", {
-			"animal": self.animal,
-			"event_type": "Movement",
-			"docstatus": 1,
-			"event_date": [">", self.event_date],
-		})
-		if moved_since:
+		if self._moved_since():
 			frappe.msgprint(
 				_("{0} has moved herds since {1}, so this calving leaves her where she is.").format(
 					self.animal, frappe.utils.formatdate(self.event_date)),
 				alert=True, indicator="orange")
 			return
 
+		self._post_movement(destination, current, _("Calved on {0} — {1}").format(
+			frappe.utils.formatdate(self.event_date), self.name))
+
+	def move_after_drying_off(self):
+		"""Put a dried-off cow in the herd the drying off names, as a real Movement.
+
+		The drying off recorded new_herd and nothing acted on it: only Movement
+		events move animals, so the cow went on standing in the milking herd —
+		fed as a milker, counted as one, and her dry period never started its
+		clock. Same reasoning as move_dam_after_calving: the move is history, so
+		it is a Movement event, not a field write.
+
+		The Movement points back here through reference_doctype/reference_name,
+		so cancelling the drying off can find it and cancel it too.
+
+		Nothing to do when she already stands in the destination, and nothing
+		done when she has moved since (a backdated drying off must not drag her
+		out of where she stands today).
+		"""
+		if not self.animal or not self.new_herd:
+			return
+		current = frappe.db.get_value("Animal", self.animal, "current_herd")
+		if current == self.new_herd:
+			return
+		if self._moved_since():
+			frappe.msgprint(
+				_("{0} has moved herds since {1}, so this drying off leaves her where she is.").format(
+					self.animal, frappe.utils.formatdate(self.event_date)),
+				alert=True, indicator="orange")
+			return
+		self._post_movement(self.new_herd, current, _("Dried off on {0} — {1}").format(
+			frappe.utils.formatdate(self.event_date), self.name), link_back=True)
+
+	def cancel_drying_off_movement(self):
+		"""Cancel the Movement this drying off made; its own on_cancel puts her back."""
+		if self.event_type != "Drying Off":
+			return
+		for name in frappe.get_all("Livestock Event", pluck="name", filters={
+			"reference_doctype": "Livestock Event", "reference_name": self.name,
+			"event_type": "Movement", "docstatus": 1,
+		}):
+			move = frappe.get_doc("Livestock Event", name)
+			move.flags.ignore_permissions = True
+			move.cancel()
+
+	def _moved_since(self):
+		return frappe.db.exists("Livestock Event", {
+			"animal": self.animal,
+			"event_type": "Movement",
+			"docstatus": 1,
+			"event_date": [">", self.event_date],
+		})
+
+	def _post_movement(self, destination, current, remarks, link_back=False):
 		move = frappe.new_doc("Livestock Event")
 		move.event_type = "Movement"
 		move.animal = self.animal
@@ -315,13 +363,15 @@ class LivestockEvent(Document):
 		move.new_herd = destination
 		move.current_herd = current or ""
 		move.operator = self.operator
-		move.remarks = _("Calved on {0} — {1}").format(
-			frappe.utils.formatdate(self.event_date), self.name)
+		move.remarks = remarks
+		if link_back:
+			move.reference_doctype = "Livestock Event"
+			move.reference_name = self.name
 		if self.meta.has_field("custom_is_backdated"):
 			move.custom_is_backdated = self.get("custom_is_backdated") or 0
-		# The calving's own plumbing, not a Movement the operator chose to record:
-		# it follows the Calving switch, so a farm with Movement off still moves
-		# the dam.
+		# This event's own plumbing, not a Movement the operator chose to record:
+		# it follows this event's switch, so a farm with Movement off still
+		# moves the cow.
 		move.flags.ignore_event_enabled = True
 		move.insert(ignore_permissions=True)
 		move.submit()
@@ -1127,6 +1177,13 @@ class LivestockEvent(Document):
 		# VALIDATION FOR MOVEMENT
 		# ============================================================
 
+		if self.event_type == "Drying Off" and not self.new_herd and self.docstatus == 0:
+			# Every path lands her somewhere: the endpoint fills this from the
+			# setting, and a desk form left blank gets the same answer.
+			from upande_livestock.serverscripts.common import herd_movement
+
+			self.new_herd = herd_movement.dry_off_destination()["herd"]
+
 		if self.event_type == "Movement":
 			# Only while the document is new. validate() runs twice — once at
 			# insert, once at submit — and the herd movement processor further
@@ -1434,6 +1491,8 @@ class LivestockEvent(Document):
 		# have made the move race its own second attempt.
 		if self.event_type == "Calving":
 			self.move_dam_after_calving()
+		elif self.event_type == "Drying Off":
+			self.move_after_drying_off()
 		self.refresh_repro_state()
 
 	def refresh_repro_state(self):
@@ -1446,6 +1505,7 @@ class LivestockEvent(Document):
 			recompute_repro_state(self.animal)
 
 	def on_cancel(self):
+		self.cancel_drying_off_movement()
 		self.refresh_calving_birth_count()
 		self.refresh_repro_state()
 		self.undo_movement()
