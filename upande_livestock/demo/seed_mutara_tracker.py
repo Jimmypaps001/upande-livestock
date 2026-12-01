@@ -74,13 +74,13 @@ FUEL_GROUP = "Fuel"
 DIESEL = "Diesel"
 
 #: The farm's own item codes on live for feeds the tracker names in words, so the seeder uses the items
-#: the stores already buy instead of making duplicates (read-only check of live, 2026-11-11; Maize Grain
+#: the stores already buy instead of making duplicates (read-only check of live, 2026-11-11; Maize Grain is ANF-00011 Ground Maize, not ANF-00012 Maize Germ (fixed 2026-12-01);
 #: and Mineral Salt confirmed by the farm). Applied only where the code exists on the site, so a test
 #: site without them keeps the tracker's names.
 SITE_ITEM = {
 	"Hay": "ANF-00013", "Wheat Bran": "ANF-00009", "Wheat Pollard": "ANF-00003", "Sunflower Cake": "ANF-00010",
 	"Canola": "ANF-00017", "Soyabean Meal": "ANF-00005", "DCP": "ANF-00004", "Limestone": "ANF-00002",
-	"Maize Grain": "ANF-00012", "Molasses": "SIL-00005", "Meat Boost": "SLT-00002", "Meat Grower": "SLT-00001",
+	"Maize Grain": "ANF-00011", "Molasses": "SIL-00005", "Meat Boost": "SLT-00002", "Meat Grower": "SLT-00001",
 	"Diamond V": "SLT-00003", "Vital Nyama": "SLT-00007", "Vital Kondoo": "SLT-00006", "Vital Dry": "SLT-00008",
 	"Mineral Salt": "SLT-00005", "Diesel": "WOF-00019",
 }
