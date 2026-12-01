@@ -72,12 +72,18 @@ TIMING_DEFAULTS = {
 	"post_calving_optimal_service_days": 60,
 	"post_abortion_min_service_days": 30,
 	"gestation_period_days": 280,
+	"shoat_gestation_days": 150,
 	"pregnancy_check_days_after_service": 35,
 	"heat_cycle_days": 21,
 	"diagnosis_earliest_days": 21,
 	"diagnosis_latest_days": 70,
 	"gestation_short_warning_days": 260,
 	"gestation_long_warning_days": 300,
+	# The birth window (common/birth_window): a birth is recorded against a
+	# service only when it falls between service + min and service + max days.
+	# Cattle only — sheep and goats are kept by number and have no calving flow.
+	"gestation_window_min_days": 270,
+	"gestation_window_max_days": 295,
 	"calving_alert_lead_days": 7,
 	# Age/interval guard thresholds (upande_livestock.serverscripts.common.guards). These
 	# seven predate a later change and were, until now, excluded from this dict — which
@@ -124,6 +130,30 @@ TIMING_DEFAULTS = {
 	# them out of ZERO_IS_INVALID while still being seeded like everything else.
 	"health_case_concern_days": 21,
 	"health_case_stale_days": 7,
+	# Beef herd. The age a calf leaves its mother (0 switches the alert off), the
+	# age a male counts as a possible sire, and the days either side of a perceived
+	# conception date in which a bull must have shared the female's herd.
+	# FARM-TYPE: 0 (off) by default. A dairy farm (Kaitet) takes calves off their
+	# dams at birth into calf herds, and a non-zero age would also take every
+	# young calf off its herd's fed head count (calf_separation.is_suckling). A
+	# beef farm that runs calves with their mothers sets it (Mutara: 210).
+	"calf_separation_age_days": 0,
+	"breeding_bull_min_age_months": 18,
+	"conception_window_days": 10,
+	# Beef growth ladder (a male not kept for breeding), liveweight kg at which each
+	# stage starts. The Fattening herd bands override the grower/finisher cut-offs
+	# when the farm has three; market starts at Target Exit Weight.
+	"stage_weaner_kg": 150,
+	"stage_grower_kg": 250,
+	"stage_finisher_kg": 350,
+	# A bull who served within this many days is "in breeding cycle", else "at rest".
+	"bull_service_window_days": 60,
+	# Feed projection (serverscripts/projection): weighings needed before an animal is
+	# projected at its own gain, and the paddock rotation the "enough paddocks" check assumes.
+	"adg_min_weighings": 2,
+	"adg_min_span_days": 30,
+	"paddock_graze_days": 7,
+	"paddock_rest_days": 35,
 }
 
 #: How often each event comes round, or when it falls due: the Livestock
@@ -178,6 +208,11 @@ FLOAT_TIMING_DEFAULTS = {
 	# a measurement and half a day of it is a real answer, and here rather than
 	# in TIMING_DEFAULTS because 0 legitimately means "do not check".
 	"custom_concentrate_cover_days": 7.0,
+	# Feed projection: dry-matter intake as a share of live weight, and the low and high daily
+	# gain (kg) of the projection's range.
+	"dm_intake_pct": 4.0,
+	"adg_min_kg": 0.7,
+	"adg_max_kg": 1.2,
 }
 
 # The single structure the seeder (and its enforcing test) walk. Not consumed

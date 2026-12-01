@@ -11,6 +11,7 @@ carrying the cause and date. Cover is read from Upande Asset (asset_cover), stub
 from unittest import mock
 
 import frappe
+from upande_livestock.serverscripts.tests.herd_fixture import cow_herd
 from frappe.tests import IntegrationTestCase
 
 from upande_livestock.serverscripts.common import asset_cover, claims, culling
@@ -35,7 +36,7 @@ class TestAnInsuredDeathOpensAClaimCase(IntegrationTestCase):
 	def setUp(self):
 		_tidy(ANIMAL)
 		_drop_cases(ANIMAL)
-		_make_cow(ANIMAL, herd="Lactating group 1")
+		_make_cow(ANIMAL, herd=cow_herd())
 		self.addCleanup(_drop_cases, ANIMAL)
 		self.addCleanup(_tidy, ANIMAL)
 
@@ -82,7 +83,7 @@ class TestAnUninsuredDeathIsStillADeath(IntegrationTestCase):
 	def setUp(self):
 		_tidy(UNINSURED)
 		_drop_cases(UNINSURED)
-		_make_cow(UNINSURED, herd="Lactating group 1")
+		_make_cow(UNINSURED, herd=cow_herd())
 		self.addCleanup(_drop_cases, UNINSURED)
 		self.addCleanup(_tidy, UNINSURED)
 

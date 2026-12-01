@@ -134,6 +134,28 @@ export function updateHerd(herd: string, d: HerdDetails) {
   return call<HerdBand>(UPDATE, { herd, ...bandPayload(d) });
 }
 
+/** `Herds.concentrate_mode`: does this herd eat a concentrate mixed ahead for
+ *  the store? "Farm default" follows Livestock Settings > Pre-manufacture
+ *  Concentrate. Mirrors CONCENTRATE_MODES in feeding/_concentrate.py. */
+export const CONCENTRATE_MODES = ["Farm default", "Pre-manufacture", "Mix from raw"] as const;
+export type ConcentrateMode = (typeof CONCENTRATE_MODES)[number];
+
+/** What a herd with `mode` does on a farm whose switch is `farmOn`. Pure; the
+ *  same rule as `_concentrate.resolve_premanufacture` on the server. */
+export function resolvePremanufacture(mode: string | null | undefined, farmOn: boolean): boolean {
+  if (mode === "Pre-manufacture") return true;
+  if (mode === "Mix from raw") return false;
+  return farmOn;
+}
+
+/** Change only a herd's Concentrate setting. Posts nothing. */
+export function setHerdConcentrateMode(herd: string, mode: ConcentrateMode) {
+  return call<{ ok: boolean; herd: string; concentrate_mode: ConcentrateMode }>(UPDATE, {
+    herd,
+    concentrate_mode: mode,
+  });
+}
+
 /** One rung of the fattening ladder as the ladder editor holds it. */
 export type LadderRow = { herd: string; min: string; max: string; target: string };
 
@@ -251,6 +273,8 @@ export interface RationRow {
   item_name: string;
   qty: number;
   uom: string;
+  /** A per-head dose in grams or millilitres (`uom`), outside the kilos. */
+  is_dose?: boolean;
 }
 
 export interface HerdRation {
@@ -265,6 +289,11 @@ export interface HerdRation {
   lines_total: number;
   /** Whether the stated output and the lines add up to the same number. */
   balanced: boolean;
+  /** This herd eats a pre-made concentrate (Herds > Concentrate, the farm's
+   *  switch by default). False: its ration is offered raw feeds only. */
+  premanufacture?: boolean;
+  /** What the herd itself says; "Farm default" follows the farm's switch. */
+  concentrate_mode?: ConcentrateMode;
 }
 
 export interface FeedChoice {
@@ -281,6 +310,14 @@ export interface FeedChoice {
 export interface HerdRations {
   herds: HerdRation[];
   feeds: FeedChoice[];
+  /** Livestock Settings > Pre-manufacture Concentrate: the farm default. */
+  premanufacture_concentrate?: boolean;
+  /** Some herd still eats a pre-made concentrate. */
+  any_premanufacture?: boolean;
+  /** Livestock Settings > Feed by Head Count. */
+  feed_by_head_count?: boolean;
+  /** The units every feed in a ration may be written in, with their kilos. */
+  units?: import("@/lib/units").UnitsMap;
 }
 
 export function getHerdRations(): Promise<Envelope<HerdRations>> {

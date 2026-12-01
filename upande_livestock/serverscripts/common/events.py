@@ -21,7 +21,7 @@ VET_EVENT_TYPES = (
 )
 
 
-def new_livestock_event(d, event_type, date_key=None):
+def new_livestock_event(d, event_type, date_key=None, derived=False, retro=False):
 	"""Build an unsaved Livestock Event of `event_type`.
 
 	`event_date` is the canonical date for every event type: livestock_guards.py
@@ -32,12 +32,25 @@ def new_livestock_event(d, event_type, date_key=None):
 	an `event_date` of today, leaving the two out of step and the interval guards
 	reading the wrong day.
 
+	`derived=True` is for events the system itself dates in the past (see
+	common/natural_service): they skip the backdating-window refusal.
+
+	`retro=True` is for the records a birth's retro path back-records (see
+	common/birth_window): the caller has already decided this user may write
+	history — a Livestock Manager may with the window closed — so the window's
+	refusal is not asked a second time. Stamped backdated like any other.
+
 	The same date decides whether this is a historical record. `backdate.resolve`
 	uses exactly the precedence above, so the date the event carries and the date
 	it is judged by are the same date by construction rather than by agreement.
 	"""
 	event_date, is_backdated = backdate.resolve(d, date_key)
-	backdate.assert_allowed(is_backdated, d.get("animal"), event_type)
+	# A record the SYSTEM dated (a natural service worked out from a perceived
+	# conception date or a calving) is not the user backdating, so a closed window
+	# does not refuse it; it is still stamped backdated. Otherwise the window, or
+	# the narrow flagged-animal allowance, decides.
+	if not derived and not retro:
+		backdate.assert_allowed(is_backdated, d.get("animal"), event_type)
 
 	doc = frappe.new_doc("Livestock Event")
 	doc.animal = d.get("animal")

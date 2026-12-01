@@ -331,6 +331,13 @@ scheduler_events = {
 	"cron": {
 		"*/15 * * * *": [
 			"upande_livestock.serverscripts.feeding._sessions.send_reminders_job",
+			# The daily livestock report email. Every 15 minutes: it sends once a
+			# day, at the first run after the Send Time in Livestock Settings, and
+			# records the date it sent (serverscripts/reports/daily_report.py).
+			# FARM-TYPE: a no-op unless Livestock Settings > Daily Report is
+			# switched on (daily_report_enabled defaults to 0), so a dairy site
+			# that never turned it on sends nothing.
+			"upande_livestock.serverscripts.reports.daily_report.send_due",
 		],
 		# Records what the production forecast says, so its accuracy can be read
 		# back once the weeks it was about have passed. Monday 01:00, not "weekly"

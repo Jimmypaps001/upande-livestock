@@ -14,6 +14,7 @@
   "tag_number",
   "burn_name",
   "book_number",
+  "eid",
   "cb_identity",
   "sex",
   "breed",
@@ -31,6 +32,11 @@
   "cb_parentage",
   "dam",
   "sire_name",
+  "sire",
+  "stream",
+  "breeding_note",
+  "breeding_note_by",
+  "breeding_note_on",
   "sire_link",
   "tab_herd",
   "sb_placement",
@@ -107,6 +113,13 @@
    "unique": 0
   },
   {
+   "description": "The electronic ear tag (RFID) the scale reads, e.g. 982 091086140137. Filled in when a Gallagher weighing file is imported.",
+   "fieldname": "eid",
+   "fieldtype": "Data",
+   "label": "Electronic ID (EID)",
+   "search_index": 1
+  },
+  {
    "fieldname": "cb_identity",
    "fieldtype": "Column Break"
   },
@@ -146,6 +159,15 @@
    "fieldtype": "Date",
    "label": "Date of Birth",
    "search_index": 1
+  },
+  {
+   "default": "Actual",
+   "description": "Actual: the farm's own birth date. Estimate: worked out from an age.",
+   "fieldname": "dob_basis",
+   "fieldtype": "Select",
+   "label": "Birth Date Basis",
+   "options": "Actual\nEstimate",
+   "allow_on_submit": 1
   },
   {
    "default": "Born on Farm",
@@ -200,6 +222,43 @@
    "fieldname": "sire_name",
    "fieldtype": "Data",
    "label": "Sire Name"
+  },
+  {
+   "description": "The farm's own bull. Sire Name stays for A.I. straws and outside bulls.",
+   "fieldname": "sire",
+   "fieldtype": "Link",
+   "label": "Sire",
+   "options": "Animal"
+  },
+  {
+   "fieldname": "stream",
+   "fieldtype": "Select",
+   "label": "Stream",
+   "options": "\nFeedlot\nBreeding",
+   "read_only": 1,
+   "description": "Set by the move that decides it: a bull calf goes to the feedlot or is kept for breeding."
+  },
+  {
+   "fieldname": "breeding_note",
+   "fieldtype": "Small Text",
+   "label": "Breeding Note",
+   "read_only": 1,
+   "depends_on": "eval:doc.stream=='Breeding'"
+  },
+  {
+   "fieldname": "breeding_note_by",
+   "fieldtype": "Link",
+   "label": "Note By",
+   "options": "Employee",
+   "read_only": 1,
+   "depends_on": "eval:doc.stream=='Breeding'"
+  },
+  {
+   "fieldname": "breeding_note_on",
+   "fieldtype": "Date",
+   "label": "Note On",
+   "read_only": 1,
+   "depends_on": "eval:doc.stream=='Breeding'"
   },
   {
    "fieldname": "sire_link",
@@ -448,15 +507,6 @@
    "options": "User",
    "read_only": 1,
    "no_copy": 1
-  },
-  {
-   "default": "Actual",
-   "description": "Actual: the farm's own birth date. Estimate: worked out from an age.",
-   "fieldname": "dob_basis",
-   "fieldtype": "Select",
-   "label": "Birth Date Basis",
-   "options": "Actual\nEstimate",
-   "allow_on_submit": 1
   }
  ],
  "grid_page_length": 50,
@@ -464,7 +514,7 @@
  "index_web_pages_for_search": 1,
  "is_submittable": 1,
  "links": [],
- "modified": "2026-11-27 09:00:00.000000",
+ "modified": "2026-12-01 14:00:00.000000",
  "modified_by": "Administrator",
  "module": "Upande Livestock",
  "name": "Animal",

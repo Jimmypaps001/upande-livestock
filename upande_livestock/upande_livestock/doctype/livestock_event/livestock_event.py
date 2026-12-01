@@ -20,6 +20,8 @@ from frappe.model.naming import make_autoname
 from frappe.utils import getdate, nowdate
 
 from upande_livestock.serverscripts.common import backdate
+from upande_livestock.serverscripts.common import beef_events, natural_service
+from upande_livestock.serverscripts.common.beef_settings import default_service_type
 from upande_livestock.serverscripts.common import event_items, event_types
 from upande_livestock.serverscripts.common import stock as livestock_stock
 from upande_livestock.serverscripts.common import cost_center as livestock_cost_center
@@ -247,6 +249,11 @@ def recompute_repro_state(animal):
 		state["repro_status"] = "Dry"
 	frappe.db.set_value("Animal", animal, state, update_modified=False)
 	return state
+
+
+def natural_service_default():
+	"""Does this farm record natural service by default (Settings -> Default Service Type)?"""
+	return default_service_type() == "Natural"
 
 
 class LivestockEvent(Document):
@@ -490,6 +497,8 @@ class LivestockEvent(Document):
 			photo=self.get("calf_photo") or None,
 			sire=self._calf_sire() or None,
 			sire_link=self._calf_sire_link(),
+			# Beef: the farm's own bull behind the service (Animal link).
+			sire_animal=self.get("sire_animal") or None,
 		)
 
 	def before_insert(self):
@@ -946,8 +955,8 @@ class LivestockEvent(Document):
 
 			# The Select starts blank so other event types stop reading "A.I.";
 			# a Service booked without one keeps the default it always had.
-			if not self.service_type:
-				self.service_type = "A.I."
+			beef_events.settle_service_type(self)
+			beef_events.settle_service_sire(self)
 
 		# ============================================================
 		# VALIDATION FOR PREGNANCY DIAGNOSIS
@@ -1062,6 +1071,12 @@ class LivestockEvent(Document):
 						alert=True,
 						indicator="blue",
 					)
+				elif natural_service_default():
+					# Natural service is recorded when it is perceived; a calving
+					# is one of the three places it is perceived. Conception is the
+					# calving date minus gestation (common/natural_service).
+					self.custom_related_pregnancy = natural_service.ensure_pregnancy_for_calving(self)
+					self.flags.service_created = True
 				else:
 					frappe.throw("""<b>No active pregnancy to calve from</b><br><br>
                         This animal has no confirmed pregnancy to calve from.<br><br>
@@ -1084,6 +1099,8 @@ class LivestockEvent(Document):
 				self.sire_link = (
 					_LS.find(self.sire) if (self.sire or "").strip() else None
 				) or sire_link_of(service)
+			if service.get("sire_animal") and not self.get("sire_animal"):
+				self.sire_animal = service.sire_animal
 
 			if service.service_date:
 				gestation_days = frappe.utils.date_diff(self.event_date, service.service_date)
@@ -1194,7 +1211,10 @@ class LivestockEvent(Document):
 			# makes current_herd equal new_herd and trips the guard below, so an
 			# animal that had NO herd could never be moved into one: the insert
 			# succeeded and the submit threw "cannot be the same".
-			if not self.current_herd and self.is_new():
+			# A history-only move (a birth's retro path, common/retro_birth) names
+			# the herd she LEFT on that day from her herd history, not from where
+			# she stands today, and may honestly name none.
+			if not self.current_herd and self.is_new() and not self.flags.history_only:
 				animal_herd = frappe.db.get_value("Animal", self.animal, "current_herd")
 				if animal_herd:
 					self.current_herd = animal_herd
@@ -1204,6 +1224,8 @@ class LivestockEvent(Document):
 
 			if self.current_herd == self.new_herd:
 				frappe.throw("Current herd and new herd cannot be the same!")
+
+			beef_events.check_movement(self)
 
 		# ============================================================
 		# CALCULATE DATES FOR ALL EVENTS
@@ -1233,7 +1255,9 @@ class LivestockEvent(Document):
 		# HERD MOVEMENT PROCESSOR
 		# ============================================================
 
-		if self.event_type == "Movement" and self.animal and self.new_herd:
+		# A history-only move corrects where she WAS (common/retro_birth): it is
+		# a Movement so her herd history reads it, but she is not moved today.
+		if self.event_type == "Movement" and self.animal and self.new_herd and not self.flags.history_only:
 			try:
 				# Get the previous herd BEFORE updating
 				previous_herd = frappe.db.get_value("Animal", self.animal, "current_herd")
@@ -1409,7 +1433,7 @@ class LivestockEvent(Document):
 		anyway), a timeline mirror (its source holds the drugs), and a Natural
 		service, which uses a bull and no straw.
 		"""
-		from upande_livestock.serverscripts.common import event_items
+		from upande_livestock.serverscripts.common import event_items, event_types
 
 		if not event_items.must_name_item(self.event_type):
 			return
@@ -1425,12 +1449,17 @@ class LivestockEvent(Document):
 		)
 
 	def on_submit(self):
+		beef_events.after_movement(self)
 		if self.event_type == "Movement" and self.animal:
 			# A band-move alert asks for exactly this move: settle it now rather
 			# than at the nightly sweep.
-			from upande_livestock.serverscripts.alerts.raise_alerts import refresh_weight_alerts
+			from upande_livestock.serverscripts.alerts.raise_alerts import (
+				refresh_calf_alert,
+				refresh_weight_alerts,
+			)
 
 			refresh_weight_alerts(self.animal)
+			refresh_calf_alert(self.animal)
 
 		# --------------------------------------------
 		# RULE: Cow must calve before next pregnancy
@@ -1499,6 +1528,7 @@ class LivestockEvent(Document):
 		# validate also runs twice — once at insert, once at submit — which would
 		# have made the move race its own second attempt.
 		if self.event_type == "Calving":
+			self.settle_service_by_calving()
 			self.move_dam_after_calving()
 		elif self.event_type == "Drying Off":
 			self.move_after_drying_off()
@@ -1516,10 +1546,16 @@ class LivestockEvent(Document):
 	def on_cancel(self):
 		self.cancel_drying_off_movement()
 		self.refresh_calving_birth_count()
-		self.refresh_repro_state()
 		self.undo_movement()
 		self.cancel_own_stock_issue()
 		self.undo_feed_mixing()
+		# What a Service, diagnosis, calving, birth or selection move stamped on the
+		# animal is taken back with it (see common/beef_events.undo_event).
+		beef_events.undo_event(self)
+		# Last, so the breeding fields are Kaitet's date-ordered replay of what
+		# still stands (a dried-off, still-pregnant cow stays Dry), not the
+		# simpler re-derivation undo_event just wrote.
+		self.refresh_repro_state()
 
 	def undo_feed_mixing(self):
 		"""Take back the mixing a cancelled feeding gave out.
@@ -1533,7 +1569,8 @@ class LivestockEvent(Document):
 		"""
 		if self.event_type != "Feeding" or not self.get("feed_work_order"):
 			return
-		order = {"Manufacture": 0, "Material Transfer for Manufacture": 1}
+		# the paddock transfer (if the herd has a paddock) went out after the manufacture: back first
+		order = {"Material Transfer": -1, "Manufacture": 0, "Material Transfer for Manufacture": 1}
 		entries = frappe.get_all(
 			"Stock Entry",
 			filters={"work_order": self.feed_work_order, "docstatus": 1},
@@ -1605,6 +1642,13 @@ class LivestockEvent(Document):
 
 		if frappe.db.get_value("Animal", self.animal, "current_herd") != self.new_herd:
 			return
+		# A later move stands (a back-recorded move from a birth's retro path is
+		# followed by the move that brought her where she is): where she is now
+		# is that move's doing, not this one's.
+		if frappe.db.exists("Livestock Event", {
+			"animal": self.animal, "event_type": "Movement", "docstatus": 1,
+			"event_date": [">", self.event_date], "name": ["!=", self.name]}):
+			return
 		frappe.db.set_value("Animal", self.animal, "current_herd", self.current_herd or None,
 		                    update_modified=False)
 		recompute_herd_count(self.new_herd)
@@ -1616,7 +1660,7 @@ class LivestockEvent(Document):
 		(Posts Stock Entry, with item groups). See common.event_items."""
 		if not self.event_type:
 			return False
-		from upande_livestock.serverscripts.common import event_items
+		from upande_livestock.serverscripts.common import event_items, event_types
 
 		return event_items.consumes_items(self.event_type)
 
@@ -1720,6 +1764,30 @@ class LivestockEvent(Document):
 			for row in self.drug_issues or []:
 				if row.item_code:
 					row.db_set("stock_entry_ref", name, update_modified=False)
+
+	def settle_service_by_calving(self):
+		"""A calving from a service nobody diagnosed confirms that service.
+
+		A birth may now be recorded against a service whose date puts it inside
+		the birth window, with no pregnancy diagnosis (common/birth_window). The
+		calf is the proof the service held; left Pending, the cow would sit on
+		the pregnancy-check list and read "Served" for ever. Cancelling the
+		calving puts it back to Pending (beef_events._undo_calving).
+		"""
+		if not self.custom_related_pregnancy:
+			return
+		status = frappe.db.get_value("Livestock Event", self.custom_related_pregnancy,
+		                             "pregnancy_confirmation_status")
+		if status not in (None, "", "Pending"):
+			return
+		frappe.db.set_value("Livestock Event", self.custom_related_pregnancy, {
+			"pregnancy_confirmation_status": SERVICE_HELD,
+			"pregnancy_confirmation_date": self.event_date,
+		}, update_modified=False)
+		for todo in frappe.get_all("ToDo", filters={
+			"reference_type": "Livestock Event", "reference_name": self.custom_related_pregnancy,
+			"status": "Open"}, pluck="name"):
+			frappe.db.set_value("ToDo", todo, "status", "Closed", update_modified=False)
 
 	def backdated_placeholder(self):
 		"""A draft issue for a backdated event the store was short for on the day.

@@ -39,7 +39,7 @@ def appetite_flag(variance_kg):
 
 def _fed_day(herd, day):
 	"""The herd's day with its true actual, or None when the herd was not fed."""
-	info = feed_actuals.herd_day(herd, day)
+	info = feed_actuals.herd_day(herd, day, carry=False)
 	if info["session"]["sessions"]:
 		# Fed in sessions: what was fed so far, against what was planned for it.
 		return feed_actuals.fed_view(info)

@@ -55,11 +55,12 @@ class TestReadingTheRations(IntegrationTestCase):
 
 	def test_the_day_is_the_ration_times_the_head_count(self):
 		for h in self.fed:
-			self.assertAlmostEqual(h["day_kg"], h["per_head_kg"] * h["heads"], places=3)
+			self.assertAlmostEqual(h["day_kg"], h["per_head_kg"] * h.get("fed_heads", h["heads"]), places=3)   # calves are not fed
 
 	def test_it_says_whether_the_output_and_the_ingredients_agree(self):
 		for h in self.fed:
-			total = sum(flt(line["qty"]) for line in h["lines"])
+			# Per-head doses (g / ml) sit outside the kilos a head eats; every line here is in kilos.
+			total = sum(flt(line["qty"]) for line in h["lines"] if not line.get("is_dose"))
 			self.assertAlmostEqual(h["lines_total"], total, places=3)
 			self.assertEqual(h["balanced"], abs(total - h["per_head_kg"]) < 0.0005)
 

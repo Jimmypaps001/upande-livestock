@@ -29,6 +29,8 @@ import frappe
 
 from upande_livestock.serverscripts.common.capabilities import capabilities
 from upande_livestock.serverscripts.common.event_types import disabled_events
+from upande_livestock.serverscripts.feeding._concentrate import any_herd_premanufactures
+from upande_livestock.serverscripts.feeding._head_count import feed_by_head_count_on
 
 no_cache = 1
 
@@ -87,7 +89,12 @@ def get_context(context):
 			"user_image": user_doc.get("user_image") or "",
 			"site_name": frappe.local.site,
 			"roles": roles,
-			# Event types the farm switched off (Settings -> Events): their
+			# Whether the Concentrate page is shown: true when ANY herd eats a
+			# made concentrate, so a farm that mixes its cattle from raw still
+			# sees it for the shoats' batch (`Herds.concentrate_mode`).
+			"premanufacture_concentrate": any_herd_premanufactures(),
+			"feed_by_head_count": feed_by_head_count_on(),
+			# Event types the farm switched off (Settings → Events): their
 			# pages leave the menu and their routes send you elsewhere.
 			"disabled_events": disabled_events(),
 			# What this user may do (common/capabilities): the page leaves out

@@ -21,8 +21,24 @@ export const QUALITY_ROLE = "Livestock Quality";
 /** The screens the lab reaches: Quality first (where it lands), then Feed vs quality. */
 export const QUALITY_VIEWS: readonly View[] = ["quality", "feed-quality"];
 
+/**
+ * The nutritionist: keeps the feed library's nutrient figures and balances the
+ * herds' rations and concentrates. Mirrors NUTRITIONIST_ROLE in
+ * serverscripts/common/envelope.py.
+ */
+export const NUTRITIONIST_ROLE = "Livestock Nutritionist";
+
+/** The screens a nutritionist works in. The Ration Editor first: it is where they land. */
+export const NUTRITIONIST_VIEWS: readonly View[] = [
+  "ration-editor",
+  "rations",
+  "concentrate",
+  "stock",
+];
+
 export const LIMITED_ROLES: ReadonlyArray<{ role: string; views: readonly View[] }> = [
   { role: QUALITY_ROLE, views: QUALITY_VIEWS },
+  { role: NUTRITIONIST_ROLE, views: NUTRITIONIST_VIEWS },
 ];
 
 /** Any of these means the user works on the farm at large, so nothing is hidden. */
@@ -48,6 +64,11 @@ export function limitedViews(roles: string[] = bootstrap().roles): readonly View
   const held = LIMITED_ROLES.filter((l) => roles.includes(l.role));
   if (held.length === 0) return null;
   return [...new Set(held.flatMap((l) => l.views))];
+}
+
+/** True when the user holds the nutritionist role and no wider farm role. */
+export function nutritionistOnly(roles: string[] = bootstrap().roles): boolean {
+  return roles.includes(NUTRITIONIST_ROLE) && limitedViews(roles) !== null;
 }
 
 /** True when the user holds the quality role and no wider farm role. */
@@ -104,6 +125,11 @@ export const VIEW_NEEDS: Partial<Record<View, Need>> = {
   // unless the server sends `can.beef = false`.
   performance: { read: ["Animal"], module: "beef" },
   forecast: { read: ["Animal"], module: "beef" },
+  // FARM-TYPE: beef screens from mutara-beef, on the same placeholder module.
+  paddocks: { read: ["Herds"], module: "beef" },
+  shoats: { read: ["Animal"], module: "beef" },
+  costs: { read: ["Animal"], module: "beef" },
+  labour: { read: ["Animal"], module: "beef" },
   "check-up": { read: ["Livestock Health Case"], create: ["Livestock Diagnosis"] },
   treatment: { read: ["Livestock Health Case"], create: ["Livestock Health Case"] },
   "health-case": { read: ["Livestock Health Case"] },
@@ -146,6 +172,27 @@ export function viewAllowed(
 }
 
 /**
+ * Does this farm have a concentrate stage at all?
+ *
+ * ONE RULE: concentrate is in use when at least one herd eats a pre-made one.
+ * A herd's Concentrate setting (Herds) decides for that herd; a herd left on
+ * "Farm default" follows Livestock Settings > Pre-manufacture Concentrate. So
+ * the farm switch on with every herd on its default shows the Concentrate
+ * window; the switch off with the shoat groups on "Pre-manufacture" still
+ * shows it, because their batch has to be mixed somewhere. A farm with no
+ * herds answers with the switch.
+ *
+ * The server decides it (`_concentrate.any_herd_premanufactures`) and sends
+ * the answer in the page's bootstrap as `premanufacture_concentrate`; this
+ * only reads it, so the sidebar, the route and the server cannot disagree.
+ * Absent from the bootstrap means on (lib/frappe), so nothing changes on a
+ * page shell that does not send it.
+ */
+export function concentratesInUse(on: boolean = bootstrap().premanufacture_concentrate): boolean {
+  return on;
+}
+
+/**
  * The event types each record page records. A farm can switch an event off
  * (Settings → Events; the server's `common/event_types`), and then the page
  * that records it leaves the menu and its route sends you elsewhere. A page
@@ -154,8 +201,8 @@ export function viewAllowed(
  * of their own and are never hidden for one.
  */
 export const VIEW_EVENTS: Partial<Record<View, readonly string[]>> = {
-  // Feeding issues feed (a herd's mix, a manual mix), and every issue is a
-  // Feeding event. The Ration Editor, the rations and the Concentrate window
+  // Feeding issues feed (a herd's mix, Manufacture all, a manual mix), and
+  // every issue is a Feeding event. The Ration Editor, the rations and the Concentrate window
   // design and mix but feed no herd, so they stay.
   feeding: ["Feeding"],
   movement: ["Movement"],
@@ -189,19 +236,22 @@ export function viewEventsOn(
   return !events || events.some((e) => eventEnabled(e, disabled));
 }
 
-/** May `view` be opened on this farm by this user? The role rule, and a record
- *  page only while its event is switched on. */
+/** May `view` be opened on this farm by this user? The role rule, the
+ *  Concentrate window only where concentrate is in use, and a record page only
+ *  while its event is switched on. */
 export function viewOpen(
   view: View,
   roles: string[] = bootstrap().roles,
   disabled: readonly string[] = bootstrap().disabled_events,
   from: Capabilities | null = bootstrap().can,
+  inUse: boolean = concentratesInUse(),
 ): boolean {
+  if (view === "concentrate" && !inUse) return false;
   return viewEventsOn(view, disabled) && viewAllowed(view, roles, from);
 }
 
 /** Where a user starts, and where one who opened a screen they may not is sent:
- *  a limited user's first screen, everyone else Feeding, or the Dashboard on a
+ *  a limited user's first screen (the nutritionist: the Ration Editor), everyone else Feeding, or the Dashboard on a
  *  farm that switched Feeding off (Feeding would only send them on again, round
  *  and round). */
 export function landingView(
@@ -233,7 +283,8 @@ export function canChooseOperator(
   return user === "Administrator" || roles.includes("System Manager");
 }
 
-/** Mixing and issuing feed moves stock: the farm's stores and manager roles (the server decides). */
+/** Mixing and issuing feed moves stock: the farm's stores and manager roles
+ *  (the server decides); never a nutritionist-only user. */
 export function canMix(roles: string[] = bootstrap().roles): boolean {
-  return can.flag("stock", bootstrap().can, roles);
+  return !nutritionistOnly(roles) && can.flag("stock", bootstrap().can, roles);
 }

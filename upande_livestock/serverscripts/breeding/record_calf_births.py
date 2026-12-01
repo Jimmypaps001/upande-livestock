@@ -67,7 +67,10 @@ def record_calf_births(payload):
 				birth.related_calving = calving.name
 				birth.sire = calving.sire
 				birth.sire_link = calving.get("sire_link")
+				birth.sire_animal = calving.sire_animal
 				birth.is_stillborn = 1 if stillborn else 0
+				# Born the calving's day, so backdated exactly when the calving is.
+				birth.custom_is_backdated = calving.get("custom_is_backdated") or 0
 				# A calving's births follow the Calving switch, which was checked
 				# when the calving was recorded: a calf is not refused for Birth.
 				birth.flags.ignore_event_enabled = True
@@ -93,6 +96,7 @@ def record_calf_births(payload):
 				birth.submit()
 				if not stillborn:
 					created.append({
+						"birth": birth.name,
 						"animal": birth.animal,
 						"book_number": birth.animal,
 						"tag": birth.calf_tag_number,

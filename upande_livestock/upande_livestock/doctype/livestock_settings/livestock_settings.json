@@ -19,6 +19,7 @@
   "post_calving_optimal_service_days",
   "post_abortion_min_service_days",
   "gestation_period_days",
+  "shoat_gestation_days",
   "column_break_breeding",
   "pregnancy_check_days_after_service",
   "heat_cycle_days",
@@ -33,6 +34,12 @@
   "incalf_heifer_herd",
   "cb_first_pregnancy",
   "heifer_dry_off_before_calving_days",
+  "sb_birth_window",
+  "gestation_window_min_days",
+  "gestation_window_max_days",
+  "birth_window_enforced",
+  "cb_birth_window",
+  "allow_retro_pregnancy_diagnosis",
   "tab_herd_movement",
   "sb_calf_intake",
   "female_calf_herd",
@@ -77,12 +84,37 @@
   "forecast_section",
   "target_exit_weight_kg",
   "forecast_horizon_weeks",
+  "sb_beef",
+  "calf_separation_age_days",
+  "breeding_bull_min_age_months",
+  "bull_service_window_days",
+  "stage_weaner_kg",
+  "stage_grower_kg",
+  "stage_finisher_kg",
+  "default_service_type",
+  "cb_beef",
+  "conception_window_days",
+  "kinship_check",
+  "weight_bands_html",
+  "sb_feed_projection",
+  "dm_intake_pct",
+  "adg_min_kg",
+  "adg_max_kg",
+  "cb_feed_projection",
+  "adg_min_weighings",
+  "adg_min_span_days",
+  "sb_paddocks",
+  "paddock_graze_days",
+  "paddock_rest_days",
   "tab_health",
   "sb_health_cases",
   "health_case_concern_days",
   "cb_health_cases",
   "health_case_stale_days",
   "tab_feeding",
+  "premanufacture_concentrate",
+  "feed_by_head_count",
+  "feed_day_carry_over",
   "sb_feed_types",
   "feed_system_desk",
   "feed_system_phone",
@@ -234,7 +266,23 @@
   "cb_branding",
   "branding_address",
   "branding_letter_head",
-  "branding_footer"
+  "branding_footer",
+  "tab_costs",
+  "sb_labour_rates",
+  "labour_rate_feedlot_workers",
+  "cb_labour_rates",
+  "labour_rate_herders",
+  "labour_rate_other",
+  "tab_daily_report",
+  "sb_daily_report",
+  "daily_report_enabled",
+  "daily_report_time",
+  "daily_report_head",
+  "cb_daily_report",
+  "daily_report_roles",
+  "daily_report_role_profiles",
+  "daily_report_send_now",
+  "daily_report_preview"
  ],
  "fields": [
   {
@@ -320,6 +368,13 @@
    "label": "Gestation Period (days)"
   },
   {
+   "default": "150",
+   "description": "Sheep and goats: expected lambing / kidding date = end of mating + this.",
+   "fieldname": "shoat_gestation_days",
+   "fieldtype": "Int",
+   "label": "Shoat Gestation Period (days)"
+  },
+  {
    "fieldname": "column_break_breeding",
    "fieldtype": "Column Break"
   },
@@ -334,13 +389,6 @@
    "fieldname": "heat_cycle_days",
    "fieldtype": "Int",
    "label": "Heat Cycle Length (days)"
-  },
-  {
-   "default": "7",
-   "description": "How many days before the expected calving date the reminder fires.",
-   "fieldname": "calving_alert_lead_days",
-   "fieldtype": "Int",
-   "label": "Calving Alert Lead (days)"
   },
   {
    "fieldname": "diagnosis_section",
@@ -407,6 +455,44 @@
    "fieldname": "heifer_dry_off_before_calving_days",
    "fieldtype": "Int",
    "label": "Leaves for Steamers (days before calving)"
+  },
+  {
+   "fieldname": "sb_birth_window",
+   "fieldtype": "Section Break",
+   "label": "Birth Window",
+   "description": "A birth is recorded straight away when the dam has a confirmed pregnancy diagnosis, or a service whose date puts the birth between service + minimum and service + maximum days. Otherwise the service has to be back-recorded first (Livestock Manager, or anyone while Backdating Open is on)."
+  },
+  {
+   "default": "270",
+   "description": "Cattle: the earliest a calf can be born after the service that made it.",
+   "fieldname": "gestation_window_min_days",
+   "fieldtype": "Int",
+   "label": "Gestation Window Minimum (days)"
+  },
+  {
+   "default": "295",
+   "description": "Cattle: the latest a calf can be born after the service that made it.",
+   "fieldname": "gestation_window_max_days",
+   "fieldtype": "Int",
+   "label": "Gestation Window Maximum (days)"
+  },
+  {
+   "default": "0",
+   "description": "FARM-TYPE. On (beef): a birth with no confirmed pregnancy diagnosis is refused unless a service puts it between Gestation Window Minimum and Maximum days before it, and the back-record path is offered. Off (dairy): calvings are not refused by the window.",
+   "fieldname": "birth_window_enforced",
+   "fieldtype": "Check",
+   "label": "Refuse births outside the 270–295 day window"
+  },
+  {
+   "fieldname": "cb_birth_window",
+   "fieldtype": "Column Break"
+  },
+  {
+   "default": "1",
+   "description": "When a birth needs its service back-recorded, also offer to record the pregnancy diagnosis that confirmed it (dated between the service and the birth).",
+   "fieldname": "allow_retro_pregnancy_diagnosis",
+   "fieldtype": "Check",
+   "label": "Allow pregnancy diagnosis when back-recording a service"
   },
   {
    "fieldname": "tab_herd_movement",
@@ -494,6 +580,13 @@
    "fieldname": "post_calving_herd",
    "fieldtype": "Link",
    "label": "Herd After Calving",
+   "options": "Herds"
+  },
+  {
+   "description": "Beef: where a suckler cow goes the moment she calves, and where she is served again from. Used only when Post-Calving Herd and High Yield Herd are both blank (a dairy farm's fresh cow goes there). Leave blank to keep her in the herd she is in.",
+   "fieldname": "cow_herd",
+   "fieldtype": "Link",
+   "label": "Cow herd (after calving)",
    "options": "Herds"
   },
   {
@@ -619,6 +712,20 @@
    "label": "Min Weight Recording Interval (Days)"
   },
   {
+   "default": "30",
+   "description": "A herd that is weighed monthly is flagged when an animal has gone longer than this plus the grace days without a weighing.",
+   "fieldname": "weighing_interval_days",
+   "fieldtype": "Int",
+   "label": "Weighing Interval (Days)"
+  },
+  {
+   "default": "5",
+   "description": "Days of slack after the weighing interval before an animal counts as overdue. 0 means no slack.",
+   "fieldname": "weighing_grace_days",
+   "fieldtype": "Int",
+   "label": "Weighing Grace (Days)"
+  },
+  {
    "default": "Platform Scale",
    "description": "The method the Weights screens (web and mobile) start on.",
    "fieldname": "default_weight_method",
@@ -644,6 +751,168 @@
    "fieldname": "min_hoof_trimming_interval_days",
    "fieldtype": "Int",
    "label": "Min Hoof Trimming Interval (Days)"
+  },
+  {
+   "fieldname": "forecast_section",
+   "fieldtype": "Section Break",
+   "label": "Production forecast",
+   "description": "Beef / feedlot: the bull output forecast and its weekly snapshot."
+  },
+  {
+   "default": "450",
+   "description": "Weight at which a bull is counted as ready for sale in the production forecast. A herd that is the top weight band with an upper limit uses that limit instead.",
+   "fieldname": "target_exit_weight_kg",
+   "fieldtype": "Float",
+   "label": "Target Exit Weight (kg)"
+  },
+  {
+   "default": "12",
+   "description": "How many weeks ahead the production forecast looks.",
+   "fieldname": "forecast_horizon_weeks",
+   "fieldtype": "Int",
+   "label": "Forecast Horizon (Weeks)"
+  },
+  {
+   "fieldname": "sb_beef",
+   "fieldtype": "Section Break",
+   "label": "Beef herd"
+  },
+  {
+   "default": "0",
+   "description": "The maximum age of a calf: at this age it leaves its mother and is due to move to the feedlot or to breeding (Calf Separation Due). 0 switches the alert off.",
+   "fieldname": "calf_separation_age_days",
+   "fieldtype": "Int",
+   "label": "Calf Separation Age (Days)"
+  },
+  {
+   "default": "18",
+   "description": "A male counts as a possible sire from this age.",
+   "fieldname": "breeding_bull_min_age_months",
+   "fieldtype": "Int",
+   "label": "Breeding Bull Minimum Age (Months)"
+  },
+  {
+   "default": "60",
+   "description": "A breeding bull who served a female within this many days counts as in the breeding cycle on the animal page; otherwise (and when not running with females) he is at rest.",
+   "fieldname": "bull_service_window_days",
+   "fieldtype": "Int",
+   "label": "Bull In Breeding Cycle For (Days After A Service)"
+  },
+  {
+   "default": "150",
+   "description": "Growth ladder for males not kept for breeding: a calf becomes a weaner at this liveweight.",
+   "fieldname": "stage_weaner_kg",
+   "fieldtype": "Int",
+   "label": "Weaner From (kg)"
+  },
+  {
+   "default": "250",
+   "description": "Used when there are fewer than three Fattening herd bands; otherwise the second band's minimum is used.",
+   "fieldname": "stage_grower_kg",
+   "fieldtype": "Int",
+   "label": "Grower From (kg)"
+  },
+  {
+   "default": "350",
+   "description": "Used when there are fewer than three Fattening herd bands; otherwise the third band's minimum is used. Market-ready starts at Target Exit Weight.",
+   "fieldname": "stage_finisher_kg",
+   "fieldtype": "Int",
+   "label": "Finisher From (kg)"
+  },
+  {
+   "default": "A.I.",
+   "description": "What a new Service is recorded as when nobody says.",
+   "fieldname": "default_service_type",
+   "fieldtype": "Select",
+   "label": "Default Service Type",
+   "options": "Natural\nA.I."
+  },
+  {
+   "fieldname": "cb_beef",
+   "fieldtype": "Column Break"
+  },
+  {
+   "default": "10",
+   "description": "Days either side of the perceived conception date in which a bull must have been in the female's herd to be named her sire. 0 means that day only.",
+   "fieldname": "conception_window_days",
+   "fieldtype": "Int",
+   "label": "Conception Window (± Days)"
+  },
+  {
+   "default": "1",
+   "description": "Warn when a bull would run with his daughter, his mother or his sister (full or half).",
+   "fieldname": "kinship_check",
+   "fieldtype": "Check",
+   "label": "Inbreeding Warnings"
+  },
+  {
+   "fieldname": "weight_bands_html",
+   "fieldtype": "HTML",
+   "label": "Feedlot Weight Bands",
+   "options": "<p class=\"text-muted\">The feedlot weight bands (Starters, Growers, Finishers) are the min/max weights on the three Fattening herds. Edit them on the Herds page of the Livestock app; there is one copy of the numbers.</p>"
+  },
+  {
+   "fieldname": "sb_feed_projection",
+   "fieldtype": "Section Break",
+   "label": "Feed projection"
+  },
+  {
+   "fieldname": "dm_intake_pct",
+   "fieldtype": "Float",
+   "label": "Daily Feed Intake (% of live weight)",
+   "default": "4",
+   "description": "Dry-matter intake: an animal eats this share of its live weight each day. Drives the feed projection on Production / Forecast."
+  },
+  {
+   "fieldname": "adg_min_kg",
+   "fieldtype": "Float",
+   "label": "Lowest Daily Gain (kg/day)",
+   "default": "0.7",
+   "description": "The low case of the feed projection."
+  },
+  {
+   "fieldname": "adg_max_kg",
+   "fieldtype": "Float",
+   "label": "Highest Daily Gain (kg/day)",
+   "default": "1.2",
+   "description": "The high case of the feed projection."
+  },
+  {
+   "fieldname": "cb_feed_projection",
+   "fieldtype": "Column Break"
+  },
+  {
+   "fieldname": "adg_min_weighings",
+   "fieldtype": "Int",
+   "label": "Weighings Needed for Own Gain",
+   "default": "2",
+   "description": "An animal with at least this many weighings is projected at its own measured gain; others at the herd target gain, or the middle of the low and high."
+  },
+  {
+   "fieldname": "adg_min_span_days",
+   "fieldtype": "Int",
+   "label": "Days Between First and Last Weighing",
+   "default": "30",
+   "description": "The weighings must span at least this many days to count as a measured gain."
+  },
+  {
+   "fieldname": "sb_paddocks",
+   "fieldtype": "Section Break",
+   "label": "Paddock rotation"
+  },
+  {
+   "fieldname": "paddock_graze_days",
+   "fieldtype": "Int",
+   "label": "Days a Herd Grazes a Paddock",
+   "default": "7",
+   "description": "Used to say whether there are enough paddocks to rest each one."
+  },
+  {
+   "fieldname": "paddock_rest_days",
+   "fieldtype": "Int",
+   "label": "Days a Paddock Rests Between Grazings",
+   "default": "35",
+   "description": "Regrowth wanted before a paddock is grazed again."
   },
   {
    "fieldname": "tab_health",
@@ -678,6 +947,27 @@
    "fieldname": "tab_feeding",
    "fieldtype": "Tab Break",
    "label": "Feeding"
+  },
+  {
+   "default": "1",
+   "description": "The farm-wide default for whether herds eat a concentrate mixed ahead as a batch for the store. On: every herd left on Concentrate = Farm default (Herds page) eats a pre-made concentrate, and its ration may name one. Off: those herds have their rations mixed straight from raw ingredients and are offered raw feeds only. A herd set to Pre-manufacture or Mix from raw on the Herds page overrides this. The Concentrate window (sidebar and page) and the concentrate choices in the Ration Editor are shown while at least one herd eats a pre-made concentrate, and hidden when none does; existing concentrate recipes are kept, just not offered. Reload the app after changing it.",
+   "fieldname": "premanufacture_concentrate",
+   "fieldtype": "Check",
+   "label": "Pre-manufacture Concentrate (farm default)"
+  },
+  {
+   "default": "1",
+   "description": "On: a herd's day of feed is its head count times the ration per head, as it always was. Off: the Feeding page and Manufacture all show head count times per head only as a suggestion; the operator types the kilos the group was given and that total is mixed, scaled from the ration.",
+   "fieldname": "feed_by_head_count",
+   "fieldtype": "Check",
+   "label": "Feed by Head Count"
+  },
+  {
+   "default": "1",
+   "description": "On: a herd's new feed day sheet starts from the last day recorded for it (lines and quantities carried over). Off: each day starts from the herd's ration.",
+   "fieldname": "feed_day_carry_over",
+   "fieldtype": "Check",
+   "label": "New day starts from the last recorded day"
   },
   {
    "description": "Choose which ways of feeding appear on the desk and on the phone. A way that is switched off on both is refused by the server too. Kaitet feeds from the Day sheet: Manual configuration is off unless you turn it on.",
@@ -870,13 +1160,6 @@
    "fieldtype": "Column Break"
   },
   {
-   "fieldname": "custom_colostrum_warehouse",
-   "fieldtype": "Link",
-   "label": "Colostrum Warehouse",
-   "options": "Warehouse",
-   "description": "Colostrum milkings are received here (the same milk item, tagged) and calves are fed from it."
-  },
-  {
    "fieldname": "tab_stock",
    "fieldtype": "Tab Break",
    "label": "Stock"
@@ -930,6 +1213,20 @@
    "fieldtype": "Link",
    "label": "Milk Discard Warehouse",
    "options": "Warehouse"
+  },
+  {
+   "fieldname": "custom_colostrum_warehouse",
+   "fieldtype": "Link",
+   "label": "Colostrum Warehouse",
+   "options": "Warehouse",
+   "description": "Colostrum milkings are received here (the same milk item, tagged) and calves are fed from it."
+  },
+  {
+   "fieldname": "custom_antibiotic_milk_warehouse",
+   "fieldtype": "Link",
+   "label": "Antibiotic Milk Warehouse",
+   "options": "Warehouse",
+   "description": "Milk from cows under antibiotic withdrawal is received here, tagged, and kept out of the saleable milk store."
   },
   {
    "fieldname": "sb_husbandry_stock",
@@ -1156,6 +1453,13 @@
    "label": "Animal Sale Item",
    "options": "Item",
    "description": "Item used on Sales Invoices when an animal is sold."
+  },
+  {
+   "fieldname": "custom_sale_taxes_template",
+   "fieldtype": "Link",
+   "label": "Animal Sale Taxes Template",
+   "options": "Sales Taxes and Charges Template",
+   "description": "Taxes on the draft Sales Invoice of an animal sale. Leave blank for none (livestock has been invoiced without VAT rows)."
   },
   {
    "fieldname": "sb_account_mapping",
@@ -1461,6 +1765,13 @@
    "label": "Alerts"
   },
   {
+   "default": "7",
+   "description": "How many days before the expected calving date the reminder fires.",
+   "fieldname": "calving_alert_lead_days",
+   "fieldtype": "Int",
+   "label": "Calving Alert Lead (days)"
+  },
+  {
    "fieldname": "tab_mobile",
    "fieldtype": "Tab Break",
    "label": "Mobile"
@@ -1476,20 +1787,6 @@
    "fieldname": "allow_offline_milking_grace",
    "fieldtype": "Check",
    "label": "Allow offline milkings to sync one day late"
-  },
-  {
-   "fieldname": "custom_sale_taxes_template",
-   "fieldtype": "Link",
-   "label": "Animal Sale Taxes Template",
-   "options": "Sales Taxes and Charges Template",
-   "description": "Taxes on the draft Sales Invoice of an animal sale. Leave blank for none (livestock has been invoiced without VAT rows)."
-  },
-  {
-   "fieldname": "custom_antibiotic_milk_warehouse",
-   "fieldtype": "Link",
-   "label": "Antibiotic Milk Warehouse",
-   "options": "Warehouse",
-   "description": "Milk from cows under antibiotic withdrawal is received here, tagged, and kept out of the saleable milk store."
   },
   {
    "fieldname": "tab_branding",
@@ -1549,52 +1846,103 @@
    "description": "A line at the foot of printed forms, e.g. a registration or PIN number."
   },
   {
-   "description": "Beef: where a suckler cow goes the moment she calves, and where she is served again from. Used only when Post-Calving Herd and High Yield Herd are both blank (a dairy farm's fresh cow goes there). Leave blank to keep her in the herd she is in.",
-   "fieldname": "cow_herd",
-   "fieldtype": "Link",
-   "label": "Cow herd (after calving)",
-   "options": "Herds"
+   "fieldname": "tab_costs",
+   "fieldtype": "Tab Break",
+   "label": "Costs"
   },
   {
-   "default": "30",
-   "description": "A herd that is weighed monthly is flagged when an animal has gone longer than this plus the grace days without a weighing.",
-   "fieldname": "weighing_interval_days",
-   "fieldtype": "Int",
-   "label": "Weighing Interval (Days)"
-  },
-  {
-   "default": "5",
-   "description": "Days of slack after the weighing interval before an animal counts as overdue. 0 means no slack.",
-   "fieldname": "weighing_grace_days",
-   "fieldtype": "Int",
-   "label": "Weighing Grace (Days)"
-  },
-  {
-   "fieldname": "forecast_section",
+   "fieldname": "sb_labour_rates",
    "fieldtype": "Section Break",
-   "label": "Production forecast",
-   "description": "Beef / feedlot: the bull output forecast and its weekly snapshot."
+   "label": "Labour day rates",
+   "description": "What one worker is paid for a day, by category. The daily labour screen fills these in; a rate typed on the day wins. Cost per animal spreads the day's labour over every animal on the farm."
   },
   {
-   "default": "450",
-   "description": "Weight at which a bull is counted as ready for sale in the production forecast. A herd that is the top weight band with an upper limit uses that limit instead.",
-   "fieldname": "target_exit_weight_kg",
-   "fieldtype": "Float",
-   "label": "Target Exit Weight (kg)"
+   "fieldname": "labour_rate_feedlot_workers",
+   "fieldtype": "Currency",
+   "label": "Feedlot Worker Day Rate",
+   "non_negative": 1
   },
   {
-   "default": "12",
-   "description": "How many weeks ahead the production forecast looks.",
-   "fieldname": "forecast_horizon_weeks",
-   "fieldtype": "Int",
-   "label": "Forecast Horizon (Weeks)"
+   "fieldname": "cb_labour_rates",
+   "fieldtype": "Column Break"
+  },
+  {
+   "fieldname": "labour_rate_herders",
+   "fieldtype": "Currency",
+   "label": "Herder Day Rate",
+   "non_negative": 1
+  },
+  {
+   "fieldname": "labour_rate_other",
+   "fieldtype": "Currency",
+   "label": "Other Worker Day Rate",
+   "non_negative": 1
+  },
+  {
+   "fieldname": "tab_daily_report",
+   "fieldtype": "Tab Break",
+   "label": "Daily Report"
+  },
+  {
+   "fieldname": "sb_daily_report",
+   "fieldtype": "Section Break",
+   "label": "Daily Report",
+   "description": "An email each day, after the Send Time, telling the people below what happened on the farm that day: activities, weighings, health, drugs, movements and feeding."
+  },
+  {
+   "fieldname": "daily_report_enabled",
+   "fieldtype": "Check",
+   "label": "Send the Daily Report",
+   "default": "0"
+  },
+  {
+   "fieldname": "daily_report_time",
+   "fieldtype": "Time",
+   "label": "Send Time",
+   "default": "18:00:00",
+   "description": "Site time. It goes out once a day, at the first check after this time."
+  },
+  {
+   "fieldname": "daily_report_head",
+   "fieldtype": "Link",
+   "label": "Livestock Head",
+   "options": "User",
+   "description": "Always receives the report."
+  },
+  {
+   "fieldname": "cb_daily_report",
+   "fieldtype": "Column Break"
+  },
+  {
+   "fieldname": "daily_report_roles",
+   "fieldtype": "Table MultiSelect",
+   "label": "Recipient Roles",
+   "options": "Livestock Report Role",
+   "description": "Every enabled user with any of these roles also receives it."
+  },
+  {
+   "fieldname": "daily_report_role_profiles",
+   "fieldtype": "Table MultiSelect",
+   "label": "Recipient Role Profiles",
+   "options": "Livestock Report Role Profile",
+   "description": "Every enabled user on any of these role profiles also receives it."
+  },
+  {
+   "fieldname": "daily_report_send_now",
+   "fieldtype": "Button",
+   "label": "Send Now"
+  },
+  {
+   "fieldname": "daily_report_preview",
+   "fieldtype": "Button",
+   "label": "Preview"
   }
  ],
  "grid_page_length": 50,
  "index_web_pages_for_search": 1,
  "issingle": 1,
  "links": [],
- "modified": "2026-12-01 12:00:00.000000",
+ "modified": "2026-12-01 15:00:00.000000",
  "modified_by": "Administrator",
  "module": "Upande Livestock",
  "name": "Livestock Settings",
@@ -1666,6 +2014,10 @@
    "report": 1,
    "export": 1,
    "share": 1
+  },
+  {
+   "read": 1,
+   "role": "Livestock Nutritionist"
   }
  ],
  "row_format": "Dynamic",

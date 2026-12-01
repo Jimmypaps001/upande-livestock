@@ -1,7 +1,7 @@
 import { eventIcon, sortEventTypes } from "@/lib/event-icons";
-import { BackdatedBadge, backdatedTint } from "@/components/BackdatedBadge";
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { Activity, HeartPulse, Milk } from "lucide-react";
+import { BackdatedBadge, backdatedTint } from "@/components/BackdatedBadge";
 import { Figure, FigureRow } from "@/components/Figure";
 import { Notice } from "@/components/feeding/Notice";
 import { STICKY_HEAD, ScrollTable } from "@/components/ScrollTable";

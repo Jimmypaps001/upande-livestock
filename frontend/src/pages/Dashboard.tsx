@@ -4,9 +4,11 @@ import { MilkComparisonCards } from "@/components/milking/MilkComparison";
 import { ChartSkeleton } from "@/components/Loading";
 import { ProjectionBody } from "@/pages/Projection";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
+import { CostPanel } from "@/components/costing/CostPanel";
 import { Figure, FigureRow } from "@/components/Figure";
 import { Notice } from "@/components/feeding/Notice";
 import { BackdateNeededBanner } from "@/components/BackdateNeeded";
+import { GallagherDrop } from "@/components/weights/GallagherImport";
 import { Page, PageHeading } from "@/components/PageShell";
 import { RefreshButton } from "@/components/RefreshButton";
 import { HEADER_PILL } from "@/components/header-controls";
@@ -56,6 +58,9 @@ const WINDOWS = [
  * The figures under it are the endpoint's own 30-day rollup, not a re-sum of
  * the visible window, so they do not change when the window does. They are
  * labelled as 30-day for exactly that reason.
+ *
+ * The "Herds & gain" tab (beef module) carries the Gallagher weigh-scale drop,
+ * the beef figures per herd and what an animal costs a day.
  */
 export function Dashboard() {
   const [data, setData] = useState<ProductionPayload | null>(null);
@@ -231,7 +236,9 @@ export function Dashboard() {
 
         {showBeef && (
           <TabsContent value="beef" className="flex flex-col gap-5 pt-5">
+            <GallagherDrop />
             <BeefTiles />
+            <CostPanel />
           </TabsContent>
         )}
 

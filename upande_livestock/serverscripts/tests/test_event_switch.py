@@ -25,7 +25,7 @@ import frappe
 from frappe.tests import IntegrationTestCase
 from frappe.utils import add_days, today
 
-from upande_livestock.serverscripts.common import event_types
+from upande_livestock.serverscripts.common import birth_window, event_types
 from upande_livestock.serverscripts.tests.test_operations import (
 	_make_cow,
 	_open_backdating_window,
@@ -398,3 +398,65 @@ class TestTheMirrorAndCullReviewWritesAreExempt(EventSwitchCase):
 		got = mark_cull_review({"animal": cow.name, "reason": "worth a look", "operator": _employee()})
 		self.assertFalse(got.get("error"), got.get("error"))
 		self.assertTrue(frappe.db.exists("Livestock Event", {"animal": cow.name, "event_type": CULL}))
+
+
+class TestTheRetroPathDropsItsDiagnosis(EventSwitchCase):
+	def test_pd_off_beats_the_back_recording_setting(self):
+		with patch.object(birth_window.frappe.db, "get_single_value", return_value=1):
+			switch(PD, True)
+			self.assertTrue(birth_window.allows_diagnosis())
+			switch(PD, False)
+			self.assertFalse(birth_window.allows_diagnosis())
+
+
+class TestShoatsFollowTheSwitch(EventSwitchCase):
+	"""Shoats are recorded by number on their own doctypes, but an event a farm
+	switched off is off for its shoats too: the phone hides the entry, and the
+	server refuses a stale one.
+
+	A refusal's error envelope rolls the request back, switch and all; the
+	switched-off list read at the first call stays cached for the request, as it
+	would in a real one, so the calls below still see it."""
+
+	def _refused(self, reply, event_type):
+		self.assertIn("switched off", (reply or {}).get("error") or "")
+		self.assertIn(event_type, reply["error"])
+
+	def test_weighing_treatment_mating_and_birth_are_refused(self):
+		from upande_livestock.serverscripts.shoats.record_count_event import record_count_event
+		from upande_livestock.serverscripts.shoats.record_treatment import record_treatment
+		from upande_livestock.serverscripts.shoats.record_weight_sample import record_weight_sample
+
+		for name in ("Weight Recording", "Vaccination", "Service", "Calving"):
+			switch(name, False)
+		self._refused(record_weight_sample({"herd": "No Such Herd"}), "Weight Recording")
+		self._refused(record_treatment({"herd": "No Such Herd", "treatment_type": "Vaccination"}), "Vaccination")
+		self._refused(record_count_event({"herd": "No Such Herd", "event_type": "Mating"}), "Service")
+		self._refused(record_count_event({"herd": "No Such Herd", "event_type": "Birth"}), "Calving")
+
+	def test_entries_that_are_no_event_type_are_not_refused_for_it(self):
+		from upande_livestock.serverscripts.shoats.record_count_event import record_count_event
+		from upande_livestock.serverscripts.shoats.record_treatment import record_treatment
+
+		for name in ("Service", "Calving", "Treatment", "Vaccination", "Deworming"):
+			switch(name, False)
+		for kind in ("Head Count", "Death", "Weaning"):
+			reply = record_count_event({"herd": "No Such Herd", "event_type": kind})
+			self.assertNotIn("switched off", (reply or {}).get("error") or "")
+		reply = record_treatment({"herd": "No Such Herd", "treatment_type": "Dipping"})
+		self.assertNotIn("switched off", (reply or {}).get("error") or "")
+
+
+class TestCalfSeparationIsAMovement(EventSwitchCase):
+	"""The phone's calf separation saves a Movement event (to_herd = the calf's
+	new herd), so it goes with Movement — and the server refuses it with it."""
+
+	def test_a_separation_move_is_refused_with_movement_off(self):
+		switch("Movement", False)
+		doc = frappe.new_doc("Livestock Event")
+		doc.event_type = "Movement"
+		doc.event_date = frappe.utils.today()
+		doc.remarks = "Calf separation: to Feedlot"
+		with self.assertRaises(frappe.ValidationError) as caught:
+			doc.insert(ignore_permissions=True)
+		self.assertIn("Movement is switched off", str(caught.exception))

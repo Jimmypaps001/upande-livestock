@@ -1,6 +1,7 @@
 import { render, screen } from "@testing-library/react";
 import { describe, expect, it } from "vitest";
 import { BackdatedBadge, backdatedTint } from "@/components/BackdatedBadge";
+import { EventFeed } from "@/components/animals/EventFeed";
 import { StockPicker } from "@/components/stock/StockPicker";
 import { choiceLabel, outOfStock } from "@/lib/events";
 
@@ -10,6 +11,18 @@ describe("backdated records are marked", () => {
     expect(screen.getByTestId("backdated-badge").textContent).toBe("Backdated");
     expect(backdatedTint(true)).toMatch(/amber-tint/);
     expect(backdatedTint(0)).toBe("");
+  });
+
+  it("the animal's event feed badges a back-recorded service", () => {
+    render(
+      <EventFeed
+        milestones={[
+          { kind: "service", on: "2026-01-20", label: "Served", detail: "A.I.", backdated: true },
+          { kind: "calving", on: "2026-11-01", label: "Calved" },
+        ]}
+      />,
+    );
+    expect(screen.getAllByTestId("backdated-badge")).toHaveLength(1);
   });
 });
 

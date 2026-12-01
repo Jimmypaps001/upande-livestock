@@ -4,7 +4,9 @@ import { Loader2, ShieldAlert } from "lucide-react";
 import { AppreciationRun } from "@/components/settings/AppreciationRun";
 import { BackdatingSetting } from "@/components/settings/BackdatingSetting";
 import { ChildTableEditor, tableDirty } from "@/components/settings/ChildTableEditor";
+import { FeedlotBandsCard } from "@/components/settings/FeedlotBandsCard";
 import { SettingField } from "@/components/settings/SettingField";
+import { DailyReportCard } from "@/components/settings/DailyReportCard";
 import { EventsCard } from "@/components/settings/EventsCard";
 import { AmberNotice, Notice } from "@/components/feeding/Notice";
 import { Page, PageHeading } from "@/components/PageShell";
@@ -51,6 +53,8 @@ import {
  */
 /** The Events tab: not a doctype tab, so a name no doctype tab can have. */
 const EVENTS_TAB = "__events";
+/** The Daily Report tab, likewise the page's own (its fields are not drawn by the generic mirror). */
+const REPORT_TAB = "__daily_report";
 
 export function Settings() {
   const [doc, setDoc] = useState<LivestockSettingsDoc | null>(null);
@@ -203,6 +207,7 @@ export function Settings() {
               </TabsTrigger>
             ))}
             {doc.can_write && <TabsTrigger value={EVENTS_TAB}>Events</TabsTrigger>}
+            {doc.can_write && <TabsTrigger value={REPORT_TAB}>Daily report</TabsTrigger>}
           </TabsList>
 
           {/* Which events the farm records, and each one's stock and timing.
@@ -217,6 +222,11 @@ export function Settings() {
                 setDoc((current) => (current ? { ...current, values: next } : current))
               }
             />
+          </TabsContent>}
+
+          {/* The end-of-day livestock report email: who gets it, and when. */}
+          {doc.can_write && <TabsContent value={REPORT_TAB}>
+            <DailyReportCard canWrite={!!doc.can_write} />
           </TabsContent>}
 
           {tabs.map((tab) => (
@@ -242,6 +252,9 @@ export function Settings() {
           ))}
         </Tabs>
       )}
+
+      {/* FARM-TYPE: the feedlot weight bands are beef-only (placeholder module, on by default). */}
+      {doc && can.module("beef") && <FeedlotBandsCard />}
 
       {doc && !readOnly && (
         <div className="sticky bottom-0 z-20 -mx-4 border-t border-[var(--sd-line)] bg-[var(--sd-card)]/95 px-4 py-3 backdrop-blur md:-mx-6 md:px-6">

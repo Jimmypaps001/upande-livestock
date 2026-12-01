@@ -18,6 +18,7 @@ import types
 from unittest import mock
 
 import frappe
+from upande_livestock.serverscripts.tests.herd_fixture import cow_herd
 from frappe.tests import IntegrationTestCase
 from frappe.utils import add_days, today
 
@@ -70,7 +71,7 @@ class TestACaseStartsAtTheRightGate(IntegrationTestCase):
 	def setUp(self):
 		self.animal = "CULL-GATE-1"
 		_tidy(self.animal)
-		_make_cow(self.animal, herd="Lactating group 1")
+		_make_cow(self.animal, herd=cow_herd())
 		self.addCleanup(_tidy, self.animal)
 
 	def _raise(self, flow, **kw):
@@ -121,7 +122,7 @@ class TestTheVetsVerdictIsFinalOnHealth(IntegrationTestCase):
 	def setUp(self):
 		self.animal = "CULL-VET-1"
 		_tidy(self.animal)
-		_make_cow(self.animal, herd="Lactating group 1")
+		_make_cow(self.animal, herd=cow_herd())
 		self.addCleanup(_tidy, self.animal)
 
 	def test_not_fit_for_sale_ends_a_sale(self):
@@ -192,7 +193,7 @@ class TestAnApprovalIsOfTerms(IntegrationTestCase):
 	def setUp(self):
 		self.animal = "CULL-APPROVE-1"
 		_tidy(self.animal)
-		_make_cow(self.animal, herd="Lactating group 1")
+		_make_cow(self.animal, herd=cow_herd())
 		self.addCleanup(_tidy, self.animal)
 		self.case = raise_cull({"animal": self.animal, "flow": culling.SALE})["name"]
 		through_ceo(self.case)
@@ -243,7 +244,7 @@ class TestPostingActuallyRemovesHerFromTheFarm(IntegrationTestCase):
 	def setUp(self):
 		self.animal = "CULL-POST-1"
 		_tidy(self.animal)
-		_make_cow(self.animal, herd="Lactating group 1")
+		_make_cow(self.animal, herd=cow_herd())
 		self.addCleanup(_tidy, self.animal)
 
 	def _approved_gift(self):
@@ -259,7 +260,7 @@ class TestPostingActuallyRemovesHerFromTheFarm(IntegrationTestCase):
 	def test_she_leaves_her_milking_herd(self):
 		got = self._post(self._approved_gift())
 		self.assertTrue(got.get("ok"), got.get("error"))
-		self.assertEqual(got["herd_before"], "Lactating group 1")
+		self.assertEqual(got["herd_before"], cow_herd())
 		self.assertEqual(got["herd_now"], HERD)
 
 	def test_she_is_disabled_and_given_a_terminal_status(self):
@@ -276,9 +277,9 @@ class TestPostingActuallyRemovesHerFromTheFarm(IntegrationTestCase):
 			"animal": self.animal, "event_type": "Movement", "new_herd": HERD}))
 
 	def test_her_old_herd_stops_counting_her(self):
-		before = frappe.db.get_value("Herds", "Lactating group 1", "number_of_animals")
+		before = frappe.db.get_value("Herds", cow_herd(), "number_of_animals")
 		self._post(self._approved_gift())
-		after = frappe.db.get_value("Herds", "Lactating group 1", "number_of_animals")
+		after = frappe.db.get_value("Herds", cow_herd(), "number_of_animals")
 		self.assertEqual(after, before - 1)
 
 	def test_the_holding_herd_does_not_count_her_either(self):
@@ -324,7 +325,7 @@ class TestADeathIsRecordedNotApproved(IntegrationTestCase):
 	def setUp(self):
 		self.animal = "CULL-DEAD-1"
 		_tidy(self.animal)
-		_make_cow(self.animal, herd="Lactating group 1")
+		_make_cow(self.animal, herd=cow_herd())
 		self.addCleanup(_tidy, self.animal)
 
 	def test_one_call_records_and_posts_it(self):

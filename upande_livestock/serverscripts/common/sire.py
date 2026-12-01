@@ -73,6 +73,8 @@ def _straw_actually_issued(svc):
 def sire_of(svc):
 	"""The bull behind a service, in the order the farm would answer it.
 
+	0. the Livestock Sire chosen on the service (`sire_link`, AI), then the
+	   farm's own bull (`sire_animal`, natural service), by his register number
 	1. the Sire box, when somebody typed one: an explicit answer wins. Roughly
 	   every Service on Kaitet has it filled, and some hold an Item CODE
 	   (`4040030327`), not a name, because the box was filled from the picker. A
@@ -95,6 +97,9 @@ def sire_of(svc):
 	linked = LS.label_of(svc.get("sire_link"))
 	if linked:
 		return linked
+	# The farm's own bull, when the service names him (natural service, inferred or chosen).
+	if svc.get("sire_animal"):
+		return (frappe.db.get_value("Animal", svc.get("sire_animal"), "tag_number") or svc.get("sire_animal"))
 	typed = (svc.get("sire") or "").strip()
 	if typed:
 		return _item_name(typed) or typed

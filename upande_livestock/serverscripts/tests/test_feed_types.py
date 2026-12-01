@@ -20,7 +20,7 @@ from upande_livestock.patches import default_feed_types
 from upande_livestock.serverscripts.feeding import _feed_types as FT
 from upande_livestock.serverscripts.feeding import feed_actuals as FA
 from upande_livestock.serverscripts.feeding import feed_options, manual_feed
-from upande_livestock.serverscripts.feeding import manufacture_feed
+from upande_livestock.serverscripts.feeding import manufacture_all_feeds, manufacture_feed
 from upande_livestock.serverscripts.mobile import get_bootstrap_bundle
 
 FIELDS = [FT.field(m, w) for m in FT.MODES for w in ("desk", "phone")]
@@ -100,6 +100,7 @@ class TestFeedTypes(IntegrationTestCase):
 		self.assertNotIn("turned off", res.get("error", ""))
 		self._off("system")
 		self.assertIn("System feeding is turned off", manufacture_feed.manufacture_feed("H")["error"])
+		self.assertIn("System feeding is turned off", manufacture_all_feeds.manufacture_all_feeds()["error"])
 
 	def test_the_day_sheet_writes_are_refused_when_off_on_both(self):
 		self._off("day_sheet")

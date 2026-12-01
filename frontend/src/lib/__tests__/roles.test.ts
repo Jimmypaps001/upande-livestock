@@ -7,6 +7,12 @@ import {
   QUALITY_VIEWS,
   qualityOnly,
   viewAllowed,
+  canMix,
+  concentratesInUse,
+  NUTRITIONIST_ROLE,
+  NUTRITIONIST_VIEWS,
+  nutritionistOnly,
+  viewOpen,
 } from "@/lib/roles";
 import { VIEWS } from "@/lib/router";
 
@@ -70,6 +76,57 @@ describe("limitedViews", () => {
   });
 });
 
+describe("the nutritionist role in the web app", () => {
+  const only = [NUTRITIONIST_ROLE, "All", "Guest"];
+
+  it("is nutritionist-only when no wider farm role is held", () => {
+    expect(nutritionistOnly(only)).toBe(true);
+    expect(nutritionistOnly([NUTRITIONIST_ROLE, "Livestock Manager"])).toBe(false);
+    expect(nutritionistOnly(["Livestock Stores"])).toBe(false);
+    expect(nutritionistOnly([NUTRITIONIST_ROLE, "Administrator"])).toBe(false);
+  });
+
+  it("sees the feed screens and nothing else", () => {
+    for (const v of ["ration-editor", "rations", "concentrate", "stock"] as const) {
+      expect(viewAllowed(v, only)).toBe(true);
+    }
+    for (const v of ["dashboard", "animals", "feeding", "procurement", "settings"] as const) {
+      expect(viewAllowed(v, only)).toBe(false);
+    }
+    expect(viewAllowed("animals", ["Livestock Attendant"])).toBe(true);
+  });
+
+  it("lands on the Ration Editor", () => {
+    expect(NUTRITIONIST_VIEWS[0]).toBe("ration-editor");
+    expect(landingView(only)).toBe("ration-editor");
+    expect(landingView(["Livestock Stores"])).toBe("feeding");
+  });
+
+  it("does not mix", () => {
+    expect(canMix(only)).toBe(false);
+    expect(canMix(["Livestock Stores"])).toBe(true);
+  });
+});
+
+describe("the Concentrate window", () => {
+  it("opens only where concentrate is in use", () => {
+    expect(concentratesInUse(true)).toBe(true);
+    expect(concentratesInUse(false)).toBe(false);
+    expect(viewOpen("concentrate", ["Livestock Manager"], [], null, true)).toBe(true);
+    expect(viewOpen("concentrate", ["Livestock Manager"], [], null, false)).toBe(false);
+    // Nothing else depends on it.
+    expect(viewOpen("ration-editor", ["Livestock Manager"], [], null, false)).toBe(true);
+    expect(viewOpen("feeding", ["Livestock Manager"], [], null, false)).toBe(true);
+  });
+
+  it("still follows the role rule where it is in use", () => {
+    const only = [NUTRITIONIST_ROLE];
+    expect(viewOpen("concentrate", only, [], null, true)).toBe(true);
+    expect(viewOpen("concentrate", only, [], null, false)).toBe(false);
+    expect(viewOpen("feeding", only, [], null, true)).toBe(false);
+  });
+});
+
 describe("an event the farm switched off", () => {
   const manager = ["Livestock Manager"];
 
@@ -110,6 +167,8 @@ describe("an event the farm switched off", () => {
     expect(landing(manager, [])).toBe("feeding");
     expect(landing(manager, ["Feeding"])).toBe("dashboard");
     expect(open(landing(manager, ["Feeding"]), manager, ["Feeding"])).toBe(true);
+    // The nutritionist still lands on the Ration Editor.
+    expect(landing(["Livestock Nutritionist"], ["Feeding"])).toBe("ration-editor");
   });
 
   it("combines with the role limit instead of replacing it", async () => {

@@ -14,6 +14,7 @@ const byName: Record<string, Df> = Object.fromEntries(meta.fields.map((f: Df) =>
 const LAYOUT = new Set(["Tab Break", "Section Break", "Column Break", "Fold"]);
 const DISPLAY = new Set(["HTML", "Heading", "Button", "Image"]);
 const TABLES = new Set(["Table", "Table MultiSelect"]);
+const isDailyReport = (name: string) => name.startsWith("daily_report_");
 
 /** The server's `layout()` and `tables()`, restated for the mock. */
 function buildDoc() {
@@ -22,8 +23,19 @@ function buildDoc() {
   let section: Df | null = null;
   const tables: Df[] = [];
   const values: Record<string, unknown> = {};
+  let skipping = false;
   for (const name of meta.field_order as string[]) {
     const df = byName[name];
+    // The daily report's fields are drawn by its own card (DailyReportCard).
+    if (isDailyReport(name)) continue;
+    if (name === "tab_daily_report") {
+      skipping = true;
+      continue;
+    }
+    if (skipping) {
+      if (df.fieldtype !== "Tab Break") continue;
+      skipping = false;
+    }
     if (df.fieldtype === "Tab Break") {
       tab = { fieldname: name, label: df.label, sections: [] };
       tabs.push(tab);
@@ -36,6 +48,11 @@ function buildDoc() {
       continue;
     }
     if (LAYOUT.has(df.fieldtype) || DISPLAY.has(df.fieldtype)) continue;
+    if (!section) {
+      // A field straight after a Tab Break: the server opens an unnamed section.
+      section = { fieldname: "_section", label: null, description: null, fields: [], tables: [] };
+      tab!.sections.push(section);
+    }
     if (TABLES.has(df.fieldtype)) {
       section!.tables.push(name);
       tables.push({ fieldname: name, fieldtype: df.fieldtype, label: df.label, description: null,
@@ -64,6 +81,7 @@ vi.mock("@/lib/frappe", async () => {
 });
 vi.mock("@/components/settings/LinkPicker", () => ({ LinkPicker: () => null }));
 vi.mock("@/components/settings/EventsCard", () => ({ EventsCard: () => null }));
+vi.mock("@/components/settings/DailyReportCard", () => ({ DailyReportCard: () => null }));
 vi.mock("@/components/settings/AppreciationRun", () => ({ AppreciationRun: () => null }));
 
 const { Settings } = await import("@/pages/Settings");
@@ -73,7 +91,7 @@ describe("Settings page covers the whole doctype", () => {
   it("renders every non-layout, non-display, non-hidden field somewhere", async () => {
     const expected = (meta.field_order as string[]).filter((n) => {
       const df = byName[n];
-      return !LAYOUT.has(df.fieldtype) && !DISPLAY.has(df.fieldtype) && !df.hidden;
+      return !LAYOUT.has(df.fieldtype) && !DISPLAY.has(df.fieldtype) && !df.hidden && !isDailyReport(n);
     });
     render(<Settings />);
     await screen.findAllByRole("tab");

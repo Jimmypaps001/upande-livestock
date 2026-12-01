@@ -23,6 +23,7 @@ from upande_livestock.serverscripts.feeding import _engine as feeding
 from upande_livestock.serverscripts.feeding import _sessions as S
 from upande_livestock.serverscripts.feeding import feed_actuals as FA
 from upande_livestock.serverscripts.feeding import manufacture_feed as MF
+from upande_livestock.serverscripts.tests.carry_over import set_carry_over
 
 
 class TestSessionRules(unittest.TestCase):
@@ -74,6 +75,9 @@ class TestFeedSessions(IntegrationTestCase):
 				break
 		if not self.herd:
 			raise unittest.SkipTest("no herd with a recipe, animals and an unfed today")
+		# The day starts from the recipe (carry-over off in Livestock Settings):
+		# carrying an earlier day is test_feed_day_carry.
+		set_carry_over(self, False)
 		self.calls, self.sent = [], []
 		for patcher in (
 			patch.object(feeding, "manufacture_herd_feed", side_effect=_fake_engine(self.calls)),

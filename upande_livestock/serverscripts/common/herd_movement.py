@@ -326,14 +326,17 @@ def cow_herds():
 
 def service_herds():
 	"""The last rung of the ladder, plus cows already in milk, plus the beef cow
-	herds.
+	herds and every Breeding herd (a beef mating group).
 
 	A heifer becomes servable at the top of the ladder; a cow becomes servable
 	again once she is far enough past calving, which `service_wait_days` covers.
 	"""
 	herds = [r["herd"] for r in growth_ladder() if r["exits_on_service"]]
 	herds += [h for h in milking_herds() if h not in herds]
-	return herds + [h for h in cow_herds() if h not in herds]
+	herds += [h for h in cow_herds() if h not in herds]
+	# A Breeding herd is a mating group — females with the bull(s) running with them.
+	mating = frappe.get_all("Herds", filters={"herd_class": "Breeding"}, pluck="name", order_by="name asc")
+	return herds + [h for h in mating if h not in herds]
 
 
 def service_wait_days():

@@ -56,7 +56,8 @@ export function BullPanel({ animal }: { animal: string }) {
     void getBullEconomics(animal).then((r) => {
       if (!live) return;
       if (isError(r)) setFailure(r.error);
-      else setE(r);
+      // An older or partial reply without the figures draws the empty panel.
+      else setE(r.feed && r.value ? r : null);
     });
     return () => {
       live = false;

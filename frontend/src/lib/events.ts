@@ -266,8 +266,18 @@ export interface BookNumberSuggestion {
 export const suggestBookNumber = (a: {
   sex: string; birth_date?: string; count?: number; check?: string;
 }) => call<BookNumberSuggestion>(`${NS}.breeding.suggest_book_number.suggest_book_number`, a);
+export interface BirthRecorded {
+  name: string;
+  calves: { animal: string }[];
+  /** The calving is dated before today. */
+  is_backdated?: boolean;
+  /** What the server let through with a caution (a birth outside the window on a farm that does not enforce it). */
+  warnings?: string[];
+  /** What the retro path back-recorded with it (lib/birth-window). */
+  retro?: { service: string; pregnancy_diagnosis: string | null; movements: string[]; stock_entry: string } | null;
+}
 export const recordBirth = (p: Payload) =>
-  post<{ name: string; calves: { animal: string }[] }>(`${NS}.breeding.record_birth.record_birth`, p);
+  post<BirthRecorded>(`${NS}.breeding.record_birth.record_birth`, p);
 
 /* --------------------------------------------------------- read-only views */
 

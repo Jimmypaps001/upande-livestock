@@ -22,9 +22,11 @@ import {
   APPETITE_LABEL,
   amendFeedDay,
   animalIntake,
+  carriedNote,
   feedDayProgram,
   kgText,
   manufactureFeedActuals,
+  moneyText,
   pctText,
   resetFeedDay,
   type AnimalIntake,
@@ -41,8 +43,10 @@ import {
 } from "@/lib/feed-sessions";
 import { fmt, num, todayISO } from "@/lib/utils";
 
-/** One component line: the plan beside what was fed, per herd and per animal. */
-function Lines({ day }: { day: HerdDay }) {
+/** One component line: the plan beside what was fed, per herd and per animal,
+ *  and, when `currency` is given, its cost from the store. */
+function Lines({ day, currency }: { day: HerdDay; currency?: string }) {
+  const priced = currency !== undefined;
   return (
     <div className="overflow-x-auto">
       <table className="w-full text-[13px]">
@@ -52,7 +56,13 @@ function Lines({ day }: { day: HerdDay }) {
             <th className="py-1.5 pr-3 text-right font-medium">Planned</th>
             <th className="py-1.5 pr-3 text-right font-medium">Fed</th>
             <th className="py-1.5 pr-3 text-right font-medium">Planned per animal</th>
-            <th className="py-1.5 text-right font-medium">Fed per animal</th>
+            <th className={`py-1.5 ${priced ? "pr-3" : ""} text-right font-medium`}>Fed per animal</th>
+            {priced && (
+              <>
+                <th className="py-1.5 pr-3 text-right font-medium">Unit cost</th>
+                <th className="py-1.5 text-right font-medium">Cost</th>
+              </>
+            )}
           </tr>
         </thead>
         <tbody>
@@ -71,11 +81,39 @@ function Lines({ day }: { day: HerdDay }) {
                   {fmt(c.actual_kg)} {c.uom}
                 </td>
                 <td className="py-1.5 pr-3 text-right tabular-nums">{fmt(c.planned_per_head)}</td>
-                <td className="py-1.5 text-right tabular-nums">{fmt(c.actual_per_head)}</td>
+                <td className={`py-1.5 ${priced ? "pr-3" : ""} text-right tabular-nums`}>
+                  {fmt(c.actual_per_head)}
+                </td>
+                {priced && (
+                  <>
+                    <td
+                      className="py-1.5 pr-3 text-right tabular-nums"
+                      title={c.warehouse ? `Valuation in ${c.warehouse}` : undefined}
+                    >
+                      {c.unit_rate == null ? "—" : `${moneyText(c.unit_rate, currency)}/${c.uom}`}
+                    </td>
+                    <td className="py-1.5 text-right tabular-nums">{moneyText(c.cost, currency)}</td>
+                  </>
+                )}
               </tr>
             );
           })}
         </tbody>
+        {priced && (
+          <tfoot>
+            <tr className="border-t border-[var(--sd-line)] font-semibold">
+              <td className="py-1.5 pr-3" colSpan={6}>
+                Total
+                {day.unpriced ? (
+                  <span className="ml-2 text-[11px] font-normal text-[var(--sd-quiet)]">
+                    {day.unpriced} {day.unpriced === 1 ? "item has" : "items have"} no store value
+                  </span>
+                ) : null}
+              </td>
+              <td className="py-1.5 text-right tabular-nums">{moneyText(day.total_cost, currency)}</td>
+            </tr>
+          </tfoot>
+        )}
       </table>
     </div>
   );
@@ -139,8 +177,8 @@ function AmendDialog({
           <DialogTitle>Amend {day.herd_name}</DialogTitle>
           <DialogDescription>
             Change the kilograms of any component actually fed on {day.date}. The herd&rsquo;s
-            recipe stays as it is and so does every other day; this day&rsquo;s feed is mixed from what
-            you enter here. Use the X on an item that was not used at all.
+            recipe stays as it is; this day&rsquo;s feed is mixed from what you enter here, and the
+            next days start from it. Use the X on an item that was not used at all.
           </DialogDescription>
         </DialogHeader>
         {error && <Notice tone="error">{error}</Notice>}
@@ -200,10 +238,13 @@ function HerdDayCard({
   onChanged,
   employee,
   blocked,
+  currency,
 }: {
   day: HerdDay;
   onChanged: () => void;
   employee?: string;
+  /** The company currency when costs are shown, else undefined. */
+  currency?: string;
   /** Why nothing can be changed (view-only user), or null. */
   blocked?: string | null;
 }) {
@@ -218,6 +259,7 @@ function HerdDayCard({
   // Feeding past a full day is a manager's override; anyone else is not offered it.
   const allowed = allowedChoices(sess, !!sess?.can_override);
   const choice: SessionChoice = allowed.includes(chosen) ? chosen : (allowed[0] ?? chosen);
+  const carried = carriedNote(day);
 
   async function mix() {
     // More than a day (a full day after a half, a third session) is a manager's
@@ -280,11 +322,20 @@ function HerdDayCard({
             {day.status}
           </span>
           <StateChip session={sess} />
+          {carried && (
+            <span
+              className="rounded-full border border-[var(--sd-line)] px-2 py-0.5 text-[11px] font-normal text-[var(--sd-muted)]"
+              title="Nothing is saved for this day yet; it starts from the herd's last recorded day"
+            >
+              {carried}
+            </span>
+          )}
         </CardTitle>
         <CardDescription>
           {day.head_count} head. Planned {fmt(day.planned_kg)} kg, fed {fmt(day.actual_kg)} kg
           {day.amended ? ` (${day.variance_kg > 0 ? "+" : ""}${fmt(day.variance_kg)} kg)` : ""}.
           Per animal: planned {fmt(day.planned_per_head)} kg, fed {fmt(day.actual_per_head)} kg.
+          {currency !== undefined && ` Cost ${moneyText(day.total_cost, currency)}.`}
         </CardDescription>
       </CardHeader>
       <CardContent className="flex flex-col gap-4">
@@ -302,14 +353,14 @@ function HerdDayCard({
             the feed is in. Post it from Transactions.
           </Notice>
         )}
-        <Lines day={day} />
+        <Lines day={day} currency={currency} />
         <div className="flex flex-wrap gap-2">
           {can.create("Livestock Feed Actual") && (
             <Button variant="outline" disabled={mixed || !!blocked} onClick={() => setAmending(true)}>
               Amend
             </Button>
           )}
-          {can.create("Livestock Feed Actual") && day.record && !mixed && !secondSessionDue(sess) && (
+          {can.create("Livestock Feed Actual") && (day.record || day.carried_from) && !mixed && !secondSessionDue(sess) && (
             <Button variant="outline" disabled={busy || !!blocked} onClick={reset}>
               Reset to recipe
             </Button>
@@ -376,6 +427,7 @@ export function FeedDay({
 }) {
   const [date, setDate] = useState(todayISO());
   const [days, setDays] = useState<HerdDay[] | null>(null);
+  const [money, setMoney] = useState<{ currency: string; total: number } | null>(null);
   const [setup, setSetup] = useState<string[]>([]);
   const [failure, setFailure] = useState<string | null>(null);
 
@@ -388,6 +440,7 @@ export function FeedDay({
     setFailure(null);
     setDays(r.herds);
     setSetup(r.setup);
+    setMoney(r.costs ? { currency: r.currency ?? "", total: r.total_cost ?? 0 } : null);
   }, [date]);
 
   useEffect(() => {
@@ -401,6 +454,14 @@ export function FeedDay({
         <span className="text-[13px] text-[var(--sd-muted)]">Day</span>
         <DatePicker value={date} onChange={setDate} max={todayISO()} aria-label="Day" />
       </div>
+      {money && days && days.length > 0 && (
+        <div className="text-[13px] text-[var(--sd-muted)]">
+          Feed cost for the day, at store values:{" "}
+          <span className="font-semibold tabular-nums text-[var(--sd-ink)]">
+            {moneyText(money.total, money.currency)}
+          </span>
+        </div>
+      )}
       {setup.map((s) => (
         <Notice key={s} tone="info">
           {s}
@@ -421,6 +482,7 @@ export function FeedDay({
           onChanged={load}
           employee={employee}
           blocked={blocked}
+          currency={money ? money.currency : undefined}
         />
       ))}
     </div>

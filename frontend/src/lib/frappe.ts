@@ -21,6 +21,17 @@ export interface LivestockBootstrap {
   user_image: string;
   site_name: string;
   roles: string[];
+  /** Is concentrate in use on this farm: does at least one herd eat a
+   *  pre-made one (its Herds > Concentrate, or the farm's Pre-manufacture
+   *  Concentrate switch for a herd on Farm default)? The server's
+   *  `any_herd_premanufactures`, not the raw switch. False hides the
+   *  Concentrate window (lib/roles: concentratesInUse); unset means on, so an
+   *  older page shell that does not send it behaves as it always did. */
+  premanufacture_concentrate: boolean;
+  /** Livestock Settings > Feed by Head Count. Off: the feeding screens show
+   *  head count x per head as a suggestion and the operator types the group's
+   *  total. Unset means on. */
+  feed_by_head_count: boolean;
   /** Livestock Event Types the farm switched off (Settings → Events). Their
    *  record pages leave the menu (lib/roles: viewOpen). Unset means none. */
   disabled_events: string[];
@@ -79,6 +90,8 @@ export function bootstrap(): LivestockBootstrap {
     user_image: typeof raw.user_image === "string" ? raw.user_image : "",
     site_name: typeof raw.site_name === "string" ? raw.site_name : "",
     roles: Array.isArray(raw.roles) ? (raw.roles as string[]) : [],
+    premanufacture_concentrate: raw.premanufacture_concentrate !== false,
+    feed_by_head_count: raw.feed_by_head_count !== false,
     disabled_events: Array.isArray(raw.disabled_events) ? (raw.disabled_events as string[]) : [],
     can: raw.can && typeof raw.can === "object" ? (raw.can as Capabilities) : null,
   };

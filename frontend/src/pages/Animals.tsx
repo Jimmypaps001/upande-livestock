@@ -10,6 +10,7 @@ import { AnimalSearch } from "@/components/animals/AnimalSearch";
 import { CycleRing, CycleRingSkeleton } from "@/components/animals/CycleRing";
 import { BullPanel } from "@/components/animals/BullPanel";
 import { FamilyCard } from "@/components/animals/FamilyCard";
+import { BullStatus, GrowthLadder } from "@/components/animals/MaleCycle";
 import { EventFeed, EventFeedSkeleton } from "@/components/animals/EventFeed";
 import { KpiRadar, KpiRadarSkeleton } from "@/components/animals/KpiRadar";
 import { LifeTimeline, LifeTimelineSkeleton } from "@/components/animals/LifeTimeline";
@@ -35,7 +36,7 @@ import {
 } from "@/lib/animals-api";
 import { isError } from "@/lib/frappe";
 import { getBullEconomicsBulk, type BullEconomics } from "@/lib/bulls";
-import { ageFrom, pronouns, type AnimalProfile, type AnimalSummary } from "@/lib/animals";
+import { ageFrom, cycleKind, pronouns, type AnimalProfile, type AnimalSummary } from "@/lib/animals";
 import { Button } from "@/components/ui/button";
 
 /**
@@ -92,6 +93,12 @@ export function Animals() {
   // A bull has no calving loop. The list already knows his sex, so the page
   // takes the bull's shape before his profile has arrived.
   const bull = (profile?.sex ?? selected?.sex) === "Male";
+  // The cycle the server chose for the animal: a female runs the calving loop;
+  // a male on feed a weight ladder; a breeding bull has a status.
+  const kind = profile ? cycleKind(profile.cycle) : "repro";
+  const male = kind === "growth" || kind === "bull" || kind === "retired" && profile?.sex === "Male";
+  const growth = profile?.cycle.growth ?? null;
+  const showBeef = can.module("beef");
 
   const fetchProfile = useCallback((id: string) => {
     setProfiles((have) => {
@@ -188,16 +195,24 @@ export function Animals() {
                 {!bull && <AnimalBackdateNotice key={`nb-${selected.id}`} animal={selected.id} />}
                 {bull && <BullPanel animal={selected.id} />}
 
-                {!bull && <Card>
+                {/* FARM-TYPE: a male's cycle card (weight ladder, breeding status) shows with the beef module. */}
+                {(!bull || showBeef) && <Card>
                   <CardHeaderRow>
                     <CardHeading>
-                      <CardTitle>Where she is in the cycle</CardTitle>
+                      <CardTitle>
+                        {kind === "growth" ? "Growth towards market" : kind === "bull" ? "Breeding status" : kind === "unknown" ? "Cycle" : "Where she is in the cycle"}
+                      </CardTitle>
                       <CardDescription>
-                        The loop between one calving and the next, drawn to the length
-                        each stage actually takes.
+                        {kind === "growth"
+                          ? "Liveweight against the stage ladder, with daily gain from the weight records."
+                          : kind === "bull"
+                            ? "Whether he is at rest or running with females, from where he stands and his services."
+                            : kind === "unknown"
+                              ? "The cycle depends on sex, which is not recorded for this animal."
+                              : "The loop between one calving and the next, drawn to the length each stage actually takes."}
                       </CardDescription>
                     </CardHeading>
-                    {profile?.cycle.nextOn && (
+                    {profile?.cycle.nextOn && kind === "repro" && (
                       <span className="inline-flex shrink-0 items-center gap-2 rounded-[var(--sd-radius-pill)] bg-[var(--sd-bg-soft)] px-3 py-1.5 text-[12px] text-[var(--sd-muted)]">
                         <CalendarClock className="h-3.5 w-3.5 text-[var(--sd-quiet)]" />
                         {profile.cycle.nextUp}
@@ -208,9 +223,45 @@ export function Animals() {
                     )}
                   </CardHeaderRow>
                   <CardContent className="pt-0">
-                    {profile ? <CycleRing cycle={profile.cycle} /> : <CycleRingSkeleton />}
+                    {!profile ? (
+                      <CycleRingSkeleton />
+                    ) : kind === "growth" ? (
+                      <GrowthLadder cycle={profile.cycle} />
+                    ) : kind === "bull" ? (
+                      <BullStatus cycle={profile.cycle} />
+                    ) : kind === "unknown" ? (
+                      <p className="text-[13px] text-[var(--sd-muted)]">{profile.cycle.nextUp}</p>
+                    ) : (
+                      <CycleRing cycle={profile.cycle} />
+                    )}
                   </CardContent>
                 </Card>}
+
+                {/* FARM-TYPE: a male's weight, gain and days on feed (beef module, on by default). */}
+                {male && showBeef && (
+                  <FigureRow>
+                    <Figure
+                      loading={!profile}
+                      label="Weight"
+                      value={growth ? String(growth.kg) : "—"}
+                      unit={growth ? "kg" : undefined}
+                      hint={growth?.weighedOn ? `weighed ${growth.weighedOn}` : "not weighed"}
+                    />
+                    <Figure
+                      loading={!profile}
+                      label="Daily gain"
+                      value={growth?.adg == null ? "—" : growth.adg.toFixed(2)}
+                      unit={growth?.adg == null ? undefined : "kg/d"}
+                      hint={profile?.gain?.target_adg_kg ? `target ${profile.gain.target_adg_kg} kg/d` : "from the weight records"}
+                    />
+                    <Figure
+                      loading={!profile}
+                      label={kind === "bull" ? "Services" : "Days on feed"}
+                      value={kind === "bull" ? String(profile?.kpis.services ?? "—") : growth?.daysOnFeed == null ? "—" : String(growth.daysOnFeed)}
+                      hint={kind === "bull" ? "recorded as sire" : "since the move to the feedlot"}
+                    />
+                  </FigureRow>
+                )}
 
                 {!bull && <button
                   type="button"
@@ -280,7 +331,7 @@ export function Animals() {
                 <Card>
                   <CardHeaderRow>
                     <CardHeading>
-                      <CardTitle>{bull ? "His life so far" : "Her life so far"}</CardTitle>
+                      <CardTitle>{bull || male ? "His life so far" : "Her life so far"}</CardTitle>
                       <CardDescription>
                         {ageFrom(selected.bornOn)} on one line, to scale. The band underneath
                         is the herd {pronouns(selected.sex).subj} was standing in.

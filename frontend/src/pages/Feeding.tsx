@@ -4,6 +4,7 @@ import { FeedMilk } from "@/components/feeding/FeedMilk";
 import { FeedDay } from "@/components/feeding/FeedDay";
 import { DayStatus } from "@/components/feeding/DayStatus";
 import { ManualConfig } from "@/components/feeding/ManualConfig";
+import { ManufactureAll } from "@/components/feeding/ManufactureAll";
 import { Mark, Notice, Pill } from "@/components/feeding/Notice";
 import { SessionControl } from "@/components/feeding/SessionControl";
 import { StateChip } from "@/components/feeding/SessionChips";
@@ -31,6 +32,7 @@ import {
   CardHeader,
   CardTitle,
 } from "@/components/ui/card";
+import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Picker } from "@/components/ui/picker";
 import {
@@ -42,7 +44,9 @@ import {
 } from "@/components/ui/select";
 import { can } from "@/lib/can";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
-import { isError } from "@/lib/frappe";
+import { bootstrap, isError } from "@/lib/frappe";
+import { canMix } from "@/lib/roles";
+import { routeHash } from "@/lib/router";
 import {
   feedDayStatus,
   DEFAULT_FEED_TYPES,
@@ -78,6 +82,15 @@ function waitingSentence(r: { produced_qty: number; uom: string; work_order: str
   return `Fed ${fmt(r.produced_qty)} ${r.uom || ""} to ${herd} and recorded on Work Order ${r.work_order}.`;
 }
 
+/**
+ * Feeding: where feed is MIXED and ISSUED — one herd at a time below, or every
+ * herd still owed feed at once with Manufacture all in the header.
+ *
+ * Recipes are not designed here. What a herd normally eats is the Ration
+ * Editor's; this page mixes that recipe, or a previously used one, and its
+ * Manual configuration tunes today's mix only (a forage swapped, a line
+ * trimmed) without touching the herd's standing ration.
+ */
 export function Feeding() {
   const [herds, setHerds] = useState<HerdOption[]>([]);
   const [herd, setHerd] = useState("");
@@ -127,6 +140,11 @@ export function Feeding() {
     if (allowedNow.length > 0 && !allowedNow.includes(want)) setPortion(allowedNow[0] === "Full" ? 1 : 0.5);
   }, [allowedNow.join(","), portion]); // eslint-disable-line react-hooks/exhaustive-deps
   const [mixing, setMixing] = useState(false);
+  // The group's kilos as weighed, on a farm that does not feed by head count.
+  // Seeded with the suggestion (head count x per head x portion) and then the
+  // operator's: what they type is what is mixed.
+  const [systemTotal, setSystemTotal] = useState("");
+  const [manualTotal, setManualTotal] = useState("");
 
   // Manual tab — seeded once per herd (and once per recipe pick), then the
   // operator's edits are left alone: re-seeding on every refresh would wipe a
@@ -333,6 +351,10 @@ export function Feeding() {
       if (!window.confirm(`${overrideSentence(choice, sess)} Feed it anyway?`)) return;
       override = true;
     }
+    if (!byHeadCount && num(systemTotal) <= 0) {
+      toast("Enter the kilos this group was given.", "error");
+      return;
+    }
     setMixing(true);
     // The System tab always runs through manufactureFeed, standing ration or
     // a previously-used recipe alike — bom_no carries the picker's choice,
@@ -349,6 +371,7 @@ export function Feeding() {
       posting_date: effectiveDate,
       bom_no: selectedBom || undefined,
       employee: who.operator || undefined,
+      total_qty: byHeadCount ? undefined : num(systemTotal),
     });
     setMixing(false);
     if (isError(r)) {
@@ -376,8 +399,10 @@ export function Feeding() {
   async function submitManual() {
     if (!program) return;
     const heads = num(manualHeads);
+    // The unit goes back with each line: a dose stays a dose, and a feed
+    // swapped in by weight is converted to its stock unit by the server.
     const lines = (manualRows || [])
-      .map((r) => ({ item_code: r.item_code, qty: num(r.qty) }))
+      .map((r) => ({ item_code: r.item_code, qty: num(r.qty), uom: r.uom }))
       .filter((l) => l.qty > 0);
     if (heads <= 0) {
       toast("Enter how many animals were fed.", "error");
@@ -385,6 +410,10 @@ export function Feeding() {
     }
     if (!lines.length) {
       toast("Enter a quantity for at least one ingredient.", "error");
+      return;
+    }
+    if (!byHeadCount && num(manualTotal) <= 0) {
+      toast("Enter the kilos this group was given.", "error");
       return;
     }
     setManualBusy(true);
@@ -399,6 +428,7 @@ export function Feeding() {
       posting_date: effectiveDate,
       base_bom: selectedBom || undefined,
       employee: who.operator || undefined,
+      total_qty: byHeadCount ? undefined : num(manualTotal),
     });
     setManualBusy(false);
     if (isError(r)) {
@@ -442,12 +472,34 @@ export function Feeding() {
     // sheet is whoever may record the actuals. What a user cannot do is not shown.
     .filter((tab) => (tab === "actuals" ? can.create("Livestock Feed Actual") : can.flag("stock")));
   const manualDisabled = !program ? "Select a herd first." : blocked;
+  // Livestock Settings > Feed by Head Count. Off: `kg` is only a suggestion.
+  const byHeadCount = day?.feed_by_head_count ?? bootstrap().feed_by_head_count;
+
+  useEffect(() => {
+    if (!byHeadCount) setSystemTotal(kg == null ? "" : String(Math.round(kg * 1000) / 1000));
+  }, [byHeadCount, kg, program?.herd]);
 
   return (
     <Page>
-      <PageHeading eyebrow="Upande Livestock · Feeding" title="Feeding">
+      <PageHeading
+        eyebrow="Upande Livestock · Feeding"
+        title="Feeding"
+        actions={
+          // Mixing moves stock; a nutritionist-only user never reaches this
+          // page, but the button stays behind the same rule as everywhere.
+          // FARM-TYPE: Manufacture all (beef) does not record half/full-day
+          // feeding sessions, so it sits behind the beef module switch.
+          canMix() && can.module("beef") ? <ManufactureAll onDone={() => herd && load(herd, false)} /> : undefined
+        }
+      >
         Pick a herd. The ration scales with head count, every line is checked against the
-        feed stores first, and the whole batch is issued to that herd in the same action.
+        feed stores first, and the whole batch is issued to that herd in the same action — or
+        mix every herd&rsquo;s feed for the day with Manufacture all. To change what a herd
+        normally eats, use the{" "}
+        <a href={routeHash("ration-editor")} className="underline underline-offset-2">
+          Ration Editor
+        </a>
+        .
       </PageHeading>
 
       {/* The day this page posts against, decided before anything is filled in. */}
@@ -659,17 +711,37 @@ export function Feeding() {
                       />
                       <StateChip session={day?.session} />
                     </div>
+                    {!byHeadCount && (
+                      <div className="flex flex-col gap-1.5">
+                        <Label htmlFor="f-total" className="text-[var(--sd-muted)]">
+                          Total fed (kg)
+                        </Label>
+                        <Input
+                          id="f-total"
+                          type="number"
+                          min={0}
+                          step="any"
+                          className="w-36 text-right tabular-nums"
+                          value={systemTotal}
+                          onChange={(e) => setSystemTotal(e.target.value)}
+                        />
+                        <span className="text-[11px] text-[var(--sd-quiet)]">
+                          Suggested {kg == null ? "—" : fmt(kg)} kg: head count &times; per head. What
+                          you type is what is mixed.
+                        </span>
+                      </div>
+                    )}
                     <div className="flex flex-col gap-1">
                       <span className="text-[10px] font-medium uppercase tracking-[0.14em] text-[var(--sd-quiet)]">
                         Goes in the trough
                       </span>
                       <span className="text-[26px] font-semibold leading-none tracking-[-0.02em] text-[var(--sd-ink)] tabular-nums">
-                        {kg == null ? "—" : fmt(kg)}
+                        {byHeadCount ? (kg == null ? "—" : fmt(kg)) : fmt(num(systemTotal))}
                         <span className="ml-1 text-[13px] font-medium text-[var(--sd-muted)]">
                           kg
                         </span>
                       </span>
-                      {rationQty != null && (
+                      {byHeadCount && rationQty != null && (
                         <span className="text-[11px] text-[var(--sd-quiet)]">
                           {fmt(rationQty)}{" "}
                           {selectedRecipe && !selectedRecipe.is_standing
@@ -719,6 +791,9 @@ export function Feeding() {
                   onSubmit={submitManual}
                   busy={manualBusy}
                   disabledReason={manualDisabled}
+                  byHeadCount={byHeadCount}
+                  total={manualTotal}
+                  onTotalChange={setManualTotal}
                 />
               </TabsContent>}
 

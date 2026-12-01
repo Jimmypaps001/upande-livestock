@@ -59,6 +59,7 @@ from upande_livestock.serverscripts.common import backdate
 from upande_livestock.serverscripts.common import stock as livestock_stock
 from upande_livestock.serverscripts.common.company import default_company
 from upande_livestock.serverscripts.feeding._head_count import clean_total, portion_for_total
+from upande_livestock.serverscripts.projection import paddocks as herd_paddocks
 
 # _availability imports resolve_requirement from this module, so this cannot be
 # a top-level import without a circular import (confirmed empirically: bench
@@ -137,7 +138,7 @@ def _run_posting_time(runs_before):
 def feed_store_missing_message():
 	return _(
 		"Feeding needs a feed store: the store the feed is mixed in and kept. "
-		"Set Feed Store in Livestock Settings, on the Dairy tab."
+		"Set Feed Store in Livestock Settings, on the Stock tab."
 	)
 
 
@@ -393,9 +394,13 @@ def _herd_bom(herd):
 	herd_doc = frappe.get_doc("Herds", herd)
 	if not herd_doc.bom:
 		frappe.throw("Herd {0} has no BOM linked.".format(herd))
-	heads = int(herd_doc.number_of_animals or 0)
+	# The head the ration is made for: every live animal but the calves still with
+	# their mothers (a breeding herd's bulls are fed as one head each).
+	from upande_livestock.serverscripts.common.calf_separation import fed_head_count
+
+	heads = fed_head_count(herd)
 	if heads <= 0:
-		frappe.throw("Herd {0} has no animals (number_of_animals is 0).".format(herd))
+		frappe.throw("Herd {0} has no animals to feed.".format(herd))
 	bom = frappe.get_doc("BOM", herd_doc.bom)
 	return herd_doc, bom, heads
 
@@ -779,15 +784,17 @@ def manufacture_herd_feed(
 
 	`draft_when_short` lets a BACKDATED run the stores could not cover on its
 	day wait as a draft dated that day, exactly as a short run fed today does,
-	instead of refusing. The feeding day sheet passes it: what the herd ate is a
-	fact to record whether or not the stock was booked in, and the draft on
-	Transactions is what says the stock is still owed. Off for every other
-	caller, which keep the refusal.
+	instead of refusing. The day's actuals (`feed_actuals`) pass it: what the
+	herd ate is a fact to record whether or not the stock was booked in, and the
+	draft on Transactions is what says the stock is still owed. Off for every
+	other caller, which keep the refusal.
 
-	`typed_total` is the kilos actually mixed, when that is not head x per head
-	(the day sheet, once amended). It replaces heads x per head x portion as
-	the quantity mixed; the ration's lines scale to it through the Work Order,
-	and the run is recorded as the share of a head-count day it amounts to.
+	`typed_total` is the kilos actually mixed when that is not head x per head:
+	the day sheet once amended, or the group's kilos as the operator weighed
+	them on a farm that does not feed by head count (`_head_count`). It replaces heads x per
+	head x portion as the quantity mixed; the ration's lines scale to it
+	through the Work Order exactly as they scale to a head-count total, and the
+	run is recorded as the share of a head-count day it amounts to.
 
 	`source_by_item` and `batch_by_item` are the operator's choices per
 	ingredient — the silage from a pit, the concentrate from the mixing store,
@@ -865,8 +872,9 @@ def manufacture_herd_feed(
 		frappe.throw(_("A feeding run has to be for more than nothing."))
 	total_qty = manufacture_qty(per_head, heads, portion)
 	if clean_total(typed_total):
-		# What was weighed is what is mixed. Rounded the way `manufacture_qty`
-		# rounds, so the Work Order and the Stock Entries agree on the number.
+		# What the operator weighed is what is mixed. Rounded the way
+		# `manufacture_qty` rounds, so the Work Order and the Stock Entries
+		# agree about the number (see its docstring).
 		total_qty = manufacture_qty(clean_total(typed_total), 1, 1)
 		portion = round(portion_for_total(per_head, heads, total_qty), 4) or portion
 	pending = None
@@ -963,6 +971,17 @@ def manufacture_herd_feed(
 			}
 		)
 		return res
+	# A herd that stands on a paddock or pen has its mix moved there from the mixing
+	# store (a Material Transfer), and the issue is then taken out of the paddock.
+	# A herd with no paddock behaves exactly as before.
+	issue_from = res.get("store")
+	moved = _move_to_paddock(
+		herd, bom.item, total_qty, bom.uom, issue_from, posting_date=posting_date,
+		posting_time=run_posting_time, work_order=res.get("work_order"),
+	)
+	if moved:
+		res.update({"paddock": moved["paddock"], "paddock_transfer_stock_entry": moved["stock_entry"]})
+		issue_from = moved["paddock"]
 	issue = _issue_feed(
 		herd,
 		bom,
@@ -972,9 +991,9 @@ def manufacture_herd_feed(
 		feed_mode=feed_mode,
 		posting_time=run_posting_time,
 		# The batch is issued out of the store the manufacture put it in, which
-		# `_run_manufacture` already resolved. Passing the source through keeps
-		# the two halves of one run in the same place.
-		source_warehouse=res.get("store"),
+		# `_run_manufacture` already resolved, or the herd's paddock when it was
+		# moved there. Passing the source through keeps the halves of one run together.
+		source_warehouse=issue_from,
 		work_order=res.get("work_order"),
 	)
 	res.update(
@@ -1058,10 +1077,53 @@ def feed_herd(herd, qty, employee=None, posting_date=None, source_warehouse=None
 	if posting_date and getdate(posting_date) < getdate(today()):
 		backdate.assert_allowed(True)
 	herd_doc, bom, heads = _herd_bom(herd)
+	if not (source_warehouse or "").strip():
+		# Unnamed: take it from the herd's paddock when the mix is there, else from the store.
+		paddock = herd_paddock(herd)
+		if paddock and _bin_qty(bom.item, paddock) >= qty:
+			source_warehouse = paddock
 	return _issue_feed(
 		herd, bom, qty, _operator_or_throw(employee), posting_date=posting_date,
 		source_warehouse=source_warehouse, draft_if_short=True,
 	)
+
+
+def herd_paddock(herd):
+	"""The paddock or pen warehouse a herd stands on, or None."""
+	return (frappe.db.get_value("Herds", herd, "paddock") or "").strip() or None
+
+
+def _move_to_paddock(herd, item, qty, uom, store, posting_date=None, posting_time=FEED_RUN_TIME,
+                     work_order=None, source_warehouse=None):
+	"""Material Transfer of a mixed batch from `store` to the herd's paddock; None when the herd has
+	none (or is already there). Returns {paddock, stock_entry}.
+
+	Tied to the run's Work Order so cancelling the feeding takes it back with the mixing
+	(`LivestockEvent.undo_feed_mixing`)."""
+	paddock = herd_paddock(herd)
+	if not herd_paddocks.needs_transfer(paddock, store):
+		return None
+	se = frappe.new_doc("Stock Entry")
+	se.stock_entry_type = se.purpose = "Material Transfer"
+	se.company = _company()
+	if posting_date:
+		se.set_posting_time = 1
+		se.posting_date = posting_date
+		if _is_backdated(posting_date):
+			se.posting_time = posting_time
+	if work_order:
+		se.work_order = work_order
+	row = se.append("items", {})
+	row.item_code = item
+	row.qty = qty
+	row.s_warehouse = source_warehouse or store
+	row.t_warehouse = paddock
+	se.remarks = "Animal feeding - {0} - {1} {2} of {3} moved to {4}".format(herd, qty, uom or "", item, paddock)
+	livestock_cost_center.stamp(se, se.company, herd=herd)
+	livestock_batches.assign_batches(se)
+	se.insert(ignore_permissions=True)
+	se.submit()
+	return {"paddock": paddock, "stock_entry": se.name}
 
 
 def _issue_feed(
@@ -1284,3 +1346,29 @@ def complete_feed_run(transfer_name):
 		"issue_stock_entry": issue.name,
 		"livestock_event": event.name,
 	}
+
+
+def move_ration_to_paddock(herd, qty, source_warehouse=None, posting_date=None):
+	"""Move `qty` of the herd's mixed ration from the mixing store (or `source_warehouse`) to its paddock.
+
+	For a batch mixed ahead of the feeding, or a correction; a feeding run does this itself."""
+	qty = flt(qty)
+	if qty <= 0:
+		frappe.throw(_("Enter a quantity greater than zero."))
+	backdate.assert_not_future(posting_date, _("Date moved"))
+	if posting_date and getdate(posting_date) < getdate(today()):
+		backdate.assert_allowed(True)
+	herd_doc, bom, heads = _herd_bom(herd)
+	paddock = herd_paddock(herd)
+	if not paddock:
+		frappe.throw(_("Herd {0} has no paddock or pen set.").format(herd))
+	store = (source_warehouse or "").strip() or _feed_store()
+	if store == paddock:
+		frappe.throw(_("The feed is already in {0}.").format(paddock))
+	have = _bin_qty(bom.item, store)
+	if have < qty:
+		frappe.throw(_("{0} holds {1} of {2}; {3} asked for.").format(store, have, bom.item, qty))
+	moved = _move_to_paddock(herd, bom.item, qty, bom.uom, store, posting_date=posting_date,
+	                         posting_time=FEED_RUN_TIME, source_warehouse=store)
+	return {"herd": herd, "item": bom.item, "qty": qty, "uom": bom.uom, "from": store,
+	        "paddock": moved["paddock"], "stock_entry": moved["stock_entry"]}

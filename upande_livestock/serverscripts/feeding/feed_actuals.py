@@ -11,13 +11,18 @@ appetite. This module keeps the two apart:
 * ACTUAL: what went into the mixer, per component, for the herd and the day.
   Without an amendment it is the plan.
 
-Every day loads from the recipe. An amendment belongs to that herd and that
-day alone: it is a record dated that day, so the next day (which has no record)
-loads the recipe's plan again, and the recipe itself (the BOM) is never
-touched. Only the Ration Editor changes what loads. An item that was not used
-at all is removed by setting its actual to 0 (it is left out of what is
-manufactured); `reset_day` drops the amendment and puts the day back to the
-recipe.
+A new day starts from what the herd was fed last (unless Livestock Settings >
+Feed Day Carry Over is off: then every day loads the recipe, `carry_over_on`). The plan is always the
+recipe, but the actuals of a day with no record of its own are carried from the
+herd's most recent recorded day (amended or mixed) on the same recipe, so the
+operator does not re-enter the same changes every morning (`_carried_from`).
+The carried kilograms are per head, so a herd that gained or lost animals gets
+the same ration per animal. A recipe changed in the Ration Editor (a different
+BOM) starts from the new recipe again. A day that has its own record is never
+touched by this. The recipe itself (the BOM) is never changed from here. An
+item that was not used at all is removed by setting its actual to 0 (it is
+left out of what is manufactured, and stays out on the days that follow);
+`reset_day` puts the day back to the recipe, and the days after it follow.
 
 Appetite has no threshold. Each animal shows its variance in kg and percent
 against plan; appetite is "below" (variance under 0), "above" (over 0) or
@@ -136,14 +141,83 @@ def _issued_on(bom, herd, day):
 	return feed_day_status._issues_on(bom.item, herd, day)
 
 
-def herd_day(herd, date=None):
+# FARM-TYPE: day sheet carry-over (Livestock Settings > feed_day_carry_over).
+def carry_over_on():
+	"""Does a day with no record start from the herd's last recorded day? Unset means yes.
+
+	Read raw (`read_setting`), so a site that has not migrated the field, or never
+	saved it, keeps carrying. Off (0), every day loads the recipe, as the day sheet
+	did before carry-over.
+	"""
+	from frappe.utils import cint
+
+	from upande_livestock.serverscripts.common.timings import read_setting
+
+	value = read_setting("feed_day_carry_over")
+	return True if value in (None, "") else bool(cint(value))
+
+
+def _carried_from(herd, day, bom_name):
+	"""The herd's most recent day before `day` with a record, on this recipe, or None.
+
+	Any status counts: an amended day, a mixed one, or one reset to the recipe
+	are all what the operator last decided for this herd.
+	"""
+	rows = frappe.get_all(
+		DOCTYPE,
+		filters={"herd": herd, "date": ["<", day], "bom": bom_name},
+		fields=["name", "date"],
+		order_by="date desc",
+		limit=1,
+	)
+	return rows[0] if rows else None
+
+
+def _carry(components, source, heads):
+	"""Set each component's actual from `source`'s, per head, scaled to `heads`.
+
+	A recipe line the source did not have keeps its plan; an item the source
+	added beyond the recipe is added (planned 0). Returns the source's head count.
+	"""
+	prev = frappe.get_doc(DOCTYPE, source.name)
+	prev_heads = int(prev.head_count or 0)
+
+	def scaled(kg):
+		return flt(flt(kg) / prev_heads * heads, PRECISION) if prev_heads and heads else flt(kg, PRECISION)
+
+	by_item = {r.item_code: r for r in prev.items}
+	for c in components:
+		row = by_item.pop(c["item_code"], None)
+		if row is not None:
+			c["actual_kg"] = scaled(row.actual_kg)
+	for row in by_item.values():
+		if flt(row.actual_kg) > 0:
+			components.append(
+				{
+					"item_code": row.item_code,
+					"item_name": row.item_name or row.item_code,
+					"uom": row.uom or "",
+					"planned_kg": 0.0,
+					"actual_kg": scaled(row.actual_kg),
+				}
+			)
+	for c in components:
+		c["removed"] = flt(c["planned_kg"]) > 0 and flt(c["actual_kg"]) <= 0
+	return prev_heads
+
+
+def herd_day(herd, date=None, carry=True):
 	"""One herd's day: plan and actual per component, as plain data. Read-only.
 
 	From the saved record when there is one (its plan is a snapshot, so a recipe
-	changed later does not rewrite a past day); otherwise from the herd's recipe
-	with actual = plan.
+	changed later does not rewrite a past day). Otherwise the plan is the herd's
+	recipe and the actuals are carried from its last recorded day on that recipe
+	(`carried_from` names that date), or equal the plan when there is none.
+	`carry=False` gives the bare recipe (the daily report: a day nobody
+	recorded has no actuals to show).
 	"""
 	day = _day_of(date)
+	carried_from = None
 	herd_doc = frappe.db.get_value("Herds", herd, ["name", "herd_name", "bom"], as_dict=True)
 	if not herd_doc:
 		frappe.throw(_("Herd {0} was not found.").format(herd))
@@ -187,6 +261,11 @@ def herd_day(herd, date=None):
 		]
 		status, bom_name, amended, record, remarks = "Planned", bom.name, False, None, None
 		stock = {}
+		source = _carried_from(herd, day, bom.name) if carry and carry_over_on() else None
+		if source:
+			carried_from = {"record": source.name, "date": str(source.date), "head_count": _carry(components, source, heads)}
+			amended = any(abs(flt(c["actual_kg"]) - flt(c["planned_kg"])) > 1e-6 for c in components)
+			status = "Amended" if amended else "Planned"
 
 	planned_kg = _total_kg(components, "planned_kg")
 	actual_kg = _total_kg(components, "actual_kg")
@@ -227,6 +306,8 @@ def herd_day(herd, date=None):
 		"draft_entries": drafts,
 		"stock": stock,
 		"remarks": remarks,
+		# {record, date, head_count} of the day the actuals were carried from, or None.
+		"carried_from": carried_from,
 		"session": sess,
 		"day_state": sess["state"],
 		"fed_fraction": sess["fed_fraction"],
@@ -284,8 +365,13 @@ def _draft_entries(stock):
 	)
 
 
-def day_program(date=None, herd=None):
-	"""Every herd that is fed (or just the one), its plan and actual for `date`."""
+def day_program(date=None, herd=None, costs=False):
+	"""Every herd that is fed (or just the one), its plan and actual for `date`.
+
+	With `costs`, each component also carries `warehouse`, `unit_rate` and
+	`cost` from the store (`_feed_costs`), each herd its `total_cost`, and the
+	day its `total_cost` and `currency`.
+	"""
 	day = _day_of(date)
 	filters = [["bom", "is", "set"]]
 	if herd:
@@ -298,7 +384,15 @@ def day_program(date=None, herd=None):
 		except frappe.ValidationError as e:
 			# A herd with no animals to feed is not part of the day, not a failure.
 			skipped.append({"herd": h, "reason": str(e)})
-	return {"date": str(day), "herds": herds, "skipped": skipped, "setup": feeding.setup_gaps()}
+	out = {"date": str(day), "herds": herds, "skipped": skipped, "setup": feeding.setup_gaps(), "costs": bool(costs)}
+	if costs:
+		from upande_livestock.serverscripts.feeding import _feed_costs
+
+		for h in herds:
+			h["total_cost"], h["unpriced"] = _feed_costs.price_components(h["components"], h["stock"])
+		out["total_cost"] = flt(sum(h["total_cost"] for h in herds), _feed_costs.MONEY)
+		out["currency"] = _feed_costs.currency()
+	return out
 
 
 def per_animal_intake(herd, date=None):
@@ -551,7 +645,8 @@ def amend_day(herd, date, components, remarks=None):
 					"item_name": c["item_name"],
 					"uom": c["uom"],
 					"planned_kg": c["planned_kg"],
-					"actual_kg": c["planned_kg"],
+					# What the day shows: the carried actuals, or the plan.
+					"actual_kg": c["actual_kg"],
 				},
 			)
 	by_item = {r.item_code: r for r in doc.items}
@@ -584,7 +679,9 @@ def amend_day(herd, date, components, remarks=None):
 def reset_day(herd, date):
 	"""Put a herd's day back to the recipe: drop the amendment, plan = actual.
 
-	The day then loads from the herd's standing recipe again. Refused once the
+	The day then loads from the herd's standing recipe again. When an earlier
+	day would be carried in instead, the recipe is saved for this day, so the
+	reset holds and the days after it follow the recipe too. Refused once the
 	day is mixed, like `amend_day`.
 	"""
 	day = _day_of(date)
@@ -605,7 +702,28 @@ def reset_day(herd, date):
 				.format(day, frappe.session.user, flt(was.actual_kg), flt(was.planned_kg)),
 			}).insert(ignore_permissions=True)
 		frappe.delete_doc(DOCTYPE, name, force=True, ignore_permissions=True)
-	return herd_day(herd, day)
+	current = herd_day(herd, day)
+	if current["carried_from"]:
+		bom, heads, lines = _plan(herd)
+		doc = frappe.new_doc(DOCTYPE)
+		doc.update({"date": day, "herd": herd, "head_count": heads, "bom": bom.name})
+		for ln in lines:
+			doc.append(
+				"items",
+				{
+					"item_code": ln["item_code"],
+					"item_name": ln["item_name"],
+					"uom": ln["uom"],
+					"planned_kg": ln["planned"],
+					"actual_kg": ln["planned"],
+				},
+			)
+		doc.amended_by = frappe.session.user
+		doc.amended_on = now_datetime()
+		doc.flags.ignore_permissions = True
+		doc.insert(ignore_permissions=True)
+		current = herd_day(herd, day)
+	return current
 
 
 # ---------------------------------------------------------------------------

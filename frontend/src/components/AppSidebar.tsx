@@ -1,14 +1,16 @@
 import { useEffect, useRef, useState } from "react";
 import {
+  FlaskConical,
   Activity,
   ArrowRightLeft,
   Baby,
   Beaker,
   Bell,
+  Coins,
   ClipboardList,
   ClipboardPen,
   Droplets,
-  FlaskConical,
+  HardHat,
   FileText,
   Heart,
   HeartPulse,
@@ -34,6 +36,8 @@ import {
   Dna,
   ShieldCheck,
   ClipboardCheck,
+  Map as MapIcon,
+  PawPrint,
 } from "lucide-react";
 import {
   Sidebar,
@@ -90,7 +94,7 @@ function ev(view: View, hint?: string): NavItem {
   return { view, label: TITLE[view] ?? e.label, icon: iconByName(e.icon), hint };
 }
 
-const NAV: NavSection[] = [
+export const NAV: NavSection[] = [
   {
     label: "Herd",
     items: [
@@ -101,6 +105,12 @@ const NAV: NavSection[] = [
         hint: "Milk, head count, weight and gain per herd",
       },
       { view: "animals", label: "Animals", icon: ClipboardList },
+      {
+        view: "shoats",
+        label: "Shoats",
+        icon: PawPrint,
+        hint: "Sheep and goats by number: head, weights, breeding, treatments",
+      },
       {
         view: "performance",
         label: "Bull Performance",
@@ -126,7 +136,30 @@ const NAV: NavSection[] = [
         view: "forecast",
         label: "Forecast",
         icon: TrendingUp,
-        hint: "When bulls will be ready, against buyer commitments",
+        hint: "When bulls will be ready, against buyer commitments, and the feed to get them there",
+      },
+      {
+        view: "paddocks",
+        label: "Paddock Map",
+        icon: MapIcon,
+        hint: "Which herd stands on which paddock or pen",
+      },
+    ],
+  },
+  {
+    label: "Costs",
+    items: [
+      {
+        view: "costs",
+        label: "Cost per Animal",
+        icon: Coins,
+        hint: "Feed, medicine, labour and fuel per animal per day",
+      },
+      {
+        view: "labour",
+        label: "Daily Labour",
+        icon: HardHat,
+        hint: "Who worked on the farm today, at what rate",
       },
     ],
   },
@@ -134,13 +167,19 @@ const NAV: NavSection[] = [
     label: "Feeding",
     items: [
       {
-        ...ev("feeding", "Mix and issue a herd's ration"),
+        ...ev("feeding", "Mix and issue the day's feed — one herd, or every herd at once"),
+      },
+      {
+        view: "ration-editor",
+        label: "Ration Editor",
+        icon: FlaskConical,
+        hint: "Design what a herd eats, or a concentrate, with its nutrition in view",
       },
       {
         view: "concentrate",
         label: "Concentrate",
         icon: Wheat,
-        hint: "What to mix, and what it would take",
+        hint: "Mix a concentrate batch for the store",
       },
       {
         view: "stock",
@@ -158,13 +197,7 @@ const NAV: NavSection[] = [
         view: "rations",
         label: "Rations",
         icon: ClipboardPen,
-        hint: "Which recipe each herd was fed, and the milk beside it",
-      },
-      {
-        view: "ration-editor",
-        label: "Ration Editor",
-        icon: ClipboardPen,
-        hint: "Change what a herd is fed — it becomes the next mix",
+        hint: "Which recipe each herd was actually fed, day by day, and the milk beside it",
       },
       {
         view: "procurement",
@@ -248,6 +281,21 @@ const NAV: NavSection[] = [
   },
 ];
 
+/**
+ * The sections and entries this user is shown on this farm.
+ *
+ * The Concentrate window only where some herd eats a pre-made concentrate
+ * (lib/roles: concentratesInUse); a nutritionist-only user is shown the feed
+ * screens alone. The same rule guards the route in App, so a hidden entry is
+ * also an unreachable one. Empty sections are dropped.
+ */
+export function visibleNav(open: (view: View) => boolean = (v) => viewOpen(v)): NavSection[] {
+  return NAV.map((section) => ({
+    ...section,
+    items: section.items.filter((item) => open(item.view)),
+  })).filter((section) => section.items.length > 0);
+}
+
 /** Which views this slice actually implements. The rest render a placeholder. */
 export const BUILT_VIEWS: ReadonlySet<View> = new Set<View>([
   "dashboard",
@@ -267,6 +315,8 @@ export const BUILT_VIEWS: ReadonlySet<View> = new Set<View>([
   "check-up",
   "health-case",
   "weight",
+  "paddocks",
+  "shoats",
   "husbandry",
   "movement",
   "calving",
@@ -289,6 +339,8 @@ export const BUILT_VIEWS: ReadonlySet<View> = new Set<View>([
   "insurance",
   "performance",
   "forecast",
+  "costs",
+  "labour",
 ]);
 
 export function AppSidebar({
@@ -403,13 +455,10 @@ export function AppSidebar({
               "group-data-[collapsible=icon]:p-[0.8rem]",
             )}
           >
-            {/* A user limited to some screens (Livestock Quality only) is shown
-                them alone; a section left with nothing is not shown at all. */}
-            {NAV.map((section) => ({
-              ...section,
-              items: section.items.filter((item) => viewOpen(item.view)),
-            }))
-              .filter((section) => section.items.length > 0)
+            {/* Only the screens this user may open on this farm: a user limited to
+                some screens (Livestock Quality, Livestock Nutritionist) is shown them
+                alone; a section left with nothing is not shown at all. */}
+            {visibleNav()
               .map((section) => (
               <SidebarGroup key={section.label}>
                 <SidebarGroupLabel>{section.label}</SidebarGroupLabel>

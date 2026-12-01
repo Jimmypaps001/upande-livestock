@@ -227,3 +227,35 @@ upande_livestock.patches.ensure_livestock_accountant_role
 # Insurance claims, ONE flow: the Livestock Accountant reads the cases; last week's losses become Claim cases.
 upande_livestock.patches.accountant_reads_claim_cases
 upande_livestock.patches.migrate_losses_to_claims
+
+# ---- mutara-beef (step 2), appended after every Kaitet patch. Dropped from beef: remove_milking,
+# rename_metabolic_death_cause and retire_bull_cull (they delete dairy).
+
+# Pre-manufacture Concentrate: on wherever it was never set, so today's two-stage
+# feeding is unchanged until a manager turns it off.
+upande_livestock.patches.default_premanufacture_concentrate
+
+# Livestock Nutritionist (Kaitet's Quality role, used for feed at Mutara): keeps the
+# feed library and designs rations; BOM read/create, Item and Work Order read, no stock.
+upande_livestock.patches.ensure_livestock_nutritionist_role
+
+# Labour day rates (Costs tab): KES 400 for every category, from the farm's Labour Cost
+# sheet, written only where no rate is stored. FARM-TYPE: skipped on a dairy site.
+upande_livestock.patches.seed_labour_day_rates
+
+# Feed by Head Count: on wherever it was never set, so every farm keeps feeding
+# head count x per head until a manager turns it off to type group totals.
+upande_livestock.patches.default_feed_by_head_count
+
+# Birth window (270–295 days after service) and the switch that lets a back-recorded
+# service carry its pregnancy diagnosis (on), written only where nothing is stored.
+upande_livestock.patches.seed_birth_window
+
+# Animal.eid, the electronic ear tag the Gallagher scale reads, copied from a tag number
+# that is one (Mutara migrated its RFIDs as tag numbers). Nothing overwritten.
+upande_livestock.patches.backfill_animal_eid
+
+# FARM-TYPE: where nothing is stored, a dairy site gets calf separation 0 and service A.I.
+# and birth window off (the new code defaults); any other site 210, Natural and the window
+# enforced (what Mutara ran on).
+upande_livestock.patches.settle_beef_settings_by_farm_type

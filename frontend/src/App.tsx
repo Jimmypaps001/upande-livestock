@@ -94,6 +94,7 @@ const Culling = page(() =>
 const Procurement = page(() =>
   import("@/pages/Procurement").then((m) => ({ default: m.Procurement })),
 );
+const Shoats = page(() => import("@/pages/Shoats").then((m) => ({ default: m.Shoats })));
 const Herds = page(() => import("@/pages/Herds").then((m) => ({ default: m.Herds })));
 const FeedQuality = page(() =>
   import("@/pages/FeedQuality").then((m) => ({ default: m.FeedQuality })),
@@ -121,6 +122,7 @@ const Performance = page(() =>
 const Forecast = page(() =>
   import("@/pages/Forecast").then((m) => ({ default: m.Forecast })),
 );
+const Paddocks = page(() => import("@/pages/Paddocks").then((m) => ({ default: m.Paddocks })));
 const Husbandry = page(() => import("@/pages/Husbandry").then((m) => ({ default: m.Husbandry })));
 const Movement = page(() => import("@/pages/Movement").then((m) => ({ default: m.Movement })));
 const RationEditor = page(() =>
@@ -136,6 +138,8 @@ const Reports = page(() => import("@/pages/Insights").then((m) => ({ default: m.
 const Vets = page(() => import("@/pages/Vets").then((m) => ({ default: m.Vets })));
 const Sires = page(() => import("@/pages/Sires").then((m) => ({ default: m.Sires })));
 const Insurance = page(() => import("@/pages/Insurance").then((m) => ({ default: m.Insurance })));
+const Costs = page(() => import("@/pages/Costs").then((m) => ({ default: m.Costs })));
+const Labour = page(() => import("@/pages/Labour").then((m) => ({ default: m.Labour })));
 const HealthDashboard = page(() =>
   import("@/pages/HealthDashboard").then((m) => ({ default: m.HealthDashboard })),
 );
@@ -144,6 +148,7 @@ const TITLES: Record<View, string> = {
   dashboard: "Dashboard",
   animals: "Animals",
   herds: "Herds",
+  shoats: "Shoats",
   events: "Events",
   health: "Health",
   production: "Production",
@@ -168,6 +173,7 @@ const TITLES: Record<View, string> = {
   weight: "Weight",
   performance: "Bull Performance",
   forecast: "Production Forecast",
+  paddocks: "Paddock Map",
   "check-up": "Check Up",
   treatment: "Treatment",
   "health-case": "Health Files",
@@ -180,6 +186,8 @@ const TITLES: Record<View, string> = {
   vets: "Vets",
   sires: "Sires",
   insurance: "Insurance",
+  costs: "Cost per Animal",
+  labour: "Daily Labour",
 };
 
 /** The surfaces this frontend implements. Everything else renders a
@@ -200,6 +208,7 @@ const PAGES: Partial<Record<View, React.ComponentType>> = {
   approvals: Approvals,
   procurement: Procurement,
   herds: Herds,
+  shoats: Shoats,
   service: Service,
   diagnosis: Diagnosis,
   abortion: Abortion,
@@ -210,6 +219,7 @@ const PAGES: Partial<Record<View, React.ComponentType>> = {
   weight: Weight,
   performance: Performance,
   forecast: Forecast,
+  paddocks: Paddocks,
   husbandry: Husbandry,
   movement: Movement,
   calving: Calving,
@@ -224,6 +234,8 @@ const PAGES: Partial<Record<View, React.ComponentType>> = {
   vets: Vets,
   sires: Sires,
   insurance: Insurance,
+  costs: Costs,
+  labour: Labour,
 };
 
 export function App() {

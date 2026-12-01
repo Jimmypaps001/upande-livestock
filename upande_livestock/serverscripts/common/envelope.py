@@ -87,6 +87,13 @@ LIVESTOCK_ROLES = (
 # that tuple means "may see animals and events", which this role may not.
 QUALITY_ROLE = "Livestock Quality"
 
+# The nutritionist: keeps the feed library's nutrient figures and balances the
+# herds' rations and concentrates. Saves recipes; moves no stock (not in
+# STOCK_ROLES), so mixing and issuing stay with Stores and the Manager. Kept
+# out of LIVESTOCK_ROLES on purpose, like the lab role above: that tuple means
+# "may see animals and events", which this role does not need.
+NUTRITIONIST_ROLE = "Livestock Nutritionist"
+
 
 def livestock_roles(user=None):
 	"""The livestock roles `user` (default: the session user) holds, farm roles first.
@@ -95,9 +102,7 @@ def livestock_roles(user=None):
 	every ERPNext role the person carries.
 	"""
 	held = set(frappe.get_roles(user or frappe.session.user))
-	return [r for r in (*LIVESTOCK_ROLES, QUALITY_ROLE) if r in held]
-
-
+	return [r for r in (*LIVESTOCK_ROLES, QUALITY_ROLE, NUTRITIONIST_ROLE) if r in held]
 def guard_read_or_livestock(doctype: str) -> None:
 	"""Raise unless the user can read `doctype` or holds any livestock role.
 
@@ -181,6 +186,11 @@ def run(fn, log_title: str) -> dict:
 		drafts = drafts_made()
 		if drafts and isinstance(out, dict) and not out.get("error"):
 			out["stock_drafts"] = drafts
+		from upande_livestock.serverscripts.common.warnings import made as warnings_noted
+
+		notes = warnings_noted()
+		if notes and isinstance(out, dict) and not out.get("error"):
+			out["warnings"] = [*out.get("warnings", []), *[n for n in notes if n not in out.get("warnings", [])]]
 		return out
 	except frappe.PermissionError as e:
 		out = {"error": str(e) or _("Not permitted.")}
@@ -189,6 +199,16 @@ def run(fn, log_title: str) -> dict:
 			# role and neither queue the item nor retry it.
 			out["code"] = "not_employee"
 		return out
+	except frappe.ValidationError as e:
+		frappe.db.rollback()
+		code = getattr(type(e), "code", None)
+		if not isinstance(code, str):
+			frappe.log_error(title=log_title)
+			return {"error": str(e) or _("Operation failed.")}
+		# A refusal that names what to do instead (birth_window.BirthNeedsService):
+		# the client gets a stable code and the facts to act on, and nothing is
+		# logged — being refused is an answer, not a fault.
+		return {"error": str(e), "code": code, **(getattr(e, "details", None) or {})}
 	except Exception as e:
 		frappe.db.rollback()
 		frappe.log_error(title=log_title)
