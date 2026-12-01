@@ -259,3 +259,4 @@ upande_livestock.patches.backfill_animal_eid
 # and birth window off (the new code defaults); any other site 210, Natural and the window
 # enforced (what Mutara ran on).
 upande_livestock.patches.settle_beef_settings_by_farm_type
+upande_livestock.patches.store_feed_day_carry_over
