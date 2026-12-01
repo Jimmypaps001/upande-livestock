@@ -43,6 +43,8 @@ def _scalar_fieldnames():
 		if df.fieldtype not in LAYOUT and df.fieldtype not in TABLES and df.fieldtype not in DISPLAY
 		# The Daily Report tab has its own card and endpoints (settings/daily_report.py).
 		and not df.fieldname.startswith("daily_report_")
+		# FARM-TYPE: the other farm type's fields are not laid out (common/farm_modules).
+		and setting_shown(df.fieldname)
 	}
 
 

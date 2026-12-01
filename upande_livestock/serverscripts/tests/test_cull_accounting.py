@@ -46,16 +46,16 @@ class TestWhichPostingEachFlowReaches(IntegrationTestCase):
 	def setUp(self):
 		_tidy(ANIMAL)
 		_make_cow(ANIMAL, herd=cow_herd())
-		# She is on the books, as every Kaitet cow is; on a beef site an
-		# uncapitalised animal leaves with no write-off at all.
-		frappe.db.set_value("Animal", ANIMAL, "asset_link", "ZZ-ASSET")
 		self.addCleanup(_tidy, ANIMAL)
 		self.sold = mock.MagicMock(return_value={})
 		self.scrapped = mock.MagicMock(return_value={})
 
 	def _post(self, case):
+		# FARM-TYPE: the dairy rule is under test (every cow is an Asset, so one that
+		# is not still reaches the write-off); a beef site skips an uncapitalised one.
 		with mock.patch(f"{TARGET}._sell_livestock_asset", self.sold), \
-		     mock.patch(f"{TARGET}._scrap_livestock_asset", self.scrapped):
+		     mock.patch(f"{TARGET}._scrap_livestock_asset", self.scrapped), \
+		     mock.patch(f"{TARGET}.is_dairy_site", return_value=True):
 			got = post_cull({"case": case, "operator": _employee()})
 		self.assertTrue(got.get("ok"), got.get("error"))
 		return got

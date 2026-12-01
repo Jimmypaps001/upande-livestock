@@ -77,12 +77,9 @@ def create_check_up(payload):
 		doc.follow_up_date = d.get("follow_up_date") or None
 		# Anything given at the check. LivestockDiagnosis.post_drug_issue posts these
 		# out of the drug store on submit, and blocks the check if it cannot.
-		# Built once: the guard below and the rows share a definition of what
-		# counts as issuing a drug, and two calls could only drift apart.
-		drugs = _clean_drug_rows(
-			d.get("items") or d.get("drugs"), d.get("source_warehouse") or event_items.default_store("Check Up"),
-			"Check Up",
-		)
+		# The guard below asks only whether a line names an item; the lines are
+		# resolved to a store after it.
+		raw = [r for r in (d.get("items") or d.get("drugs") or []) if isinstance(r, dict) and r.get("item_code")]
 
 		# Treating a cow is issuing stock to her, and that belongs in a file.
 		# `treat_animal` has always refused this; a check up quietly did not, and
@@ -94,11 +91,18 @@ def create_check_up(payload):
 		# Without this a vet who escalated AND gave a drug was told to go and do
 		# the thing they were already doing, and `run()` rolled the whole check
 		# up back — so nothing was recorded at all.
-		if drugs and d.get("action_taken") != ESCALATED and not open_case_for(d["animal"]):
+		# Asked before the drug rows are resolved to a store: a cow with no file is
+		# told so first, whatever else is missing from the line.
+		if raw and d.get("action_taken") != ESCALATED and not open_case_for(d["animal"]):
 			frappe.throw(
 				_("{0} has no open file. Say what is wrong with her and a new one will be "
 				  "opened for this treatment.").format(d["animal"])
 			)
+
+		drugs = _clean_drug_rows(
+			d.get("items") or d.get("drugs"), d.get("source_warehouse") or event_items.default_store("Check Up"),
+			"Check Up",
+		)
 
 		for drug in drugs:
 			doc.append("drug_issues", drug)
