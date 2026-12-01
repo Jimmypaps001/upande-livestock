@@ -81,6 +81,11 @@ class TestFeedActuals(IntegrationTestCase):
 		self.employee = frappe.db.get_value("Employee", {"status": "Active"}, "name")
 		self.addCleanup(self._clean)
 		self.events = []
+		# These are about the recipe and one day's amendment, so the day starts
+		# from the recipe: carrying an earlier day forward is test_feed_day_carry.
+		carry = patch.object(FA, "_carried_from", return_value=None)
+		carry.start()
+		self.addCleanup(carry.stop)
 
 	def _clean(self):
 		for ev in self.events:
@@ -334,32 +339,6 @@ class TestFeedActuals(IntegrationTestCase):
 		with self.assertRaises(frappe.ValidationError):
 			FA.reset_day(self.herd, today())
 		self.assertTrue(FA._record_name(self.herd, today()))
-
-	def test_an_amendment_belongs_to_its_day_and_the_next_day_loads_the_recipe(self):
-		past = add_days(today(), -1)
-		if FA._is_mixed(self.herd, past) or FA._record_name(self.herd, past):
-			self.skipTest("yesterday is already fed")
-		self.addCleanup(
-			lambda: frappe.db.exists(FA.DOCTYPE, {"herd": self.herd, "date": past})
-			and frappe.delete_doc(FA.DOCTYPE, FA._record_name(self.herd, past), force=True, ignore_permissions=True)
-		)
-		bom_name = frappe.db.get_value("Herds", self.herd, "bom")
-		before = [(r.item_code, r.qty) for r in frappe.get_doc("BOM", bom_name).items]
-		comps = self._day(past)["components"]
-		FA.amend_day(self.herd, past, [{"item_code": comps[0]["item_code"], "actual_kg": 0}])
-		FA.amend_day(self.herd, past, [{"item_code": c["item_code"], "actual_kg": c["planned_kg"] * 2} for c in comps[1:]])
-		self.assertTrue(FA.herd_day(self.herd, past)["amended"])
-		# the following day loads the recipe's plan: actual = plan, nothing removed
-		nxt = FA.herd_day(self.herd, today())
-		self.assertFalse(nxt["amended"])
-		self.assertIsNone(nxt["record"])
-		for line, c in zip(FA._plan(self.herd)[2], nxt["components"]):
-			self.assertEqual(c["item_code"], line["item_code"])
-			self.assertEqual(c["actual_kg"], line["planned"])
-			self.assertEqual(c["planned_kg"], line["planned"])
-			self.assertFalse(c["removed"])
-		self.assertEqual(before, [(r.item_code, r.qty) for r in frappe.get_doc("BOM", bom_name).items])
-		self.assertEqual(frappe.db.get_value("Herds", self.herd, "bom"), bom_name)
 
 	# -- a day does not stay stuck ----------------------------------------
 

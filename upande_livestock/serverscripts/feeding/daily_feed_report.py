@@ -34,7 +34,7 @@ def appetite_flag(variance_kg):
 
 def _fed_day(herd, day):
 	"""The herd's day with its true actual, or None when the herd was not fed."""
-	info = feed_actuals.herd_day(herd, day)
+	info = feed_actuals.herd_day(herd, day, carry=False)
 	if info["status"] in ("Manufactured", "Waiting for stock"):
 		return info
 	bom_item = frappe.db.get_value("BOM", info["bom"], "item") if info["bom"] else None

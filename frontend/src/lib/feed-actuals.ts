@@ -15,7 +15,17 @@ export type DayComponent = {
   actual_per_head: number;
   /** Left out of the day: planned, but fed none (actual 0). Not manufactured. */
   removed: boolean;
+  /** The store the line is issued from (the day's transfer once mixed). The
+   *  three cost fields come only when `FeedDayProgram.costs` is true. */
+  warehouse?: string | null;
+  /** Money per recipe unit, from that store's valuation; null when unknown. */
+  unit_rate?: number | null;
+  /** actual × unit_rate; null when the rate is unknown. */
+  cost?: number | null;
 };
+
+/** The earlier day a herd's actuals were carried from. */
+export type CarriedFrom = { record: string; date: string; head_count: number };
 
 export type HerdDay = {
   herd: string;
@@ -34,6 +44,11 @@ export type HerdDay = {
   components: DayComponent[];
   draft_entries: string[];
   remarks: string | null;
+  /** A day with no record of its own starts from the herd's last recorded day. */
+  carried_from?: CarriedFrom | null;
+  total_cost?: number;
+  /** Lines fed with no known rate (left out of total_cost). */
+  unpriced?: number;
   pending?: boolean;
   waiting_for?: string | null;
 };
@@ -43,6 +58,10 @@ export type FeedDayProgram = {
   herds: HerdDay[];
   skipped: Array<{ herd: string; reason: string }>;
   setup: string[];
+  /** Whether the store costs were sent (a user who can read Item). */
+  costs?: boolean;
+  total_cost?: number;
+  currency?: string;
 };
 
 export type AnimalIntake = {
@@ -176,3 +195,25 @@ export const APPETITE_LABEL: Record<Appetite, string> = {
   above: "Above plan",
   on_plan: "On plan",
 };
+
+/** Money in the company currency, to the cent: "KES 1,234.50". A missing figure is a dash. */
+export function moneyText(n: number | null | undefined, currency?: string): string {
+  if (n === null || n === undefined || !Number.isFinite(Number(n))) return "—";
+  const v = Number(n).toLocaleString("en-US", { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+  return currency ? `${currency} ${v}` : v;
+}
+
+const MONTHS = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
+
+/** "Same as 30 Nov 2026", plus the head counts when the herd changed size since. */
+export function carriedNote(day: Pick<HerdDay, "carried_from" | "head_count">): string | null {
+  const from = day.carried_from;
+  if (!from) return null;
+  const [y, m, d] = from.date.split("-").map(Number);
+  const when = y && m && d ? `${d} ${MONTHS[m - 1]} ${y}` : from.date;
+  const scaled =
+    from.head_count && from.head_count !== day.head_count
+      ? ` (per animal: ${from.head_count} head then, ${day.head_count} now)`
+      : "";
+  return `Same as ${when}${scaled}`;
+}
