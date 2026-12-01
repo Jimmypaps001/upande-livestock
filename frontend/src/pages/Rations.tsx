@@ -262,7 +262,8 @@ export function Rations() {
 
   return (
     <Page>
-      <PageHeading eyebrow="Upande Livestock · Feeding" title="Ration History">
+      {/* FARM-TYPE: the dairy (Kaitet) calls this page "Rations"; a beef farm, "Ration History". */}
+      <PageHeading eyebrow="Upande Livestock · Feeding" title={can.module("beef") ? "Ration History" : "Rations"}>
         Every recipe a herd was actually fed, the day it went out and how much was mixed —
         read from the mix run itself, so a recipe changed today does not rewrite what was
         fed in April. The milk recorded nearby is shown next to it, in whichever window you

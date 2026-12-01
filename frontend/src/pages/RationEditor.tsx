@@ -18,6 +18,7 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Picker } from "@/components/ui/picker";
 import { useToast } from "@/components/Toast";
+import { can } from "@/lib/can";
 import { concentrates, setConcentrate, type Concentrate } from "@/lib/feeding";
 import { isError } from "@/lib/frappe";
 import {
@@ -472,7 +473,8 @@ export function RationEditor() {
 
   return (
     <Page>
-      <PageHeading eyebrow="Upande Livestock · Feeding" title="Ration Editor">
+      {/* FARM-TYPE: the dairy (Kaitet) heads the editor "Rations"; a beef farm, "Ration Editor". */}
+      <PageHeading eyebrow="Upande Livestock · Feeding" title={can.module("beef") ? "Ration Editor" : "Rations"}>
         What each herd eats, per head, per day
         {inUse ? " — and what goes into each concentrate the farm mixes" : ""}. Pick a herd
         {inUse ? " or a concentrate" : ""}, change the recipe with its nutrition in view, and save

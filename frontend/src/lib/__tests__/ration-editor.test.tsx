@@ -168,6 +168,13 @@ describe("the Ration Editor, herd by herd", () => {
     expect(screen.getByRole("heading", { name: "Ration Editor" })).toBeTruthy();
   });
 
+  it("is headed Rations on a dairy farm, as Kaitet's page was (FARM-TYPE)", async () => {
+    window.LIVESTOCK = { bootstrap: { premanufacture_concentrate: true, can: { beef: false, dairy: true } } } as never;
+    draw();
+    expect(await screen.findByText("40.65 kg × 69 head")).toBeTruthy();
+    expect(screen.getByRole("heading", { name: "Rations" })).toBeTruthy();
+  });
+
   it("shows the feed library with a no-data badge for an undescribed feed", async () => {
     draw();
     await screen.findByText("Maize Germ");

@@ -130,14 +130,16 @@ export function Herds() {
         />}
       </div>
 
-      <EditHerd
+      {/* FARM-TYPE: herd classes and weight bands are the beef farm's (fattening herds
+          moved up by weight); a dairy farm's Herds page never had them. */}
+      {can.module("beef") && <EditHerd
         bands={bands}
         loading={loading}
         onDone={(m) => {
           toast(m);
           void load();
         }}
-      />
+      />}
 
       <ConcentrateByHerd
         herds={modes}
@@ -149,14 +151,14 @@ export function Herds() {
         }}
       />
 
-      <BandLadderEditor
+      {can.module("beef") && <BandLadderEditor
         bands={bands}
         loading={loading}
         onDone={(m) => {
           toast(m);
           void load();
         }}
-      />
+      />}
     </Page>
   );
 }
