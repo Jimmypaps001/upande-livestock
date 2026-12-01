@@ -36,6 +36,15 @@ IGNORE_TEST_RECORD_DEPENDENCIES = [
 ]
 
 
+def _restore_singles(rows):
+	frappe.db.sql("delete from `tabSingles` where doctype='Livestock Settings'")
+	for field, value in rows:
+		frappe.db.sql(
+			"insert into `tabSingles` (doctype, field, value) values ('Livestock Settings', %s, %s)",
+			(field, value))
+	frappe.clear_document_cache("Livestock Settings", "Livestock Settings")
+
+
 class TestLivestockSettings(ResetsLivestockTimings, IntegrationTestCase):
 	def setUp(self):
 		# super().setUp() registers the final timing reset first (see
@@ -47,6 +56,12 @@ class TestLivestockSettings(ResetsLivestockTimings, IntegrationTestCase):
 		# TestTimingsAreEnforcedServerSide used to rely on TestLivestockTimings
 		# doing.
 		super().setUp()
+		# doc.save() below writes every field it holds, so a Float/Int the farm never
+		# set (the milk-quality limits, the appreciation hour) is stored as 0 and
+		# survives the next commit. Put the settings' rows back exactly as found.
+		rows = frappe.db.sql(
+			"select field, value from `tabSingles` where doctype='Livestock Settings'", as_list=True)
+		self.addCleanup(_restore_singles, rows)
 		# Every timing field must already hold a real value before these tests
 		# start touching individual ones. Without this, an untouched field is
 		# still None going into doc.save(), and base_document's None -> 0 Int

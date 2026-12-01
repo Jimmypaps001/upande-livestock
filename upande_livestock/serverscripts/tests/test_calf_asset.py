@@ -175,6 +175,8 @@ class TestBirthEndpointAssets(CalfAssetCase):
 		calving.custom_calving_outcome = "Live Birth"
 		calving.insert(ignore_permissions=True)
 		calving.submit()
+		# Count against what is there: an earlier run that committed may have left its twins' assets.
+		twins_before = frappe.db.count("Asset", {"asset_name": ["like", "ZZ ASSET TWIN%"]})
 		res = record_calf_births({"calving": calving.name, "calves": [
 			{"tag": "ZZ ASSET TWIN 1", "sex": "Female"},
 			{"tag": "ZZ ASSET TWIN 2", "sex": "Male"},
@@ -190,7 +192,7 @@ class TestBirthEndpointAssets(CalfAssetCase):
 		self.assertTrue(all(links))
 		self.assertEqual(len(set(links)), 2)
 		self.assertEqual(frappe.db.count("Asset", {"name": ["in", links], "docstatus": 1}), 2)
-		self.assertEqual(frappe.db.count("Asset", {"asset_name": ["like", "ZZ ASSET TWIN%"]}), 2)
+		self.assertEqual(frappe.db.count("Asset", {"asset_name": ["like", "ZZ ASSET TWIN%"]}), twins_before + 2)
 
 
 class TestExistingCalfLink(CalfAssetCase):

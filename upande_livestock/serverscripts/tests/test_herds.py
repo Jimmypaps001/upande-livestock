@@ -85,8 +85,9 @@ class TestUpdateASubmittedHerd(IntegrationTestCase):
 	def test_a_livestock_manager_may_edit_a_submitted_herd(self):
 		name = self._created("ZZ Sub M")
 		user = "zz.herd.manager@example.com"
-		frappe.get_doc({"doctype": "User", "email": user, "first_name": "ZZ", "send_welcome_email": 0,
-		                "roles": [{"role": "Livestock Manager"}]}).insert(ignore_permissions=True)
+		if not frappe.db.exists("User", user):  # an earlier run that committed may have left it
+			frappe.get_doc({"doctype": "User", "email": user, "first_name": "ZZ", "send_welcome_email": 0,
+			                "roles": [{"role": "Livestock Manager"}]}).insert(ignore_permissions=True)
 		self.addCleanup(frappe.set_user, "Administrator")
 		frappe.set_user(user)
 		out = update_herd(name, max_weight_kg=260)
@@ -104,8 +105,9 @@ class TestUpdateASubmittedHerd(IntegrationTestCase):
 		from upande_livestock.serverscripts.herds.create_herd import create_herd
 
 		user = "zz.herd.creator@example.com"
-		frappe.get_doc({"doctype": "User", "email": user, "first_name": "ZZ", "send_welcome_email": 0,
-		                "roles": [{"role": "Livestock Manager"}]}).insert(ignore_permissions=True)
+		if not frappe.db.exists("User", user):  # an earlier run that committed may have left it
+			frappe.get_doc({"doctype": "User", "email": user, "first_name": "ZZ", "send_welcome_email": 0,
+			                "roles": [{"role": "Livestock Manager"}]}).insert(ignore_permissions=True)
 		self.addCleanup(frappe.set_user, "Administrator")
 		suffix = frappe.generate_hash(length=6)
 		self.addCleanup(self._forget_herds, f"ZZ Mgr %{suffix}")
