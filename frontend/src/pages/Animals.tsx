@@ -5,6 +5,7 @@ import { AnimalFinances, AnimalMilkChart } from "@/components/animals/AnimalFina
 import { can } from "@/lib/can";
 import { CompareDialog } from "@/components/animals/CompareDialog";
 import { PhotoGallery } from "@/components/animals/PhotoGallery";
+import { PhotoStrip } from "@/components/animals/PhotoStrip";
 import { AnimalPortrait, AnimalPortraitSkeleton } from "@/components/animals/AnimalPortrait";
 import { AnimalSearch } from "@/components/animals/AnimalSearch";
 import { CycleRing, CycleRingSkeleton } from "@/components/animals/CycleRing";
@@ -386,7 +387,13 @@ export function Animals() {
                 ) : (
                   <AnimalPortraitSkeleton />
                 )}
-                <PhotoGallery animal={selected.id} profileUrl={profile?.photo} onProfileChanged={() => reloadProfile(selected.id)} />
+                {/* FARM-TYPE: the dairy's photo gallery (many photos, pick the profile one); a beef
+                    farm keeps its strip with one "New profile photo" upload. */}
+                {showDairy ? (
+                  <PhotoGallery animal={selected.id} profileUrl={profile?.photo} onProfileChanged={() => reloadProfile(selected.id)} />
+                ) : (
+                  profile && <PhotoStrip key={profile.id} animal={profile.id} upload={{ context: "profile", label: "New profile photo" }} />
+                )}
                 {profile && <FamilyCard key={profile.id} animal={profile.id} onOpen={(id) => setSelected((cur) => herd.find((h) => h.id === id) ?? cur)} />}
                 {profile && <CullTrailCard key={`cull-${profile.id}`} animal={profile.id} />}
                 {!bull && <Card>
