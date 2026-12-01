@@ -60,7 +60,14 @@ class TestEventUndo(IntegrationTestCase):
 		self.assertEqual(str(cow_state(self.cow.name).last_service_date), str(first.service_date))
 
 	def test_cancelling_a_diagnosis_reopens_the_service(self):
-		svc = self._service()
+		# Served five weeks ago, checked today. Kaitet replays a day's events with the
+		# check before the service (a check on the day she is re-served belongs to
+		# the earlier service), so a same-day service and check does not read Pregnant.
+		frappe.db.set_single_value("Livestock Settings", "custom_backdating_open", 1)
+		got = create_service_event({"animal": self.cow.name, "operator": self.op, "event_date": ago(35)})
+		frappe.db.set_single_value("Livestock Settings", "custom_backdating_open", 0)
+		self.assertTrue(got.get("ok"), got)
+		svc = frappe.get_doc("Livestock Event", got["name"])
 		dx = create_pregnancy_diagnosis({"animal": self.cow.name, "diagnosis_result": "Confirmed",
 		                                 "operator": self.op, "related_service": svc.name})
 		self.assertEqual(cow_state(self.cow.name).repro_status, "Pregnant")

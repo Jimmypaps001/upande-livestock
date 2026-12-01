@@ -65,6 +65,11 @@ NOT_TIMINGS = (
 	"custom_milk_feeding_pct_of_body_weight",
 	"custom_weaning_start_day",
 	"custom_weaning_complete_day",
+	# Not timings either: the hour of day appreciation runs, and two milk-quality
+	# limits that common/milk_quality_test defaults itself.
+	"appreciation_hour",
+	"custom_quality_aflatoxin_limit_ppt",
+	"custom_quality_resazurin_min_score",
 )
 
 TIMING_DEFAULTS = {

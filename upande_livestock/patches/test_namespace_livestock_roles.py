@@ -106,11 +106,17 @@ class TestNamespaceLivestockRoles(IntegrationTestCase):
 		one stay with management, which is the whole of "disposing of an animal".
 		"""
 		perms = {p.role: p for p in frappe.get_meta("Livestock Disposal").permissions}
-		self.assertEqual(set(perms), {"System Manager", "Livestock Manager", "Livestock Vet"})
+		# The CEO (approves and signs the sale) and the Accountant (reads the case to
+		# raise its insurance claim) joined later, on the same terms as the vet.
+		self.assertLessEqual({"System Manager", "Livestock Manager", "Livestock Vet"}, set(perms))
+		self.assertLessEqual(set(perms), {"System Manager", "Livestock Manager", "Livestock Vet",
+		                                  "Livestock CEO", "Livestock Accountant"})
 		vet = perms["Livestock Vet"]
 		self.assertTrue(vet.read and vet.write)
-		for power in ("create", "submit", "cancel", "delete", "amend"):
-			self.assertFalse(vet.get(power), f"a vet can {power} a disposal")
+		for role in ("Livestock Vet", "Livestock CEO", "Livestock Accountant"):
+			for power in ("create", "submit", "cancel", "delete", "amend"):
+				if role in perms:
+					self.assertFalse(perms[role].get(power), f"{role} can {power} a disposal")
 
 	def test_every_role_can_still_see_the_animal_it_works_on(self):
 		"""Confinement must not go so far that the job becomes impossible."""

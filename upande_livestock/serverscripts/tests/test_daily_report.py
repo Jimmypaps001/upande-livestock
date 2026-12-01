@@ -153,8 +153,8 @@ class TestDailyReport(IntegrationTestCase):
 		kinds = {r.event_type: r.n for r in ctx["activities"]["rows"]}
 		self.assertEqual(kinds.get("Movement"), (kinds_before.get("Movement") or 0) + 1)
 
-		# nothing happened yesterday
-		quiet = dr.build_context(add_days(today(), -30))
+		# nothing happens on a day that has not come (a past day may hold the farm's own records)
+		quiet = dr.build_context(add_days(today(), 1))
 		self.assertEqual(quiet["activities"]["total"], 0)
 
 	def test_gallagher_sessions_listed(self):

@@ -349,8 +349,13 @@ class TestPaidDeliveryAndSigning(_SaleBase):
 	def test_the_print_format_renders_the_form(self):
 		got = ok(generate_delivery_note({"case": self.case, "manager_signature": SIGNATURE}))
 		html = frappe.get_print("Delivery Note", got["delivery_note"], "Disposal Approval Form")
+		# The header names the farm the sale is under (the first Herd asset's company on
+		# this site, not always Westwood Dairies), from print branding.
+		from upande_livestock.serverscripts.common.print_branding import get_print_branding
+
+		farm = get_print_branding(frappe.db.get_value("Delivery Note", got["delivery_note"], "company")).name
 		for text in ("DISPOSAL APPROVAL FORM", "Burn Number", "To be filled by Accountant",
-		             "To be filled by Security", "Westwood Dairies", self.tag, "MPESA-TEST", "data:image/png"):
+		             "To be filled by Security", farm, self.tag, "MPESA-TEST", "data:image/png"):
 			self.assertIn(text, html)
 
 	def test_unsigned_boxes_print_blank_not_a_broken_image(self):
