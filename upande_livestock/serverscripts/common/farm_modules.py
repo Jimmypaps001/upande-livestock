@@ -93,6 +93,18 @@ BEEF_SETTINGS = frozenset({
 })
 
 
+#: Tab and section labels a beef site reads instead: the dairy's layout keeps a few
+#: shared fields under a dairy heading (the herd tables under "Lactation Cycle",
+#: the feed cover days under "Milk Quality"); on a beef site the heading says what
+#: is left under it, in Mutara's own words where it had them.
+BEEF_LABELS = {
+	"sb_lactation": "D · Breeding Herds",
+	"tab_dairy": "Feed Cover & Backdating",
+	"sb_milk_quality": "Feed Cover",
+	"custom_dairy_section": "Feed Stock",
+}
+
+
 def _dairy() -> bool:
 	cached = getattr(frappe.local, "livestock_dairy_site", None)
 	if cached is None:
@@ -125,6 +137,13 @@ def setting_shown(fieldname: str) -> bool:
 	if fieldname in BEEF_SETTINGS:
 		return beef_on()
 	return True
+
+
+def layout_label(fieldname: str, label):
+	"""The label this farm type shows for a tab or section break."""
+	if not dairy_on() and fieldname in BEEF_LABELS:
+		return BEEF_LABELS[fieldname]
+	return label
 
 
 def off_event_types() -> frozenset:

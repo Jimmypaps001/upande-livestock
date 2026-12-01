@@ -115,6 +115,15 @@ class TestFarmModules(IntegrationTestCase):
 				if not dairy:
 					self.assertFalse(names & set(farm_modules.DAIRY_EVENT_TYPES))
 
+	def test_a_beef_farm_reads_no_dairy_heading(self):
+		with farm(False):
+			labels = [t["label"] for t in layout()] + [s["label"] or "" for t in layout() for s in t["sections"]]
+		for word in ("Milk", "Lactation", "Milking", "Steamer", "Dry"):
+			self.assertFalse([l for l in labels if word in l], word)
+		with farm(True):
+			labels = [t["label"] for t in layout()]
+		self.assertIn("Milking & Quality", labels)
+
 	def test_a_beef_farm_offers_no_dairy_role(self):
 		with farm(False):
 			self.assertEqual(farm_modules.off_roles(), frozenset(farm_modules.DAIRY_ROLES))

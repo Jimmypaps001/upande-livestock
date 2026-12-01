@@ -31,7 +31,7 @@ Three things this module exists to get right:
 
 import frappe
 
-from upande_livestock.serverscripts.common.farm_modules import setting_shown
+from upande_livestock.serverscripts.common.farm_modules import layout_label, setting_shown
 from frappe import _
 from frappe.utils import cint, flt
 
@@ -343,10 +343,10 @@ def layout() -> list:
 				continue
 			skipping = False
 		if df.fieldtype == "Tab Break":
-			open_tab(df.label, df.fieldname)
+			open_tab(layout_label(df.fieldname, df.label), df.fieldname)
 			continue
 		if df.fieldtype == "Section Break":
-			open_section(df.label, df.description, df.fieldname)
+			open_section(layout_label(df.fieldname, df.label), df.description, df.fieldname)
 			continue
 		if df.fieldtype in LAYOUT_FIELDTYPES or df.fieldtype in DISPLAY_FIELDTYPES:
 			continue
