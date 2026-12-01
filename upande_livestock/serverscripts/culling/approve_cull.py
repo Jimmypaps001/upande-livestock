@@ -88,6 +88,14 @@ def approve_cull(payload):
 			status = culling.step_after(culling.SALE, culling.AWAITING_APPROVAL)
 		changes["custom_review_status"] = status
 		doc.db_set(changes, update_modified=False)
-		return {"ok": True, "name": name, "status": status, "sales_invoice": changes.get("sales_invoice")}
+		out = {"ok": True, "name": name, "status": status, "sales_invoice": changes.get("sales_invoice")}
+		if status == culling.AWAITING_VALUE:
+			# The CEO is asked for the value at once (email + bell), the last thing this step does.
+			from upande_livestock.serverscripts.common import cull_mail, signing
+
+			subject, body = cull_mail.value_request(doc)
+			asked = signing.request_signature(doc, "custom_value_approved_by", culling.CEO_ROLE, subject, body)
+			out.update({"told": asked["told"], "emailed": asked["emailed"], "mail_warning": asked["warning"]})
+		return out
 
 	return run(go, "livestock approve_cull failed")

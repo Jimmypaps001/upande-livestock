@@ -410,7 +410,7 @@ export function approveCull(caseName: string, terms: {
     payment_terms?: string;
     mode_of_payment?: string;
   } = {}) {
-  return call<{ name: string; status: ReviewStatus }>(APPROVE, {
+  return call<{ name: string; status: ReviewStatus; sales_invoice?: string | null } & Mailed>(APPROVE, {
     payload: { case: caseName, ...terms },
   });
 }
@@ -540,7 +540,7 @@ export const getCullCandidates = (limit?: number) =>
 // The order and the statuses are the server's (common/culling.SALE_CHAIN, docs/culling-flow.md).
 
 export const sendForCeoApproval = (cases: string[]) =>
-  call<{ sent: string[]; status: ReviewStatus; told: string[] }>(SEND_FOR_CEO, { payload: { cases } });
+  call<{ sent: string[]; status: ReviewStatus } & Mailed>(SEND_FOR_CEO, { payload: { cases } });
 
 export const ceoApproveCull = (caseName: string, note?: string) =>
   call<{ name: string; status: ReviewStatus }>(CEO_APPROVE, { payload: { case: caseName, note } });
@@ -549,7 +549,7 @@ export const ceoApproveValue = (caseName: string) =>
   call<{ name: string; status: ReviewStatus; approved_value: number }>(CEO_VALUE, { payload: { case: caseName } });
 
 export const generateDeliveryNote = (caseName: string, managerSignature: string) =>
-  call<{ name: string; status: ReviewStatus; delivery_note: string }>(DELIVERY_NOTE, {
+  call<{ name: string; status: ReviewStatus; delivery_note: string } & Mailed>(DELIVERY_NOTE, {
     payload: { case: caseName, manager_signature: managerSignature },
   });
 
@@ -608,6 +608,23 @@ export interface ApprovalItem {
   has_delivery_note?: boolean;
   trail: TrailStep[];
   stats: KeyStats;
+  /** Who sent it to the CEO, and when (custom_sent_by / custom_sent_on). */
+  proposed_by?: string | null;
+  proposed_on?: string | null;
+  /** Insurance: the sum insured on the case. */
+  sum_insured?: number | null;
+  salvage?: boolean;
+  claim?: ClaimInfo | null;
+  /** The records behind the case that THIS user may open (the server leaves out the rest). */
+  links?: { label: string; url: string }[];
+}
+
+/** What a step that emails somebody says about the email (common/notify_mail): who got it, and why nobody did. */
+export interface Mailed {
+  told?: string[];
+  emailed?: string[];
+  /** Set when the email could not go (no outgoing account, nobody with an email address). */
+  mail_warning?: string | null;
 }
 
 export const getCeoApprovals = () =>

@@ -4,7 +4,8 @@ The sale invoice stays a Draft (Accounts submits it). When a sale creates one,
 the users holding the roles in Livestock Settings "Sale invoice alert roles"
 (default Accounts Manager, Accounts User) get a bell entry and an email with the
 animal, asset, buyer, price and a link. Best-effort: it never blocks or rolls
-back the disposal; the email is queued, not sent inline."""
+back the disposal; the email leaves at once (common/notify_mail), the queue
+retrying it if the send fails."""
 
 import frappe
 from frappe import _
@@ -49,8 +50,10 @@ def notify_sale_invoice(animal, asset, customer, amount, invoice, currency=None)
 			f"<li>{_('Price')}: {escape_html(price)}</li></ul>"
 			f"<p><a href=\"{link}\">{escape_html(invoice)}</a></p>"
 		)
-		frappe.sendmail(recipients=users, subject=subject, message=body,
-		                reference_doctype="Sales Invoice", reference_name=invoice)
+		from upande_livestock.serverscripts.common import notify_mail
+
+		emails = frappe.get_all("User", filters={"name": ["in", users]}, pluck="email")
+		notify_mail.deliver(emails, subject, body, "Sales Invoice", invoice)
 		for u in users:
 			frappe.get_doc({
 				"doctype": "Notification Log", "for_user": u, "type": "Alert",

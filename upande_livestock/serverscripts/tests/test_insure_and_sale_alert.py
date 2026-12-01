@@ -82,7 +82,11 @@ class TestSaleInvoiceAlert(IntegrationTestCase):
 		self.assertNotIn(self.acc, got)
 
 	def test_mail_is_queued_with_the_facts_and_bell_entry_written(self):
-		with mock.patch("frappe.sendmail") as mail:
+		from upande_livestock.serverscripts.common import notify_mail
+
+		with mock.patch.object(notify_mail, "outgoing_ready", return_value=True), \
+				mock.patch.object(notify_mail, "pick_sender", return_value=None), \
+				mock.patch("frappe.sendmail") as mail:
 			users = notify_accounts.notify_sale_invoice("COW 1", "ACC-ASS-1", "Buyer Ltd", 90000, "ACC-SINV-X", "KES")
 		self.assertIn(self.acc, users)
 		kw = mail.call_args.kwargs
@@ -91,9 +95,11 @@ class TestSaleInvoiceAlert(IntegrationTestCase):
 		self.assertTrue(frappe.db.exists("Notification Log", {
 			"for_user": self.acc, "document_type": "Sales Invoice", "document_name": "ACC-SINV-X"}))
 
-	def test_a_failure_never_raises(self):
+	def test_a_mail_failure_never_raises_and_the_bell_still_rings(self):
 		with mock.patch("frappe.sendmail", side_effect=Exception("smtp down")):
-			self.assertEqual(notify_accounts.notify_sale_invoice("C", "A", "B", 1, "X"), [])
+			users = notify_accounts.notify_sale_invoice("C", "A", "B", 1, "X")
+		self.assertIn(self.acc, users)
+		self.assertTrue(frappe.db.exists("Notification Log", {"for_user": self.acc, "document_name": "X"}))
 
 
 class TestRealUpandeAssetCover(IntegrationTestCase):

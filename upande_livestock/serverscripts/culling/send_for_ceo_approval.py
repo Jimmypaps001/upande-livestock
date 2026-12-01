@@ -1,7 +1,7 @@
 # Copyright (c) 2026, Upande and contributors
 # For license information, please see license.txt
 
-"""Send raised sale cases to the Livestock CEO, with one "Culling proposal" email."""
+"""Send raised sale cases to the Livestock CEO, with one "Culling proposal" email, sent at once."""
 
 import frappe
 from frappe import _
@@ -37,13 +37,16 @@ def send_for_ceo_approval(payload):
 			culling.assert_at(doc, {culling.DRAFT}, "sent for approval")
 			docs.append(doc)
 
-		subject, body = cull_mail.proposal(docs)
-		users = signing.request_signature(docs[0], "custom_ceo_approved_by", culling.CEO_ROLE, subject, body)
 		for doc in docs:
 			doc.db_set({
 				"custom_review_status": culling.step_after(doc.custom_cull_flow, culling.DRAFT),
 				"custom_sent_by": frappe.session.user, "custom_sent_on": now_datetime(),
 			}, update_modified=False)
-		return {"ok": True, "sent": [x.name for x in docs], "status": culling.AWAITING_CEO, "told": users}
+		# The email leaves once these moves commit (common/notify_mail); no CEO holding the role
+		# throws here and rolls the moves back.
+		subject, body = cull_mail.proposal(docs)
+		asked = signing.request_signature(docs[0], "custom_ceo_approved_by", culling.CEO_ROLE, subject, body)
+		return {"ok": True, "sent": [x.name for x in docs], "status": culling.AWAITING_CEO,
+		        "told": asked["told"], "emailed": asked["emailed"], "mail_warning": asked["warning"]}
 
 	return run(go, "livestock send_for_ceo_approval failed")

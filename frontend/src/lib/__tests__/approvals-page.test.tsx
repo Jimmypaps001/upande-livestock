@@ -1,11 +1,11 @@
-import { fireEvent, render, screen, waitFor } from "@testing-library/react";
-import { beforeEach, describe, expect, it, vi } from "vitest";
+import { cleanup, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { ToastProvider } from "@/components/Toast";
 import { TooltipProvider } from "@/components/ui/tooltip";
 
 /**
- * The CEO's Approvals page, rendered: the three queues, what a row shows when
- * opened, and the one button each step offers.
+ * The CEO's Approvals page, rendered: the three groups, what a card shows, the
+ * one button each step offers, reject-with-reason, and the empty and loading states.
  */
 
 const stats = (name: string) => ({
@@ -21,9 +21,12 @@ const stats = (name: string) => ({
 const base = {
   animal_name: null, reason: "Low yield", evidence: null, buyer_name: null, sale_price: null, sales_invoice: null,
   invoice: null, delivery_note: null, approved_value: null, trail: [{ label: "Sent for approval", by: "m@x.y", by_name: "Mary", on: "2026-11-27 09:00:00" }],
+  proposed_by: "Mary Wanjiru", proposed_on: "2026-11-27 09:00:00", flow: "Sale",
+  links: [{ label: "Case CASE-1", url: "/app/livestock-disposal/CASE-1" }, { label: "Animal record", url: "/app/animal/NDAMA" }],
 };
 
-const board = {
+let board: { ok: boolean; counts: Record<string, number>; items: unknown[] } = { ok: true, counts: {}, items: [] };
+const full = {
   ok: true,
   counts: { approve_cull: 1, approve_value: 1, sign_form: 1 },
   items: [
@@ -71,67 +74,110 @@ function draw() {
   );
 }
 
-async function open(name: string) {
-  const row = await waitFor(() => screen.getByText(name));
-  fireEvent.click(row);
+function card(name: string) {
+  return screen.getAllByTestId("approval-row").find((c) => within(c).queryByText(name)) as HTMLElement;
 }
 
 describe("the Approvals page", () => {
   beforeEach(() => {
     sent.length = 0;
+    board = full;
   });
+  afterEach(cleanup);
 
-  it("lists the three queues with what waits in each", async () => {
+  it("groups what waits by step, with a count for each", async () => {
     draw();
     await waitFor(() => expect(screen.getByText("NDAMA")).toBeTruthy());
     expect(screen.getByText(/Proposed for culling \(1\)/)).toBeTruthy();
     expect(screen.getByText(/Sale value to approve \(1\)/)).toBeTruthy();
-    expect(screen.getByText(/Sign disposal form \(1\)/)).toBeTruthy();
+    expect(screen.getByText(/Signatures \(1\)/)).toBeTruthy();
+    expect(within(screen.getByTestId("approval-summary")).getAllByRole("link")).toHaveLength(3);
   });
 
-  it("shows photo, key stats, cost against output and the trail when a row is opened", async () => {
+  it("shows photo, tag, reason, proposer and date on the card without opening it", async () => {
     draw();
-    await open("NDAMA");
-    expect(screen.getByAltText("NDAMA")).toBeTruthy();
-    expect(screen.getByText("5.2 yrs")).toBeTruthy();
-    expect(screen.getByText("18 kg/day (herd avg)")).toBeTruthy();
-    expect(screen.getByText(/Daily cost against daily output/)).toBeTruthy();
-    expect(screen.getByText(/Milk income: 280.00 per day/)).toBeTruthy();
-    expect(screen.getByText("Sent for approval")).toBeTruthy();
+    await waitFor(() => expect(screen.getByText("NDAMA")).toBeTruthy());
+    const c = card("NDAMA");
+    expect(within(c).getByAltText("NDAMA")).toBeTruthy();
+    expect(within(c).getByText(/Tag T1/)).toBeTruthy();
+    expect(within(c).getByText("Low yield")).toBeTruthy();
+    expect(within(c).getByTestId("proposed").textContent).toMatch(/Mary Wanjiru · 27 Nov 2026, 09:00/);
+    expect(within(c).getByText("18 kg/day (herd avg)")).toBeTruthy();
+  });
+
+  it("links the records behind the case", async () => {
+    draw();
+    await waitFor(() => expect(screen.getByText("NDAMA")).toBeTruthy());
+    const link = within(card("NDAMA")).getByRole("link", { name: /Animal record/ }) as HTMLAnchorElement;
+    expect(link.getAttribute("href")).toBe("/app/animal/NDAMA");
+  });
+
+  it("opens the cost breakdown and the trail on demand", async () => {
+    draw();
+    await waitFor(() => expect(screen.getByText("NDAMA")).toBeTruthy());
+    const c = card("NDAMA");
+    expect(within(c).queryByText(/Daily cost against daily output/)).toBeNull();
+    fireEvent.click(within(c).getByRole("button", { name: /Cost breakdown and trail/ }));
+    expect(within(c).getByText(/Milk income: 280.00 per day/)).toBeTruthy();
+    expect(within(c).getByText("Sent for approval")).toBeTruthy();
+  });
+
+  it("puts the money on the card for the sale value and the signature", async () => {
+    draw();
+    await waitFor(() => expect(screen.getByText("SITA")).toBeTruthy());
+    expect(within(card("SITA")).getByTestId("approval-value").textContent).toMatch(/Sale value.*80,000.00/);
+    expect(within(card("APIJA")).getByTestId("approval-value").textContent).toMatch(/Sale amount.*90,000.00/);
+    expect(within(card("NDAMA")).queryByTestId("approval-value")).toBeNull();
   });
 
   it("confirms and approves for culling with one button", async () => {
     draw();
-    await open("NDAMA");
-    fireEvent.click(screen.getByRole("button", { name: /Confirm & approve for culling/ }));
+    await waitFor(() => expect(screen.getByText("NDAMA")).toBeTruthy());
+    fireEvent.click(within(card("NDAMA")).getByRole("button", { name: /Confirm & approve for culling/ }));
     await waitFor(() => expect(sent.some((c) => c.method.includes("ceo_approve_cull"))).toBe(true));
     expect((sent.find((c) => c.method.includes("ceo_approve_cull"))!.args.payload as { case: string }).case).toBe("CASE-1");
   });
 
   it("will not reject without a reason", async () => {
     draw();
-    await open("NDAMA");
-    const reject = screen.getByRole("button", { name: "Reject" }) as HTMLButtonElement;
+    await waitFor(() => expect(screen.getByText("NDAMA")).toBeTruthy());
+    const c = card("NDAMA");
+    fireEvent.click(within(c).getByRole("button", { name: /Reject/ }));
+    const reject = within(c).getByRole("button", { name: "Reject" }) as HTMLButtonElement;
     expect(reject.disabled).toBe(true);
-    fireEvent.change(screen.getByLabelText("Reason, if rejecting"), { target: { value: "Keep her" } });
+    fireEvent.change(within(c).getByLabelText("Why are you rejecting it?"), { target: { value: "Keep her" } });
     expect(reject.disabled).toBe(false);
     fireEvent.click(reject);
-    await waitFor(() => expect(sent.some((c) => c.method.includes("reject_cull"))).toBe(true));
+    await waitFor(() => expect(sent.some((x) => x.method.includes("reject_cull"))).toBe(true));
+    expect((sent.find((x) => x.method.includes("reject_cull"))!.args.payload as { reason: string }).reason).toBe("Keep her");
   });
 
   it("approves the sale value on the draft invoice", async () => {
     draw();
-    await open("SITA");
-    fireEvent.click(screen.getByRole("button", { name: "Approve sale value" }));
+    await waitFor(() => expect(screen.getByText("SITA")).toBeTruthy());
+    fireEvent.click(within(card("SITA")).getByRole("button", { name: "Approve sale value" }));
     await waitFor(() => expect(sent.some((c) => c.method.includes("ceo_approve_value"))).toBe(true));
   });
 
-  it("offers 'Sign disposal form' only once a signature is drawn", async () => {
+  it("offers 'Sign disposal form' only once a signature is drawn, and no reject", async () => {
     draw();
-    await open("APIJA");
-    expect(screen.getByText(/invoice SINV-2/)).toBeTruthy();
-    const sign = screen.getByRole("button", { name: "Sign disposal form" }) as HTMLButtonElement;
+    await waitFor(() => expect(screen.getByText("APIJA")).toBeTruthy());
+    const c = card("APIJA");
+    expect(within(c).getByText(/invoice SINV-2/)).toBeTruthy();
+    const sign = within(c).getByRole("button", { name: "Sign disposal form" }) as HTMLButtonElement;
     expect(sign.disabled).toBe(true);
-    expect(screen.queryByRole("button", { name: "Reject" })).toBeNull();
+    expect(within(c).queryByRole("button", { name: /Reject/ })).toBeNull();
+  });
+
+  it("says plainly when nothing is waiting", async () => {
+    board = { ok: true, counts: {}, items: [] };
+    draw();
+    await waitFor(() => expect(screen.getByTestId("approvals-empty")).toBeTruthy());
+    expect(screen.getByText("Nothing is waiting for you")).toBeTruthy();
+  });
+
+  it("shows a loading state before the list arrives", () => {
+    draw();
+    expect(screen.getByTestId("approvals-loading")).toBeTruthy();
   });
 });

@@ -14,7 +14,7 @@ guards follow.
 | Draft | Livestock Manager | `send_for_ceo_approval` (one email, "Culling proposal", listing the cows and key stats) | Awaiting CEO |
 | Awaiting CEO | Livestock CEO | `ceo_approve_cull` (tags the Animal "Approved for culling") | Awaiting Vet |
 | Awaiting Vet | Livestock Vet | `vet_verdict` ("Not fit for sale" -> Rejected) | Awaiting Approval |
-| Awaiting Approval | Livestock Manager | `approve_cull`: buyer is a picked Customer, price settled, a DRAFT Sales Invoice is created | Awaiting CEO Value |
+| Awaiting Approval | Livestock Manager | `approve_cull`: buyer is a picked Customer, price settled, a DRAFT Sales Invoice is created; the CEO is emailed "Sale value to approve" | Awaiting CEO Value |
 | Awaiting CEO Value | Livestock CEO | `ceo_approve_value`: approves the price on the draft ("Approved value"); Accounts is told | Awaiting Payment |
 | Awaiting Payment | Accounts (ERPNext), then Manager | Accounts submits the invoice and records a Payment Entry; the manager signs and calls `generate_delivery_note` once it is Paid | Awaiting CEO Signature |
 | Awaiting CEO Signature | Livestock CEO | `sign_disposal_form`: signs, Delivery Note submitted, then `post_cull.post_case` | Posted |
@@ -27,6 +27,29 @@ keeps the old short route (approve -> Approved -> `post_cull`).
 
 Open sale cases from before this flow are put back at Awaiting CEO by the patch
 `sale_cases_start_at_the_ceo`.
+
+## Emails to the CEO (sent at once)
+
+Three steps ask the Livestock CEO for something, and each sends one email plus a bell entry
+(`signing.request_signature` -> `common/notify_mail.deliver`; wording in `common/cull_mail`):
+
+| Step | Subject | Says |
+|---|---|---|
+| `send_for_ceo_approval` | Culling proposal: NAME (tag) / N animals | who proposed and when; per animal: route, herd, age, lactation/yield, health, cost/output per day, reason (insured: sum insured) |
+| `approve_cull` (sale) | Sale value to approve: NAME — value | animal, herd, reason, buyer, sale value, draft invoice, who agreed it |
+| `generate_delivery_note` / claim decided | Disposal form (record) to sign: NAME | animal, reason, buyer, sale amount, invoice, delivery note (or the claim and amount approved) |
+
+Every email ends with a button to the desk Approvals page (`/livestock_app#/approvals` on the site's own
+host). Recipients: enabled desk users holding **Livestock CEO** with a valid email address; a System
+Manager is not emailed in the CEO's place. No holder at all stops the step (nobody could answer it).
+
+**Immediate, not queued.** The email is queued inside the step's transaction and sent over SMTP the
+moment that transaction commits (`frappe.db.after_commit`), so it leaves within the request, not when
+the scheduler next flushes the queue. Sending after the commit means a mail failure can never undo the
+approval; a failed send stays in the Email Queue (Not Sent) and the scheduler retries it, and the
+failure is in the Error Log. The step's answer carries `emailed` and `mail_warning`; the desk shows the
+warning when no email could go: no outgoing Email Account on the site (Frappe cannot even queue one
+then) or no CEO with an email address. Accounts' "draft invoice to submit" alert goes the same way.
 
 ## Guards (all server side; the desk and phone only hide what a role cannot do)
 

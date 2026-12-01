@@ -159,9 +159,48 @@ class TestTheCeoComesFirst(_SaleBase):
 		from upande_livestock.serverscripts.common import cull_mail
 
 		subject, body = cull_mail.proposal([frappe.get_doc("Livestock Disposal", self.case)])
-		self.assertEqual(subject, "Culling proposal")
+		self.assertTrue(subject.startswith("Culling proposal: "), subject)
+		self.assertIn(self.tag, subject)
 		self.assertIn(self.tag, body)
-		self.assertIn("Approvals", body)
+		self.assertIn("/livestock_app#/approvals", body)
+		self.assertIn(frappe.utils.get_fullname(frappe.session.user), body)  # who proposed her
+
+	def test_the_proposal_email_goes_to_the_ceo_at_once(self):
+		from unittest import mock
+
+		from upande_livestock.serverscripts.common import notify_mail
+
+		with mock.patch.object(notify_mail, "outgoing_ready", return_value=True), mock.patch("frappe.sendmail") as mail:
+			got = ok(send_for_ceo_approval({"case": self.case}))
+		self.assertEqual(self.status(), culling.AWAITING_CEO)
+		self.assertIn(ensure_ceo(), mail.call_args.kwargs["recipients"])
+		self.assertTrue(mail.call_args.kwargs["subject"].startswith("Culling proposal"))
+		self.assertIn(ensure_ceo(), got["emailed"])
+
+	def test_the_proposal_is_queued_with_the_case_or_says_why_not(self):
+		"""The real queue: an Email Queue row for the case, addressed to the CEO; a site with
+		no outgoing account sends the case on and says the email did not go."""
+		from upande_livestock.serverscripts.common import notify_mail
+
+		started = frappe.utils.now_datetime()
+		got = ok(send_for_ceo_approval({"case": self.case}))
+		self.assertEqual(self.status(), culling.AWAITING_CEO)
+		if not notify_mail.outgoing_ready():
+			self.assertIn("No outgoing email account", got["mail_warning"])
+			return
+		rows = frappe.get_all("Email Queue", filters={"reference_doctype": "Livestock Disposal",
+		                                               "reference_name": self.case, "creation": [">=", started]},
+		                      pluck="name")
+
+		def drop():
+			for r in rows:
+				frappe.delete_doc("Email Queue", r, force=True, ignore_permissions=True)
+			frappe.db.commit()
+
+		self.addCleanup(drop)
+		self.assertEqual(len(rows), 1)
+		to = frappe.get_all("Email Queue Recipient", filters={"parent": rows[0]}, pluck="recipient")
+		self.assertIn(ensure_ceo(), to)
 
 	def test_the_vet_cannot_see_her_before_the_ceo_approves(self):
 		ok(send_for_ceo_approval({"case": self.case}))
@@ -209,6 +248,11 @@ class TestTheCeoComesFirst(_SaleBase):
 		self.assertEqual(mine[0]["action"], "approve_cull")
 		self.assertIn("finance", mine[0]["stats"])
 		self.assertIn("breakdown", mine[0]["stats"]["finance"])
+		self.assertTrue(mine[0]["proposed_by"])
+		self.assertTrue(mine[0]["proposed_on"])
+		urls = [x["url"] for x in mine[0]["links"]]
+		self.assertIn(f"/app/livestock-disposal/{self.case}", [u.replace("%20", " ") for u in urls])
+		self.assertTrue(all(u.startswith("/") for u in urls))  # relative: the host the CEO is on
 
 
 class TestTheInvoiceWaitsForTheCeosValue(_SaleBase):
@@ -218,6 +262,9 @@ class TestTheInvoiceWaitsForTheCeosValue(_SaleBase):
 		si = frappe.get_doc("Sales Invoice", self.invoice)
 		self.assertEqual(si.docstatus, 0)
 		self.assertEqual(si.customer, self.buyer_name)
+		self.assertIn(ensure_ceo(), got["told"])
+		self.assertTrue(frappe.db.exists("Notification Log", {
+			"for_user": ensure_ceo(), "document_name": self.case, "subject": ["like", "Sale value to approve%"]}))
 
 	def test_accounts_cannot_submit_the_invoice_before_the_ceo_approves_the_value(self):
 		self.to_value()

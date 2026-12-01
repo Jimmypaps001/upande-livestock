@@ -17,7 +17,8 @@ field; verify -> check the provider's proof) without touching the flow.
 
     request_signature(doc, field, role, subject, message)
         ask the people holding `role` to sign `field` on `doc` (today: an email
-        and a bell entry with a link; a provider would start an envelope here).
+        sent at once and a bell entry with a link; a provider would start an
+        envelope here).
     record_signature(doc, field, signature, user=None)
         store a signature the signer has made, as that user; returns who/when.
     verify(doc, field)
@@ -52,29 +53,35 @@ def record_signature(doc, field: str, signature: str, user: str | None = None) -
 	return {"signed_by": user, "signed_on": now_datetime(), "provider": PROVIDER}
 
 
-def request_signature(doc, field: str, role: str, subject: str, message: str) -> list:
-	"""Tell the holders of `role` that `field` on `doc` waits for their signature.
+def request_signature(doc, field: str, role: str, subject: str, message: str) -> dict:
+	"""Tell the holders of `role` that `field` on `doc` waits for them.
 
-	Returns the users told (the email is queued, not sent inline). Raises when
-	nobody holds the role, because a signature nobody can give is a case that
-	would stall in silence.
+	Each gets a bell entry, and an email that leaves the moment this request's
+	transaction commits (common/notify_mail: no waiting for the queue; a mail
+	failure never undoes the step that asked). Returns
+	{"told": users, "emailed": addresses, "warning": sentence or None}; the
+	warning says why nobody could be emailed now (no holder with an email
+	address, no outgoing email account), for the desk to show.
+
+	Raises when nobody holds the role, because a request nobody can answer is a
+	case that would stall in silence.
 	"""
-	from upande_livestock.serverscripts.disposal.notify_accounts import recipients
+	from upande_livestock.serverscripts.common import notify_mail
 
-	users = recipients([role])
-	if not users:
+	people = notify_mail.holders(role)
+	if not people:
 		frappe.throw(_("No user holds the {0} role, so there is nobody to ask. Give the role to the "
 		               "person who signs, then try again.").format(role))
-	try:
-		frappe.sendmail(recipients=users, subject=subject, message=message,
-		                reference_doctype=doc.doctype, reference_name=doc.name)
-	except Exception:
-		# A site with no outgoing mail account must still be able to sell: the bell entry
-		# below and the Approvals page carry the request.
-		frappe.log_error(title="livestock signature request: email not sent")
+	users = [p["user"] for p in people]
 	for u in users:
 		frappe.get_doc({
 			"doctype": "Notification Log", "for_user": u, "type": "Alert", "subject": subject,
 			"email_content": message, "document_type": doc.doctype, "document_name": doc.name,
 		}).insert(ignore_permissions=True)
-	return users
+	emails = [p["email"] for p in people if p["email"]]
+	if not emails:
+		return {"told": users, "emailed": [], "warning": _(
+			"No {0} has an email address on their user, so no email went. They see it in the bell and on "
+			"the Approvals page; add an email address to their user to have it emailed.").format(role)}
+	sent = notify_mail.deliver(emails, subject, message, doc.doctype, doc.name)
+	return {"told": users, "emailed": sent["to"], "warning": sent["warning"]}

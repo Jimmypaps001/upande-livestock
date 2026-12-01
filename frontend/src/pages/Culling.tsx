@@ -140,13 +140,15 @@ export function Culling() {
 
   async function act(fn: () => Promise<{ error?: string } | Record<string, unknown>>, said: string) {
     setBusy(true);
-    const r = (await fn()) as { error?: string };
+    const r = (await fn()) as { error?: string; mail_warning?: string | null };
     setBusy(false);
     if (isError(r)) {
       toast(r.error, "error");
       return;
     }
     toast(said);
+    // The step stood; the CEO's email did not go (no outgoing account, no address on file).
+    if (r.mail_warning) toast(r.mail_warning, "warn");
     void load();
   }
 
