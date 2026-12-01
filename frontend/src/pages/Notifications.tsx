@@ -140,6 +140,8 @@ export function Notifications() {
   }, [load]);
 
   const onOpen = async (n: LivestockNotification) => {
+    // The backdating digest is about a list, not one animal: open it.
+    if (n.alert_kind === "Records Need Backdating") window.location.hash = "#/animals";
     if (n.read) return;
     setRows((prev) => (prev ?? []).map((r) => (r.name === n.name ? { ...r, read: 1 } : r)));
     setUnread(await markRead({ names: [n.name] }));

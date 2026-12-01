@@ -370,7 +370,7 @@ def check_guards(doc):
 	"""
 	if not doc.event_type or not doc.animal:
 		return
-	if doc.get("custom_is_backdated") and backdate.window_open():
+	if backdate.guards_relaxed(doc):
 		return
 	_check_age(doc)
 	_check_age_window(doc)

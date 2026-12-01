@@ -30,6 +30,7 @@ import { useVetChoice } from "@/lib/vets";
 import type { AnimalChoice, StockChoice } from "@/lib/events";
 import { useBatchPlans } from "@/lib/use-batch-plans";
 import { cn, todayISO } from "@/lib/utils";
+import { useFixFor, withFixChoice } from "@/lib/needs-backdating";
 
 /**
  * The shape every record-an-event screen has.
@@ -139,6 +140,11 @@ export interface RecordEventProps<O> {
   /** Offer the vet picker. For events a vet does: check-ups, pregnancy
    *  diagnosis, drying off. The server applies the same default. */
   withVet?: boolean;
+  /** The Livestock Event type a "needs backdating" link may open this screen
+   *  for (lib/needs-backdating). With `?animal=…&on=…&fix=1` on the hash and
+   *  her row allowing this type, she is picked (added to the list if the
+   *  screen's own list leaves her out) and the date opens back to her move. */
+  backdateType?: string;
 }
 
 export function RecordEvent<O>({
@@ -161,7 +167,9 @@ export function RecordEvent<O>({
   autoItem,
   preset,
   withVet,
+  backdateType,
 }: RecordEventProps<O>) {
+  const fix = useFixFor(backdateType);
   const itemsOf =
     itemsOfProp ??
     (eventType
@@ -199,7 +207,7 @@ export function RecordEvent<O>({
     void refresh();
   }, [refresh]);
 
-  const animals = options ? animalsOf(options) : [];
+  const animals = options ? withFixChoice(animalsOf(options), fix.choice) : [];
   const fields = useMemo(
     () => (options ? fieldsOf(options, values) : []),
     [options, fieldsOf, values],
@@ -219,6 +227,23 @@ export function RecordEvent<O>({
     }
     setValues(seed);
   }, [options, fieldsOf]);
+
+  // A "needs backdating" link: pick her and start the date at her move.
+  const fixDone = useRef<string | null>(null);
+  useEffect(() => {
+    if (!options || !fix.active || !fix.animal || fixDone.current === fix.animal) return;
+    fixDone.current = fix.animal;
+    setPicked(fix.animal);
+    if (fix.on) {
+      const on = fix.on;
+      setValues((prev) => {
+        const next = { ...prev };
+        for (const f of fieldsOf(options, prev)) if (f.kind === "date" && !f.planned) next[f.name] = on;
+        return next;
+      });
+    }
+  }, [options, fix.active, fix.animal, fix.on, fieldsOf]);
+  const dateBack = fix.active && picked === fix.animal;
 
   const presetDone = useRef(0);
   useEffect(() => {
@@ -315,6 +340,7 @@ export function RecordEvent<O>({
       return;
     }
     toast(said(r, picked));
+    if (dateBack) fix.clear();
     setPicked(null);
     added.current = undefined;
     setItemRows([blankRow()]);
@@ -400,6 +426,12 @@ export function RecordEvent<O>({
             <p className="text-[13px] text-[var(--sd-muted)]">{blurb}</p>
           ) : (
             <>
+              {dateBack && fix.row && (
+                <Notice tone="info">
+                  Backdating for {fix.row.label}: {fix.row.missing.toLowerCase()} — in {fix.row.herd}
+                  {fix.row.since ? ` since ${fix.row.since}` : ""}. Date it to when it happened.
+                </Notice>
+              )}
               {aside && options ? aside(chosen, options) : null}
               <div className="grid gap-4 sm:grid-cols-2">
                 {fields.map((f) => (
@@ -408,6 +440,7 @@ export function RecordEvent<O>({
                     spec={f}
                     value={values[f.name] ?? ""}
                     onChange={(v) => setValues((s) => ({ ...s, [f.name]: v }))}
+                    allowPast={dateBack}
                   />
                 ))}
               </div>
@@ -445,10 +478,12 @@ function Field({
   spec,
   value,
   onChange,
+  allowPast = false,
 }: {
   spec: FieldSpec;
   value: string;
   onChange: (v: string) => void;
+  allowPast?: boolean;
 }) {
   const id = `f-${spec.name}`;
   if ((spec.kind === "select" || spec.kind === "search") && !spec.options?.length && !spec.onCreate) return null;
@@ -479,7 +514,7 @@ function Field({
       ) : spec.kind === "date" && spec.planned ? (
         <DatePicker id={id} value={value} min={todayISO()} onChange={onChange} />
       ) : spec.kind === "date" ? (
-        <EventDate id={id} value={value} onChange={onChange} />
+        <EventDate id={id} value={value} onChange={onChange} allowPast={allowPast} />
       ) : spec.kind === "notes" ? (
         <Textarea
           id={id}

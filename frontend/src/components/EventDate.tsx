@@ -13,25 +13,31 @@ import { parseYmd } from "@/lib/utils";
  * That is what stops a browser in another time zone from turning an untouched
  * date into a refused backdated one. Open, it is a normal date picker up to
  * the server's today.
+ *
+ * `allowPast` opens it while the window is closed: a record for an animal the
+ * herd check flagged (lib/needs-backdating) may be dated back, and the server
+ * lets exactly that through (common/backdate.flagged_allowance).
  */
 export function EventDate({
   id,
   value,
   onChange,
+  allowPast = false,
 }: {
   id?: string;
   value: string;
   onChange: (next: string) => void;
+  allowPast?: boolean;
 }) {
   const day = usePostingDay();
-  const closed = day !== null && !day.backdating_open;
+  const closed = day !== null && !day.backdating_open && !allowPast;
 
   useEffect(() => {
     // Closed: the record takes the server's today, so send nothing.
     if (closed && value !== "") onChange("");
     // Open: a blank field starts at the server's today.
-    if (day?.backdating_open && value === "") onChange(day.today);
-  }, [closed, day, value, onChange]);
+    if ((day?.backdating_open || allowPast) && day && value === "") onChange(day.today);
+  }, [closed, day, value, onChange, allowPast]);
 
   if (!day) {
     return <DatePicker id={id} value={value} onChange={onChange} disabled />;

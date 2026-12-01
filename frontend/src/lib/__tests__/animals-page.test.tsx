@@ -1,5 +1,5 @@
 import { render, screen, waitFor } from "@testing-library/react";
-import { beforeEach, describe, expect, it, vi } from "vitest";
+import { beforeEach, describe, expect, it, onTestFinished, vi } from "vitest";
 import { ToastProvider } from "@/components/Toast";
 import { TooltipProvider } from "@/components/ui/tooltip";
 
@@ -131,7 +131,15 @@ describe("the Animals page", () => {
   });
 
   it("says so when the herd cannot be loaded", async () => {
-    call.mockImplementationOnce(async () => ({ error: "You are not permitted to read Animal." }));
+    // Keyed on the method, not on call order: the page's banners ask the
+    // server too, and may ask first.
+    const real = call.getMockImplementation()!;
+    call.mockImplementation(async (method?: string) =>
+      String(method).includes("animal_list") ? { error: "You are not permitted to read Animal." } : real(method),
+    );
+    onTestFinished(() => {
+      call.mockImplementation(real);
+    });
     draw();
     await waitFor(() =>
       expect(screen.getByText(/not permitted to read Animal/)).toBeTruthy(),

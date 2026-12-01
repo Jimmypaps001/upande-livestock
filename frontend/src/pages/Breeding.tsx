@@ -138,6 +138,7 @@ export function Service() {
         autoItem={(o, v) => (o.sire_options ?? []).find((b) => b.name === v.sire_link)?.semen_item || undefined}
         submitLabel="Record the service"
         submit={createServiceEvent}
+        backdateType="Service"
         said={(r, a) => `${a} served — ${r.name}. The pregnancy check is due on the farm's own interval.`}
       />
     </Page>
@@ -182,6 +183,7 @@ export function Diagnosis() {
         withVet
         submitLabel="Record the result"
         submit={createPregnancyDiagnosis}
+        backdateType="Pregnancy Diagnosis"
         said={(r, a) => `${a} checked — ${r.name}.`}
       />
     </Page>
@@ -218,6 +220,7 @@ export function Abortion() {
         itemsOf={(o) => o.items_by_event?.["Abortion"]}
         submitLabel="Record the loss"
         submit={createAbortionEvent}
+        backdateType="Abortion"
         said={(r, a) => `Recorded against ${a} — ${r.name}. Her pregnancy is closed.`}
       />
     </Page>

@@ -4,8 +4,8 @@ Guards Animal as well as Livestock Event: this creates animals."""
 
 import frappe
 from frappe import _
-from frappe.utils import today
 
+from upande_livestock.serverscripts.common import backdate
 from upande_livestock.serverscripts.common.employee import employee_or_throw
 from upande_livestock.serverscripts.breeding.record_calf_births import record_calf_births
 from upande_livestock.serverscripts.common.envelope import as_dict, guard, run
@@ -100,7 +100,13 @@ def record_birth(payload):
 		if not dam_name:
 			frappe.throw(_("Select the dam."))
 		operator = employee_or_throw(d.get("operator"))
-		event_date = d.get("event_date") or today()
+		# A calving is history like any other record: refused backdated while
+		# the window is closed — unless she stands in a milking herd her records
+		# do not support and this is the calving that settles it
+		# (common/needs_backdating) — and stamped so the guards and the stock
+		# treat it as history.
+		event_date, is_backdated = backdate.resolve(d)
+		backdate.assert_allowed(is_backdated, dam_name, "Calving")
 		outcome = d.get("outcome") or "Live Birth"
 		related_pregnancy = d.get("related_pregnancy") or ""
 		remarks = d.get("remarks") or ""
@@ -134,6 +140,9 @@ def record_birth(payload):
 		calving.current_herd = dam.current_herd or ""
 		calving.custom_calving_outcome = outcome
 		calving.custom_no_of_calves = len(calves)
+		# Livestock Event carries the field; set directly rather than through
+		# backdate.stamp, which asks the meta a test double does not have.
+		calving.custom_is_backdated = 1 if is_backdated else 0
 		calving.operator = operator
 		calving.remarks = remarks
 		if related_pregnancy:

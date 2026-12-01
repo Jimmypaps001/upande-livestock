@@ -37,7 +37,7 @@ def new_livestock_event(d, event_type, date_key=None):
 	it is judged by are the same date by construction rather than by agreement.
 	"""
 	event_date, is_backdated = backdate.resolve(d, date_key)
-	backdate.assert_allowed(is_backdated)
+	backdate.assert_allowed(is_backdated, d.get("animal"), event_type)
 
 	doc = frappe.new_doc("Livestock Event")
 	doc.animal = d.get("animal")

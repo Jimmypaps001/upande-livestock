@@ -342,6 +342,9 @@ scheduler_events = {
 		# serverscripts/common/notifications.py; delivery is idempotent on the
 		# alert row, so this running nightly does not re-send anything.
 		"upande_livestock.serverscripts.alerts.raise_alerts.raise_alerts",
+		# One digest a day naming how many animals stand in a herd their
+		# breeding records do not support — the history to enter backdated.
+		"upande_livestock.serverscripts.common.needs_backdating.daily_digest",
 	],
 }
 

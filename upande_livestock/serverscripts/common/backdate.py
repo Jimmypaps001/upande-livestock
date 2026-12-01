@@ -47,15 +47,45 @@ def resolve(payload: dict, date_key: str | None = None) -> tuple:
 	return str(date), date < getdate(today())
 
 
-def assert_allowed(is_backdated: bool) -> None:
-	"""Refuse a backdated write while the window is closed."""
-	if is_backdated and not window_open():
+def flagged_allowance(animal=None, event_type=None) -> bool:
+	"""True when this backdated write fixes an animal the herd check flagged.
+
+	The window closed does not stop the farm entering the one piece of history
+	its own herd list has already vouched for: an animal standing in a herd her
+	records do not support (common/needs_backdating.py) may have the records
+	that settle her row backdated — those event types only, for her only.
+	"""
+	if not animal or not event_type:
+		return False
+	from upande_livestock.serverscripts.common import needs_backdating
+
+	return needs_backdating.allows(animal, event_type)
+
+
+def assert_allowed(is_backdated: bool, animal=None, event_type=None) -> None:
+	"""Refuse a backdated write while the window is closed.
+
+	`animal` and `event_type`, when given, let through the narrow allowance in
+	`flagged_allowance`.
+	"""
+	if is_backdated and not window_open() and not flagged_allowance(animal, event_type):
 		frappe.throw(
 			_(
 				"Backdating is closed. Ask a manager to turn on Backdating Open in "
 				"Livestock Settings, or record this against today."
 			)
 		)
+
+
+def guards_relaxed(doc) -> bool:
+	"""Does this backdated event skip the management guards?
+
+	While the window is open, every backdated record does. While it is closed,
+	only one let through by `flagged_allowance` — the same amnesty, narrowed.
+	"""
+	if not doc.get("custom_is_backdated"):
+		return False
+	return window_open() or flagged_allowance(doc.get("animal"), doc.get("event_type"))
 
 
 def assert_not_future(date, what=None) -> None:

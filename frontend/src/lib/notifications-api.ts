@@ -22,6 +22,9 @@ export type AlertKind =
   | "Cow Open Too Long"
   | "Calving Due"
   | "Pregnancy Check Overdue"
+  // The farm-wide daily digest: animals in a herd their records do not
+  // support, whose history is to be entered backdated (no animal of its own).
+  | "Records Need Backdating"
   // The two kinds that are not about an animal. A concentrate running out
   // stops every herd that eats it, so it names an `item` where the rest name
   // an `animal`.

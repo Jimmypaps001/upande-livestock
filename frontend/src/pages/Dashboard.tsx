@@ -6,6 +6,7 @@ import { ProjectionBody } from "@/pages/Projection";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { Figure, FigureRow } from "@/components/Figure";
 import { Notice } from "@/components/feeding/Notice";
+import { BackdateNeededBanner } from "@/components/BackdateNeeded";
 import { Page, PageHeading } from "@/components/PageShell";
 import { RefreshButton } from "@/components/RefreshButton";
 import { HEADER_PILL } from "@/components/header-controls";
@@ -102,6 +103,9 @@ export function Dashboard() {
       </PageHeading>
 
       {failure && <Notice tone="error">{failure}</Notice>}
+
+      {/* History the farm still owes: animals in a herd their records do not support. */}
+      <BackdateNeededBanner />
 
       {/* Milk and feed are the same question asked from two ends — what the
           herd produced, and what it will take to keep producing it — so they

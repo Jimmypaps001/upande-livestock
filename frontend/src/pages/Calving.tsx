@@ -30,6 +30,7 @@ import { StockPicker, blankRow, type ItemRow } from "@/components/stock/StockPic
 import { useBatchPlans } from "@/lib/use-batch-plans";
 import { useOperator } from "@/lib/operator";
 import { cn, todayISO } from "@/lib/utils";
+import { useFixFor, withFixChoice } from "@/lib/needs-backdating";
 
 interface CalfRow {
   key: number;
@@ -85,6 +86,18 @@ export function Calving() {
   const [term, setTerm] = useState("");
   const who = useOperator(options?.employee);
   const [bookHints, setBookHints] = useState<Record<number, { ok: boolean; text: string }>>({});
+  // A "needs backdating" link (lib/needs-backdating): a heifer standing in a
+  // milking herd with no calving on file. She is picked — offered even when
+  // she is outside the calving window — and the date opens back to her move.
+  const fix = useFixFor("Calving");
+  const [fixDone, setFixDone] = useState<string | null>(null);
+  useEffect(() => {
+    if (!options || !fix.active || !fix.animal || fixDone === fix.animal) return;
+    setFixDone(fix.animal);
+    setDam(fix.animal);
+    if (fix.on) setWhen(fix.on);
+  }, [options, fix.active, fix.animal, fix.on, fixDone]);
+  const dateBack = fix.active && dam === fix.animal;
 
   // Fill every calf's number that nobody has typed over. Asked per sex, once
   // for the whole group, so twins come out consecutive.
@@ -186,7 +199,7 @@ export function Calving() {
   // how close she is, overdue first, and a cow outside the window still appears
   // — marked — because calves arrive early and a screen that refused to record
   // one would send the herdsman to the desk to do it anyway.
-  const animals = options?.calving_animals ?? [];
+  const animals = withFixChoice(options?.calving_animals ?? [], fix.choice);
   const chosen = animals.find((a) => a.name === dam) || null;
   const results = useMemo(() => {
     const q = term.trim().toLowerCase();
@@ -231,6 +244,7 @@ export function Calving() {
       return;
     }
     const born = (r.calves || []).map((c) => c.animal).filter(Boolean);
+    if (dateBack) fix.clear();
     toast(
       born.length
         ? `${dam} calved — ${born.join(", ")} ${born.length === 1 ? "is" : "are"} on the farm, numbered in order.`
@@ -355,10 +369,16 @@ export function Calving() {
                 </p>
               ) : (
                 <>
+                  {dateBack && fix.row && (
+                    <Notice tone="info">
+                      Backdating for {fix.row.label}: {fix.row.missing.toLowerCase()} — in {fix.row.herd}
+                      {fix.row.since ? ` since ${fix.row.since}` : ""}. Date the calving to when it happened.
+                    </Notice>
+                  )}
                   <div className="grid gap-4 sm:grid-cols-2">
                     <div className="flex flex-col gap-1.5">
                       <Label htmlFor="c-when">Calved on</Label>
-                      <EventDate id="c-when" value={when} onChange={setWhen} />
+                      <EventDate id="c-when" value={when} onChange={setWhen} allowPast={dateBack} />
                     </div>
                   </div>
 

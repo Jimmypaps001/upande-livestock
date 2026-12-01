@@ -76,6 +76,9 @@ ROLES_FOR_KIND = {
 	# ends up in front of.
 	"Cow Open Too Long": ("Livestock Manager", "Livestock Breeder", "Livestock Vet"),
 	"Pregnancy Check Overdue": ("Livestock Manager", "Livestock Breeder", "Livestock Vet"),
+	# The daily digest of history to backdate: whoever records breeding
+	# (services, checks, calvings) enters it.
+	"Records Need Backdating": ("Livestock Manager", "Livestock Breeder", "Livestock Vet"),
 	# A calving needs a pen prepared and the cow watched, which is attendant
 	# work, as well as the breeder who has been tracking the pregnancy.
 	"Calving Due": ("Livestock Manager", "Livestock Breeder", "Livestock Attendant"),

@@ -15,6 +15,7 @@ import { KpiRadar, KpiRadarSkeleton } from "@/components/animals/KpiRadar";
 import { LifeTimeline, LifeTimelineSkeleton } from "@/components/animals/LifeTimeline";
 import { Figure, FigureRow } from "@/components/Figure";
 import { Notice } from "@/components/feeding/Notice";
+import { AnimalBackdateNotice, BackdateNeededBanner } from "@/components/BackdateNeeded";
 import { Page, PageHeading } from "@/components/PageShell";
 import {
   Card,
@@ -142,6 +143,9 @@ export function Animals() {
 
       {failure && <Notice tone="error">{failure}</Notice>}
 
+      {/* History the farm still owes: animals in a herd their records do not support. */}
+      <BackdateNeededBanner />
+
       <div className="grid min-w-0 gap-5 xl:grid-cols-[minmax(0,300px)_minmax(0,1fr)]">
         {/* ── who to look at ─────────────────────────────────────────── */}
         <aside
@@ -181,6 +185,7 @@ export function Animals() {
             <div className="grid min-w-0 gap-5 lg:grid-cols-[minmax(0,1fr)_minmax(0,280px)]">
               {/* the story */}
               <div className="flex min-w-0 flex-col gap-5">
+                {!bull && <AnimalBackdateNotice key={`nb-${selected.id}`} animal={selected.id} />}
                 {bull && <BullPanel animal={selected.id} />}
 
                 {!bull && <Card>

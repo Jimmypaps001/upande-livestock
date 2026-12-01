@@ -16,8 +16,10 @@ Mention / Energy Point) and "movement" is not one of its values.
 #: its window.
 MOVEMENT_KINDS = ("Bull Cull Due", "Move Due", "Move Overdue")
 
-#: The breeding calendar — something is due, overdue, or has stalled.
-BREEDING_KINDS = ("Cow Open Too Long", "Calving Due", "Pregnancy Check Overdue")
+#: The breeding calendar — something is due, overdue, or has stalled. "Records
+#: Need Backdating" is the farm-wide daily digest (no animal) of animals whose
+#: herd their breeding records do not support (common/needs_backdating.py).
+BREEDING_KINDS = ("Cow Open Too Long", "Calving Due", "Pregnancy Check Overdue", "Records Need Backdating")
 
 #: The store. These are the only kinds that are NOT about an animal — a
 #: concentrate running out is about a feed and about the whole farm, so they
