@@ -77,7 +77,8 @@ export function Animals() {
   // A bull is asked about once for the whole list, and only when a bull is on
   // screen: the figures walk every herd's feed days, which a cow's page never needs.
   const loadBulls = useCallback(() => {
-    if (bullsAsked.current || !herdRef.current.length) return;
+    // FARM-TYPE: a bull calf's feed against his sale value is the dairy module's (bull purpose).
+    if (bullsAsked.current || !herdRef.current.length || !can.module("dairy")) return;
     bullsAsked.current = true;
     void getBullEconomicsGuarded();
   }, [herd.length]);
@@ -194,7 +195,8 @@ export function Animals() {
               {/* the story */}
               <div className="flex min-w-0 flex-col gap-5">
                 {!bull && <AnimalBackdateNotice key={`nb-${selected.id}`} animal={selected.id} />}
-                {bull && <BullPanel animal={selected.id} />}
+                {/* FARM-TYPE: the bull calf's weight, feed and value panel is the dairy module's. */}
+                {bull && showDairy && <BullPanel animal={selected.id} />}
 
                 {/* FARM-TYPE: a male's cycle card (weight ladder, breeding status) shows with the beef module. */}
                 {(!bull || showBeef) && <Card>

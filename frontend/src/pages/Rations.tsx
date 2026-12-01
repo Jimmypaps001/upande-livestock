@@ -1,4 +1,5 @@
 import { Fragment, useCallback, useEffect, useMemo, useState } from "react";
+import { can } from "@/lib/can";
 import { ChevronDown, ChevronRight } from "lucide-react";
 import { Figure, FigureRow } from "@/components/Figure";
 import { IngredientLines } from "@/components/feeding/IngredientLines";
@@ -255,7 +256,7 @@ export function Rations() {
   const gain = useMemo(() => averageGain(rows), [rows]);
   // FARM-TYPE: milk beside the ration is dairy, gain beside it is beef. Each
   // part shows when the server sends it, so a farm sees only what it records.
-  const showMilk = !data || data.milk_window !== undefined;
+  const showMilk = can.module("dairy") && (!data || data.milk_window !== undefined);
   const showGain = rows.some((r) => r.avg_adg_kg !== undefined);
   const herdOptions = data?.herds || [];
 

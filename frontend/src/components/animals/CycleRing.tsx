@@ -1,3 +1,4 @@
+import { can } from "@/lib/can";
 import { CYCLE_ORDER, STAGES, type CycleState } from "@/lib/animals";
 import { cn } from "@/lib/utils";
 
@@ -49,13 +50,16 @@ function arcPath(fromDeg: number, toDeg: number, radius: number) {
 }
 
 export function CycleRing({ cycle }: { cycle: CycleState }) {
-  const total = CYCLE_ORDER.reduce((sum, s) => sum + SPAN[s], 0);
+  // FARM-TYPE: the dry period is the dairy module's; a beef cow's loop is calve,
+  // wait, serve, carry, calve.
+  const ORDER = can.module("dairy") ? CYCLE_ORDER : CYCLE_ORDER.filter((s) => s !== "dry");
+  const total = ORDER.reduce((sum, s) => sum + SPAN[s], 0);
 
   // Lay the stages out round the circle, and work out where she is inside her
   // own arc — capped, because a cow who is late is still in that stage, and a
   // marker that ran past the end of the arc would say she had moved on.
   let cursor = 0;
-  const arcs = CYCLE_ORDER.map((stage) => {
+  const arcs = ORDER.map((stage) => {
     const sweep = (SPAN[stage] / total) * 360;
     const arc = { stage, from: cursor, to: cursor + sweep, sweep };
     cursor += sweep;
@@ -139,9 +143,9 @@ export function CycleRing({ cycle }: { cycle: CycleState }) {
       </svg>
 
       <ol className="flex w-full min-w-0 flex-col gap-0.5">
-        {CYCLE_ORDER.map((s) => {
+        {ORDER.map((s) => {
           const isHere = !outside && s === cycle.stage;
-          const passed = !outside && CYCLE_ORDER.indexOf(s) < CYCLE_ORDER.indexOf(cycle.stage);
+          const passed = !outside && ORDER.indexOf(s) < ORDER.indexOf(cycle.stage);
           return (
             <li
               key={s}
