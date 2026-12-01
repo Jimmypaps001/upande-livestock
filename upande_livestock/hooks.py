@@ -249,6 +249,8 @@ before_uninstall = [
 # }
 
 doc_events = {
+	# A deleted Letter Head must not block saves: see serverscripts/common/missing_letter_head.py
+	"*": {"before_validate": "upande_livestock.serverscripts.common.missing_letter_head.clear_missing_letter_head"},
 	# Live updates for open phones: each save only notes the change; one
 	# `livestock_changed` message per kind goes out after commit.
 	# See serverscripts/common/live.py.
