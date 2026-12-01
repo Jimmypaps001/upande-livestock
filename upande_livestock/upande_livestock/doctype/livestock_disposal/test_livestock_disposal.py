@@ -38,6 +38,9 @@ IGNORE_TEST_RECORD_DEPENDENCIES = [
 	"Warehouse",
 	"Department",
 	"Livestock Drug Issue",
+	# Beef per-kg sales link the Delivery Note; its test records walk into
+	# ERPNext master data this site lacks.
+	"Delivery Note",
 	"Sales Invoice",
 	"Asset",
 	"Item Group",

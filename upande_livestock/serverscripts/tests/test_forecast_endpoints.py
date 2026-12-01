@@ -22,6 +22,7 @@ from upande_livestock.serverscripts.forecast.get_commitment_cover import get_com
 from upande_livestock.serverscripts.forecast.get_output_forecast import get_output_forecast
 from upande_livestock.serverscripts.forecast.snapshot import take_weekly_snapshot
 from upande_livestock.serverscripts.tests.beef_fixtures import (
+	any_territory,
 	clear_bands,
 	isolate,
 	make_animal,
@@ -40,7 +41,7 @@ def _monday(day):
 def _customer():
 	return frappe.get_doc({
 		"doctype": "Customer", "customer_name": "ZZ Buyer " + frappe.generate_hash(length=6),
-		"customer_group": "Individual", "territory": "Kenya",
+		"customer_group": "Individual", "territory": any_territory(),
 	}).insert(ignore_permissions=True).name
 
 

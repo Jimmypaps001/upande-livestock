@@ -12,6 +12,7 @@ from upande_livestock.serverscripts.breeding.create_service_event import create_
 from upande_livestock.serverscripts.breeding.record_birth import record_birth
 from upande_livestock.serverscripts.breeding.sire_candidates import sire_candidates
 from upande_livestock.serverscripts.tests.beef_fixtures import (
+	beef_settings,
 	isolate, make_animal, make_herd, test_employee,
 )
 
@@ -25,6 +26,10 @@ class TestNaturalPdAndCalving(IntegrationTestCase):
 		isolate(self)
 		self.op = test_employee()
 		frappe.db.set_single_value("Livestock Settings", "custom_backdating_open", 0)
+		# FARM-TYPE: natural service, the birth window and calves kept with their
+		# dams are a beef site's settings (Mutara); this dairy site has none of them.
+		beef_settings(self, default_service_type="Natural", birth_window_enforced=1,
+		              calf_separation_age_days=210)
 		self.group = make_herd("ZZ NP Lactation", "Breeding").name
 		self.cow = make_animal(self.group, sex="Female", date_of_birth=ago(3000))
 		self.bull = make_animal(self.group, sex="Male", date_of_birth=ago(2500))

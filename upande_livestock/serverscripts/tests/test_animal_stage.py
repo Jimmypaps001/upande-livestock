@@ -17,6 +17,7 @@ from upande_livestock.serverscripts.breeding.create_service_event import create_
 from upande_livestock.serverscripts.common import animal_stage
 from upande_livestock.serverscripts.mobile.animals_since import animals_since
 from upande_livestock.serverscripts.tests.test_operations import _employee, _make_cow, _purge, _purge_events_for
+from upande_livestock.serverscripts.tests.beef_fixtures import beef_settings
 
 COW = "ZZ STAGE COW"
 
@@ -45,6 +46,8 @@ class TestTheRule(IntegrationTestCase):
 		self.assertEqual(self.stage({}, disabled=1), "retired")
 
 	def test_a_male_never_gets_the_heifer_cycle(self):
+		# FARM-TYPE: a calf stage exists only where calves are separated (beef: 210 days).
+		beef_settings(self, calf_separation_age_days=210)
 		kind = lambda **a: animal_stage.cycle(_a(sex="Male", **a), _facts())  # noqa: E731
 		self.assertEqual(kind(stream="Breeding")["stage"], "bull")
 		self.assertEqual(kind(stream="Breeding")["kind"], "bull")
@@ -70,6 +73,8 @@ class TestTheRule(IntegrationTestCase):
 		self.assertEqual((c["kind"], c["stage"]), ("unknown", "unknown"))
 
 	def test_a_young_female_is_a_calf_then_a_heifer(self):
+		# FARM-TYPE: a calf stage exists only where calves are separated (beef: 210 days).
+		beef_settings(self, calf_separation_age_days=210)
 		self.assertEqual(self.stage({}, date_of_birth=add_days(today(), -60)), "calf")
 		self.assertEqual(self.stage({}), "heifer")
 

@@ -24,7 +24,13 @@ from upande_livestock.serverscripts.breeding.record_birth import record_birth
 from upande_livestock.serverscripts.common import birth_window, envelope, herd_history, retro_birth
 from upande_livestock.serverscripts.common import stock as livestock_stock
 from upande_livestock.serverscripts.common.event_items import items_for_event
-from upande_livestock.serverscripts.tests.beef_fixtures import isolate, make_animal, make_herd, test_employee
+from upande_livestock.serverscripts.tests.beef_fixtures import (
+	beef_settings,
+	isolate,
+	make_animal,
+	make_herd,
+	test_employee,
+)
 from upande_livestock.serverscripts.transactions._drafts import draft_rows
 
 BIRTH_AGO = 5
@@ -47,6 +53,9 @@ class BirthWindowCase(IntegrationTestCase):
 		frappe.db.set_single_value("Livestock Settings", "gestation_window_max_days", 295)
 		frappe.db.set_single_value("Livestock Settings", "allow_retro_pregnancy_diagnosis", 1)
 		frappe.db.set_single_value("Livestock Settings", "default_service_type", "A.I.")
+		# FARM-TYPE: the window is refused only where it is enforced (a beef site);
+		# this dairy site has it off.
+		beef_settings(self, birth_window_enforced=1)
 		self.lact = make_herd("ZZ BW Lactating " + frappe.generate_hash(length=4), "Breeding").name
 		self.heifers = make_herd("ZZ BW Heifers " + frappe.generate_hash(length=4), "Breeding").name
 		self.cow = make_animal(self.lact, sex="Female", date_of_birth=ago(3000)).name
@@ -78,6 +87,16 @@ class BirthWindowCase(IntegrationTestCase):
 
 
 class TestTheWindow(BirthWindowCase):
+	def _birth(self, **extra):
+		"""Kaitet refuses any calving dated before today while Backdating Open is
+		off (eed3a63); these tests are about the window, so the five-day-old birth
+		is entered as history with the window open."""
+		frappe.db.set_single_value("Livestock Settings", "custom_backdating_open", 1)
+		try:
+			return super()._birth(**extra)
+		finally:
+			frappe.db.set_single_value("Livestock Settings", "custom_backdating_open", 0)
+
 	def test_the_window_comes_from_settings(self):
 		self.assertEqual(birth_window.window(), (270, 295))
 		earliest, latest = birth_window.service_dates_for("2026-10-01")

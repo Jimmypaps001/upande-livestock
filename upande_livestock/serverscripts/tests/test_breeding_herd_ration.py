@@ -11,7 +11,7 @@ from upande_livestock.serverscripts.common.animal import live_herd_count, recomp
 from upande_livestock.serverscripts.common.calf_separation import fed_head_count, head_breakdown
 from upande_livestock.serverscripts.feeding._engine import _herd_bom
 from upande_livestock.serverscripts.feeding.herd_rations import herd_rations
-from upande_livestock.serverscripts.tests.beef_fixtures import isolate, make_animal, make_herd
+from upande_livestock.serverscripts.tests.beef_fixtures import beef_settings, isolate, make_animal, make_herd
 
 
 def ago(days):
@@ -21,6 +21,9 @@ def ago(days):
 class TestBreedingHerdRation(IntegrationTestCase):
 	def setUp(self):
 		isolate(self)
+		# FARM-TYPE: a calf "with its mother, not fed" exists only where calves are
+		# separated (beef: 210 days); this dairy site has it off.
+		beef_settings(self, calf_separation_age_days=210)
 		self.bom = frappe.db.get_value("BOM", {"docstatus": 1, "is_active": 1}, "name")
 		self.herd = make_herd("ZZ BR Group", "Breeding", bom=self.bom).name if self.bom else make_herd(
 			"ZZ BR Group", "Breeding").name

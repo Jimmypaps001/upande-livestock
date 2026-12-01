@@ -214,6 +214,9 @@ class TestBackdatedDisposal(IntegrationTestCase):
 
 	def test_a_live_death_still_reaches_the_write_off(self):
 		"""The control: the suppression must not leak into today's work."""
+		# Merged design: an animal with no Asset has nothing to write off and is
+		# skipped, so give her one for the posting to be reached.
+		frappe.db.set_value("Animal", self.animal.name, "asset_link", "ZZ-ASSET")
 		res = self._dispose(today())
 		self.assertNotIn("error", res, res.get("error"))
 		self.scrapped.assert_called_once()

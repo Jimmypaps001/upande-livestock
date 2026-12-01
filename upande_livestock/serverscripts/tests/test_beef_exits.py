@@ -16,7 +16,7 @@ from frappe.tests import IntegrationTestCase
 from frappe.utils import add_days, today
 
 from upande_livestock.serverscripts.disposal.record_disposal import record_disposal
-from upande_livestock.serverscripts.tests.beef_fixtures import isolate, make_animal, make_herd, submit_weight
+from upande_livestock.serverscripts.tests.beef_fixtures import any_territory, isolate, make_animal, make_herd, submit_weight
 
 COMPANY = "Mutara"
 
@@ -24,7 +24,7 @@ COMPANY = "Mutara"
 def _customer():
 	return frappe.get_doc({
 		"doctype": "Customer", "customer_name": "ZZ Butcher " + frappe.generate_hash(length=6),
-		"customer_group": "Individual", "territory": "Kenya",
+		"customer_group": "Individual", "territory": any_territory(),
 	}).insert(ignore_permissions=True).name
 
 

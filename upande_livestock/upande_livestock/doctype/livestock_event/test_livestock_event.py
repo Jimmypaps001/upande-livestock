@@ -34,6 +34,9 @@ IGNORE_TEST_RECORD_DEPENDENCIES = [
 	"Warehouse",
 	"Department",
 	"Livestock Drug Issue",
+	# The service sire (beef natural service) links Livestock Sire, whose Item
+	# test records walk into ERPNext master data this site lacks.
+	"Livestock Sire",
 	# feed_work_order: a Work Order's test records walk BOM -> Employee ->
 	# Department into the fixture this site lacks, as the others above do.
 	"Work Order",

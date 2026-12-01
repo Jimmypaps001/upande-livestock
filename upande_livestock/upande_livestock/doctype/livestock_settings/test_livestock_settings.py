@@ -28,6 +28,8 @@ IGNORE_TEST_RECORD_DEPENDENCIES = [
 	"Livestock Bought In Concentrate", "Livestock Cost Center Default",
 	"Livestock Feed Warehouse", "Livestock Milking Herd", "Livestock Heifer Herd",
 	"Livestock In-calf Herd", "Livestock Calf Herd",
+	# Beef settings link Asset Category / Location / tax template / letter head.
+	"Asset Category", "Location", "Sales Taxes and Charges Template", "Letter Head",
 ]
 
 

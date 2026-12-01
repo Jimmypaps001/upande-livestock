@@ -13,7 +13,7 @@ from upande_livestock.serverscripts.alerts import raise_alerts
 from upande_livestock.serverscripts.common import calf_separation as cs
 from upande_livestock.serverscripts.movement.eligibility import eligibility
 from upande_livestock.serverscripts.tests.beef_fixtures import (
-	clear_bands, isolate, make_animal, make_herd, move_animal, submit_weight,
+	beef_settings, clear_bands, isolate, make_animal, make_herd, move_animal, submit_weight,
 )
 
 
@@ -25,6 +25,8 @@ class TestCalfSeparation(IntegrationTestCase):
 	def setUp(self):
 		isolate(self)
 		clear_bands()
+		# FARM-TYPE: a beef site separates calves at 210 days; this dairy site has it off.
+		beef_settings(self, calf_separation_age_days=210)
 		self.limit = frappe.db.get_single_value("Livestock Settings", "calf_separation_age_days")
 		self.group = make_herd("ZZ CS Lactation", "Breeding").name
 		self.starters = make_herd("ZZ CS Starters", "Fattening", 0, 250).name

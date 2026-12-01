@@ -81,6 +81,35 @@ def move_animal(animal, new_herd, on=None):
 	return doc
 
 
+def beef_settings(test, **values):
+	"""Set Livestock Settings fields to a beef site's values for the rest of `test`.
+
+	A dairy site (Kaitet) runs with no calf separation, A.I. service and no birth
+	window; a beef test that needs Mutara's settings sets them here, and its
+	cleanup puts the previous stored values back exactly (absent stays absent)."""
+	from upande_livestock.serverscripts.common.timings import read_setting
+
+	prev = {f: read_setting(f) for f in values}
+	_write_settings(values)
+	test.addCleanup(_write_settings, prev)
+
+
+def _write_settings(values):
+	for field, value in values.items():
+		frappe.db.sql("delete from `tabSingles` where doctype='Livestock Settings' and field=%s", field)
+		if value is not None:
+			frappe.db.sql(
+				"insert into `tabSingles` (doctype, field, value) values ('Livestock Settings', %s, %s)",
+				(field, value),
+			)
+	frappe.clear_document_cache("Livestock Settings", "Livestock Settings")
+
+
+def any_territory():
+	"""A leaf Territory this site has (a beef site has "Kenya"; others may not)."""
+	return frappe.db.get_value("Territory", {"is_group": 0}, "name") or "All Territories"
+
+
 def test_employee():
 	"""Any Employee, made when the site has none (the operator is mandatory)."""
 	name = frappe.db.get_value("Employee", {"status": "Active"}, "name")
