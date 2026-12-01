@@ -147,6 +147,9 @@ class TestBackdatedDisposal(IntegrationTestCase):
 		_set_window(1)
 		self.animal = _an_animal()
 		self.addCleanup(frappe.db.rollback)
+		# A death only reaches the write-off for an animal that is on the books
+		# (on a beef site an uncapitalised animal leaves with no posting).
+		frappe.db.set_value("Animal", self.animal.name, "asset_link", "ZZ-ASSET")
 
 	def _a_customer(self):
 		"""post_asset_disposal returns early on a Sold disposal with no customer

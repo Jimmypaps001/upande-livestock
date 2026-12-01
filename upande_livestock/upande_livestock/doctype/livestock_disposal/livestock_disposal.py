@@ -74,6 +74,12 @@ class LivestockDisposal(Document):
 		):
 			self.sale_weight_kg = flt(self.exit_weight_kg)
 		if self.sale_price_basis != "Per kg":
+			# FARM-TYPE: a beef farm never records a sale straight away without its
+			# price (Mutara refused one with no price per kg). A culling case is
+			# priced later, at the CEO's approval, so it is not held to this; a
+			# dairy farm may record one unpriced and is warned at posting.
+			if flt(self.sale_price) <= 0 and not self.get("custom_cull_flow") and not is_dairy_site():
+				frappe.throw(_("Enter the price per kg the animal was sold at."))
 			return
 		if flt(self.sale_rate) <= 0:
 			frappe.throw(_("Enter the price per kg the animal was sold at."))

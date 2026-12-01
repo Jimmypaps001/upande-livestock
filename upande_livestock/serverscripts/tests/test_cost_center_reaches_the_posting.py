@@ -34,6 +34,8 @@ from unittest.mock import patch
 
 import frappe
 
+from upande_livestock.serverscripts.tests.herd_fixture import cow_herd
+
 from upande_livestock.serverscripts.common import cost_center as CC
 from upande_livestock.serverscripts.common import stock as ST
 
@@ -179,21 +181,21 @@ class TestAnEventsStrawAndDrugsChargeTheAnimalsHerd(unittest.TestCase):
 	`issue_items` with no herd, so the herd's own cost centre was never tried
 	and, with no settings row and no company default, nothing was found."""
 
-	def _event(self, herd="Lactating group 1"):
+	def _event(self, herd=None):
 		from upande_livestock.upande_livestock.doctype.livestock_event import livestock_event as LE
 
 		ev = frappe.new_doc("Livestock Event")
 		ev.event_type = "Service"
 		ev.animal = "ZZ-ANIMAL"
-		ev.current_herd = herd
+		ev.current_herd = herd or cow_herd()
 		ev.event_date = "2026-11-18"
 		ev.append("drug_issues", {"item_code": "SEMEN X", "qty": 1, "source_warehouse": "Store - KR"})
 		return LE, ev
 
-	def _capture(self, which, herd="Lactating group 1"):
+	def _capture(self, which, herd=None):
 		from upande_livestock.serverscripts.common import event_items
 
-		LE, ev = self._event(herd)
+		LE, ev = self._event(herd or cow_herd())
 		seen = {}
 
 		def fake(rows, **kw):
@@ -214,10 +216,10 @@ class TestAnEventsStrawAndDrugsChargeTheAnimalsHerd(unittest.TestCase):
 		return seen
 
 	def test_the_issue_carries_the_animals_herd(self):
-		self.assertEqual(self._capture("issue").get("herd"), "Lactating group 1")
+		self.assertEqual(self._capture("issue").get("herd"), cow_herd())
 
 	def test_the_backdated_placeholder_carries_it_too(self):
-		self.assertEqual(self._capture("placeholder").get("herd"), "Lactating group 1")
+		self.assertEqual(self._capture("placeholder").get("herd"), cow_herd())
 
 	def test_an_event_with_no_herd_falls_through_as_before(self):
 		self.assertFalse(self._capture("issue", herd=None).get("herd"))
@@ -230,7 +232,7 @@ class TestAnEventsStrawAndDrugsChargeTheAnimalsHerd(unittest.TestCase):
 			CC, "company_cost_center", return_value=None
 		):
 			doc = frappe._dict(company="Karen Roses", items=[frappe._dict(cost_center=None)])
-			self.assertEqual(CC.stamp(doc, "Karen Roses", herd="Lactating group 1"), 1)
+			self.assertEqual(CC.stamp(doc, "Karen Roses", herd=cow_herd()), 1)
 			self.assertEqual(doc["items"][0].cost_center, "Dairy - KR")
 
 	def test_a_herd_with_no_usable_cost_centre_still_falls_through(self):
@@ -238,7 +240,7 @@ class TestAnEventsStrawAndDrugsChargeTheAnimalsHerd(unittest.TestCase):
 			CC, "setting_cost_center", return_value=None
 		), patch.object(CC, "company_cost_center", return_value=None):
 			doc = frappe._dict(company="Karen Roses", items=[frappe._dict(cost_center=None)])
-			self.assertEqual(CC.stamp(doc, "Karen Roses", herd="Lactating group 1"), 0)
+			self.assertEqual(CC.stamp(doc, "Karen Roses", herd=cow_herd()), 0)
 
 	def test_every_animal_stock_issuer_names_a_herd(self):
 		from upande_livestock.serverscripts.common import stock as S

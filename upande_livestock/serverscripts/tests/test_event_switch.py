@@ -140,7 +140,11 @@ class TestAlertsSkipADisabledEvent(EventSwitchCase):
 		                  return_value={"bulls": [], "growth": [], "open_cows": [{
 			"animal": "A2", "label": "A2", "herd": "H", "open_days": 400, "limit": 300, "days_over": 100}]}), \
 			patch.object(RA, "calving_due", return_value=[calving]), \
+			patch.object(RA, "weight_alerts", return_value=[]), \
+			patch.object(RA, "calf_separation_alerts", return_value=[]), \
+			patch.object(RA, "inbreeding_alerts", return_value=[]), \
 			patch.object(RA, "concentrate_alerts", return_value=[]):
+			# The site's own weighings and pedigrees (a beef farm's) are not under test.
 			switch("Calving", True)
 			self.assertEqual({a["kind"] for a in RA.collect()}, {"Calving Due", "Cow Open Too Long"})
 			switch("Calving", False)

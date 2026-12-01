@@ -253,7 +253,8 @@ def _sell_livestock_asset(
 		"success": True,
 		"asset": asset_name,
 		"sales_invoice": si.name,
-		"workflow_state": si.workflow_state or "Draft",
+		# A site without a Sales Invoice workflow (Mutara) has no workflow_state field.
+		"workflow_state": si.get("workflow_state") or "Draft",
 		"customer": customer,
 		"selling_amount": selling_amount,
 		"grand_total": si.grand_total,

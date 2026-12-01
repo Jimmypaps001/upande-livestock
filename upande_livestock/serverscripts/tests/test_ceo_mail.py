@@ -22,8 +22,11 @@ class _Queue:
 
 def _added_callbacks(before):
 	"""The after-commit callbacks registered since `before` (run by hand: a test must not commit)."""
-	fns = list(frappe.db.after_commit._functions)[before:]
-	frappe.db.after_commit.cut(before)
+	queue = frappe.db.after_commit._functions
+	fns = list(queue)[before:]
+	# Frappe 15 has cut(); 16 keeps a deque and no cut. Drop what was added either way.
+	while len(queue) > before:
+		queue.pop()
 	return fns
 
 
@@ -71,7 +74,7 @@ class TestWhoIsEmailed(IntegrationTestCase):
 
 class TestSentAtOnce(IntegrationTestCase):
 	def test_queued_in_the_transaction_and_sent_the_moment_it_commits(self):
-		before = len(frappe.db.after_commit)
+		before = len(frappe.db.after_commit._functions)
 		with mock.patch.object(notify_mail, "outgoing_ready", return_value=True), \
 				mock.patch.object(notify_mail, "pick_sender", return_value="quiet@example.com"), \
 				mock.patch("frappe.sendmail", return_value=_Queue()) as mail:
@@ -103,7 +106,7 @@ class TestSentAtOnce(IntegrationTestCase):
 		q.send.assert_not_called()
 
 	def test_no_outgoing_account_sends_nothing_and_says_so(self):
-		before = len(frappe.db.after_commit)
+		before = len(frappe.db.after_commit._functions)
 		with mock.patch.object(notify_mail, "outgoing_ready", return_value=False), mock.patch("frappe.sendmail") as mail:
 			got = notify_mail.deliver([CEO], "Subj", "<p>x</p>")
 		mail.assert_not_called()

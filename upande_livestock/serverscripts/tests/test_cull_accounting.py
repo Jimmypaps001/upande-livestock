@@ -46,6 +46,9 @@ class TestWhichPostingEachFlowReaches(IntegrationTestCase):
 	def setUp(self):
 		_tidy(ANIMAL)
 		_make_cow(ANIMAL, herd=cow_herd())
+		# She is on the books, as every Kaitet cow is; on a beef site an
+		# uncapitalised animal leaves with no write-off at all.
+		frappe.db.set_value("Animal", ANIMAL, "asset_link", "ZZ-ASSET")
 		self.addCleanup(_tidy, ANIMAL)
 		self.sold = mock.MagicMock(return_value={})
 		self.scrapped = mock.MagicMock(return_value={})
