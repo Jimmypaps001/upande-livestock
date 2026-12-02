@@ -20,7 +20,7 @@ import {
   Scale,
   Scissors,
   ShoppingCart,
-  SlidersHorizontal,
+  Settings as SettingsIcon,
   Stethoscope,
   Sun,
   Trash2,
@@ -218,12 +218,6 @@ const NAV: NavSection[] = [
         label: "Insurance",
         icon: ShieldCheck,
         hint: "Who is under cover, what is expiring, and adding cover",
-      },
-      {
-        view: "settings",
-        label: "Settings",
-        icon: SlidersHorizontal,
-        hint: "The rules the whole farm runs on",
       },
     ],
   },
@@ -486,6 +480,32 @@ export function AppSidebar({
         </SidebarMenu>
         )}
         {viewAllowed("notifications") && <SidebarSeparator />}
+
+        {/* Settings — pinned to the bottom with a gear, like most apps: it is
+            where the farm's rules live, not a place the day's work goes. */}
+        {viewAllowed("settings") && (
+          <SidebarMenu>
+            <SidebarMenuItem>
+              <SidebarMenuButton
+                asChild
+                isActive={view === "settings"}
+                title="Settings — the rules the whole farm runs on"
+              >
+                <a
+                  href={routeHash("settings")}
+                  onClick={(e) => {
+                    e.preventDefault();
+                    onNavigate("settings");
+                  }}
+                >
+                  <SettingsIcon className="h-4 w-4" />
+                  <span>Settings</span>
+                </a>
+              </SidebarMenuButton>
+            </SidebarMenuItem>
+          </SidebarMenu>
+        )}
+        {viewAllowed("settings") && <SidebarSeparator />}
 
         {/* Collapse / Expand — a normal sidebar item, pinned here. The label
             follows the state so the rail's one visible word is never a lie. */}
